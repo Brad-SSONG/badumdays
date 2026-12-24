@@ -4,6 +4,7 @@ import { pick } from '../core/picker.js';
 import { photoImage } from '../core/photos.js';
 import { GRAPE_NAMES, findGrape, tasteText } from '../data/grapes.js';
 import { ymd } from '../core/dates.js';
+import { markDays } from './day.js';
 import { wineCard } from '../render/wine-card.js';
 
 const color = { field: '#6F3F4D', on: '#F9E6EA' };
@@ -26,6 +27,7 @@ export default {
     { key: 'kind', label: '종류', type: 'choice', options: ['레드', '화이트', '스파클링', '로제', '기타'] },
     { key: 'rating', label: '별점', type: 'rating' },
     { key: 'comment', label: '한 줄 평', type: 'textarea', placeholder: '맛, 향, 같이 먹은 음식' },
+    { key: 'date', label: '마신 날', type: 'date', today: true },
     { key: 'region', label: '산지', type: 'text', suggest: true, placeholder: '프랑스 보르도' },
     { key: 'grape', label: '품종', type: 'text', suggest: true, options: GRAPE_NAMES, placeholder: '카베르네 소비뇽', assist: text => {
       const g = findGrape(text);
@@ -35,7 +37,9 @@ export default {
     { key: 'pairing', label: '어울리는 음식', type: 'text' },
   ],
   title: r => r.name,
-  toDiary: r => ({ date: ymd(), text: [`${r.name}${r.vintage ? ` ${r.vintage}` : ''}${r.rating ? ` ${'★'.repeat(r.rating)}` : ''}`, r.comment].filter(Boolean).join('\n') }),
+  days: markDays,
+  brief: r => ({ title: r.name, sub: facts(r), rating: r.rating, text: r.comment || r.taste?.split('\n')[0], photo: r.photos?.[0] }),
+  toDiary: r => ({ date: r.date || ymd(), text: [`${r.name}${r.vintage ? ` ${r.vintage}` : ''}${r.rating ? ` ${'★'.repeat(r.rating)}` : ''}`, r.comment].filter(Boolean).join('\n') }),
   share: (ctx, r) => share(ctx, [r]),
   shareLabel: '와인 카드 만들기',
   view(ctx) {

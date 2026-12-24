@@ -38,6 +38,7 @@ function context(m) {
   };
   const ctx = {
     records: mine, settings, set: app.set, refresh: render,
+    modules: enabled(), of: x => x === m ? ctx : context(x),
     photo(id, alt) {
       const img = h('img', { alt, decoding: 'async' });
       stillURL(id).then(u => { if (u) img.src = u; });
@@ -139,7 +140,7 @@ function render() {
   root.dataset.module = m.id;
   root.replaceChildren(
     h('header', { class: 'top' }, h('div', { class: 'bar' }, h('span', {}, settings.owner ? `${settings.owner}의 ${APP_NAME.replace(/^My /, '')}` : APP_NAME), iconButton('설정', 'gear', () => openSettings(app))), v.head),
-    h('main', {}, useUpdate && h('div', { class: 'callout' }, h('p', {}, '새 버전이 준비됐어요. 기록은 그대로 남아요.'), button('지금 바꾸기', () => useUpdate(), 'main')), installNotice(db.temporary) ?? backupNotice(), v.body),
+    h('main', {}, useUpdate && h('div', { class: 'callout' }, h('p', {}, '새 버전이 준비됐어요. 기록은 그대로 남아요.'), button('지금 바꾸기', () => useUpdate(), 'main')), installNotice(db.temporary) ?? (v.contentFirst ? null : backupNotice()), v.body, v.contentFirst && !installNotice(db.temporary) && backupNotice()),
     h('button', { type: 'button', class: 'fab', 'aria-label': `${m.noun} 적기`, onclick: () => ctx.add() }, icon('plus')),
     h('nav', { class: 'tabs', 'aria-label': '기록 종류' }, enabled().map(x => h('button', {
       type: 'button', 'aria-current': x === m ? 'page' : null, style: { '--tab': x.color.field, '--tab-on': x.color.on },

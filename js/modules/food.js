@@ -3,6 +3,7 @@ import { preview } from '../core/share.js';
 import { pick } from '../core/picker.js';
 import { photoImage } from '../core/photos.js';
 import { ymd } from '../core/dates.js';
+import { markDays } from './day.js';
 import { flyer } from '../render/flyer.js';
 
 const color = { field: '#DFC27A', on: '#2F2508' };
@@ -32,11 +33,14 @@ export default {
     { key: 'menu', label: '추천 메뉴', type: 'text' },
     { key: 'comment', label: '한 줄 평', type: 'textarea', placeholder: '누구와 가면 좋은지, 예약이 필요한지' },
     { key: 'rating', label: '별점', type: 'rating' },
+    { key: 'date', label: '다녀온 날', type: 'date', today: true },
     { key: 'category', label: '종류', type: 'choice', options: ['한식', '일식', '중식', '양식', '카페', '술집', '기타'] },
     { key: 'address', label: '주소', type: 'text' },
   ],
   title: r => r.name,
-  toDiary: r => ({ date: ymd(), text: [`${r.area} ${r.name}`, r.menu, r.comment].filter(Boolean).join('\n') }),
+  days: markDays,
+  brief: r => ({ title: r.name, sub: [r.area, r.menu].filter(Boolean).join(', '), rating: r.rating, text: r.comment, photo: r.photos?.[0] }),
+  toDiary: r => ({ date: r.date || ymd(), text: [`${r.area} ${r.name}`, r.menu, r.comment].filter(Boolean).join('\n') }),
   share: (ctx, r) => make(ctx, r.name, [r]),
   shareLabel: '이 가게만 공유',
   view(ctx) {

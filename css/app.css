@@ -1,5 +1,7 @@
 @font-face { font-family: "Do Hyeon"; src: url(../fonts/do-hyeon-korean-400-normal.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: "Do Hyeon"; src: url(../fonts/do-hyeon-latin-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+2013-2026; }
+@font-face { font-family: "Gamja Flower"; src: url(../fonts/gamja-flower-korean-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Gamja Flower"; src: url(../fonts/gamja-flower-latin-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+2013-2026; }
 :root {
   color-scheme: light dark;
   --field: #E3A893; --on: #34180F;
@@ -7,6 +9,7 @@
   --soft: light-dark(#f1eef0, #2a262b); --quiet: light-dark(#6a6167, #b0a6ac); --line: light-dark(#dfd9dd, #3a343b);
   --card: light-dark(#f5f2f4, #262227);
   --display: "Do Hyeon", "Apple SD Gothic Neo", sans-serif;
+  --hand: "Gamja Flower", "Apple SD Gothic Neo", sans-serif;
   --side: 18px; --bottom: env(safe-area-inset-bottom, 0px); --tabs: max(0px, calc(env(safe-area-inset-bottom, 0px) - 14px));
 }
 :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
@@ -72,13 +75,41 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 .day span { position: absolute; left: 5px; top: 2px; font-size: 14px; }
 .day img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .day img + span { color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; }
-.day.has:not(:has(img)) { background: var(--on); color: var(--field); }
+.log .day img { display: none; }
 .day.today { box-shadow: inset 0 0 0 3px var(--on); } .day.today img { inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); }
 .day:disabled { opacity: .5; }
 .days { display: grid; gap: 26px; }
-.entry { position: relative; display: grid; gap: 10px; width: 100%; } .entry > img { width: 100%; aspect-ratio: 4/3; border-radius: 4px; }
-.entry > span { display: grid; gap: 2px; } .entry b { font: 400 22px/1.2 var(--display); }
-.count { position: absolute; right: 10px; top: 10px; background: rgb(0 0 0 / .65); color: #fff; font-style: normal; font-size: 13px; padding: 2px 9px; border-radius: 4px; }
+
+/* 달력: 빈 날은 테두리만, 적은 날은 밝은 종이, 사진이 있으면 사진. 아래쪽 색 표시가 종류를 알려 준다 */
+.life .day { background: none; border: 1px solid color-mix(in srgb, var(--on) 24%, transparent); border-radius: 7px; } .life .day:not(.has) span { opacity: .85; }
+.life .day.has { background: #FFF9F2; border: 0; color: #34180F; } .life .day.has span { font-weight: 700; } .life .day.today { box-shadow: none; } .life .day { overflow: visible; } .life .day img { border-radius: 7px; } .life .in-week::before { content: ''; position: absolute; z-index: -1; inset: -4px -3px; background: color-mix(in srgb, var(--on) 17%, transparent); } .life { isolation: isolate; } .life .in-week:nth-child(7n+1)::before { border-radius: 10px 0 0 10px; } .life .picked { outline: 3px solid var(--on); } .life .day.today img { inset: 0; width: 100%; height: 100%; } .life .day.today span { opacity: 1; font-weight: 700; background: var(--on); color: var(--field); text-shadow: none; border-radius: 9px; padding: 0 5px; left: 2px; top: 2px; line-height: 19px; }
+.life .day { aspect-ratio: 1 / 1.24; }
+.marks { position: absolute; inset: auto 2px 4px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; font-style: normal; } .marks i { width: 21px; height: 21px; border-radius: 6px; background: var(--tab); color: var(--tab-on); display: grid; place-items: center; } .marks .icon { width: 15px; height: 15px; stroke-width: 2.3; }
+.marks.many { inset-inline: 0; } .marks.many i { width: 17px; height: 17px; border-radius: 5px; } .marks.many .icon { width: 13px; height: 13px; } .marks.many:not(:has(:nth-child(5))) { inset-inline: 5px; }
+.day img ~ .marks i { box-shadow: 0 0 0 1px #fff; }
+.day img ~ span { color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+.kinds { display: flex; gap: 5px; margin-top: 16px; } .kinds button { display: flex; align-items: center; justify-content: center; gap: 4px; flex: 0 1 25%; white-space: nowrap; min-height: 44px; padding: 4px 6px; border-radius: 8px; background: var(--tab); color: var(--tab-on); font-size: 14px; font-weight: 650; } .kinds .icon { width: 18px; height: 18px; } .kinds .off { background: none; color: var(--on); } .kinds button { border: 1.5px solid transparent; } .kinds button.off { border-color: color-mix(in srgb, var(--on) 45%, transparent); } .kinds button:first-child { border-color: color-mix(in srgb, var(--on) 45%, transparent); } .kinds [aria-pressed=true] { box-shadow: 0 0 0 2.5px var(--on); }
+[data-module=diary] .kinds + .scroll { margin-top: 12px; }
+
+/* 하루에 남긴 것들: 색 탭이 달린 카드 */
+[data-module=diary], .hand { --display: var(--hand); } [data-module=diary] .month h1 { font-size: 84px; line-height: .95; } [data-module=diary] .month h1 small { font-size: 28px; }
+.week-head { display: flex; justify-content: space-between; align-items: center; margin-inline: -10px; } .week-head h2 { text-align: center; font-size: 32px; } .week-head small { display: block; font: 19px/1.2 var(--hand); margin-top: 3px; }
+.week { position: relative; display: grid; gap: 26px; } .week::before { content: ''; position: absolute; left: 21px; top: 20px; bottom: 20px; border-inline-start: 2px dotted var(--line); }
+.one-day { position: relative; display: grid; grid-template-columns: 44px 1fr; gap: 12px; } .one-day h3 { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); align-self: start; display: grid; justify-items: center; background: var(--paper); padding: 4px 0 8px; } .one-day h3 b { font: 400 38px/.95 var(--hand); } .one-day h3 span { font: 400 17px/1.1 var(--hand); color: var(--quiet); }
+.one-day.picked h3 b { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--field); color: var(--on); font-size: 31px; }
+.told { display: grid; gap: 14px; } .one-day.none { align-items: center; } .one-day.none h3 { position: static; padding: 0; } .one-day.none:not(.picked) h3 b { font-size: 26px; color: var(--quiet); } .week:has(.none) { gap: 16px; }
+.add-day { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-width: 44px; min-height: 44px; padding: 4px 12px; font: 400 20px/1.2 var(--hand); color: var(--quiet); } .add-day .icon { width: 20px; height: 20px; } .told > .day-card ~ .add-day { justify-self: end; margin: -12px 0 -6px; justify-content: center; }
+.day-card { display: block; width: 100%; } .kind { display: inline-flex; align-items: center; gap: 5px; padding: 5px 13px 5px 10px; border-radius: 9px 9px 0 0; background: var(--tab); color: var(--tab-on); font-size: 14px; font-weight: 700; } .kind .icon { width: 18px; height: 18px; }
+.inner { display: block; background: var(--card); border-radius: 0 12px 12px 12px; overflow: hidden; border-top: 4px solid var(--tab); }
+.gallery { display: grid; gap: 3px; } .gallery > span { position: relative; overflow: hidden; } .gallery img { width: 100%; height: 100%; } .gallery.n1 { aspect-ratio: 4/3; } .gallery.n2 { grid-template-columns: 1fr 1fr; aspect-ratio: 3/2; } .gallery.n3 { grid-template: 1fr 1fr / 2fr 1fr; aspect-ratio: 3/2; } .gallery.n3 > :first-child { grid-row: span 2; }
+.gallery i { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / .5); color: #fff; font: 400 24px var(--display); }
+.entry .inner { background: #FFFBF3; color: #34180F; } .day-card.entry small { color: #7A5B4E; font: 18px/1.2 var(--hand); }
+.say { display: grid; gap: 6px; padding: 12px 16px 14px; } .say .prose { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; font: 400 23px/1.4 var(--hand); }
+.with-photo .inner { padding: 9px 9px 0; } .with-photo .gallery { border-radius: 4px; overflow: hidden; } .with-photo .say { padding: 10px 7px 14px; } .with-photo:not(:has(.say)) .inner { padding-bottom: 9px; }
+.words .say { padding: 0 18px 10px; background: repeating-linear-gradient(#0000 0 35px, #EBD6C8 35px 36px); } .words .prose { font-size: 25px; line-height: 36px; padding-top: 6px; } .words small { line-height: 36px; }
+.side .inner { display: grid; grid-template-columns: 92px 1fr; min-height: 112px; } .side .inner > img, .side .inner > .blank { width: 92px; height: 100%; } .side .blank { background: color-mix(in srgb, var(--tab) 45%, var(--paper)); color: var(--ink); } .side .blank .icon { width: 44px; height: 44px; stroke-width: 1.5; } .side .txt { padding: 13px 16px; align-content: center; }
+.day-card small { font-size: 15px; } .day-card .prose { text-wrap: pretty; } .day-card:active .inner, .life .day:active, .add-day:active, .kinds button:active { filter: brightness(.92); }
+.with-art .txt { padding: 13px 16px 16px; }
 
 .wines button { display: grid; grid-template-columns: 92px 1fr; gap: 16px; width: 100%; padding: 0 16px 0 0; align-items: center; }
 .wines button { grid-template-columns: 112px 1fr; } .wines img, .wines .blank { width: 112px; height: 100%; min-height: 150px; } .wines .txt { padding: 14px 0; }
@@ -152,7 +183,7 @@ input::placeholder, textarea::placeholder { color: var(--quiet); opacity: .8; }
 .note { background: var(--soft); padding: 10px 14px; border-radius: 6px; }
 .strip { display: flex; gap: 8px; overflow-x: auto; min-height: min(56dvh, 480px); scroll-snap-type: x mandatory; margin: -20px calc(var(--side) * -1) 0; } .strip video { background: #000; }
 .strip img, .strip video { flex: 0 0 100%; scroll-snap-align: center; height: min(56dvh, 480px); object-fit: contain; }
-.album { display: grid; gap: 14px; } .album p { font-size: 18px; }
+.album { display: grid; gap: 14px; } .album h3 { font-size: 32px; } .album p { font: 400 25px/1.45 var(--hand); }
 .facts { display: grid; gap: 18px; } dt { color: var(--quiet); font-size: 14px; } dd { font-size: 17px; }
 .preview img, .preview video { width: 100%; max-height: 62dvh; object-fit: contain; border-radius: 4px; }
 .making { display: grid; gap: 16px; padding-top: 18vh; } .big { font: 34px/1.15 var(--display); } progress { width: 100%; height: 14px; accent-color: var(--field); }

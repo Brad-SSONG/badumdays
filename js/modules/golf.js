@@ -80,6 +80,11 @@ export default {
     { key: 'photos', label: '사진', type: 'photos' },
   ],
   title: r => r.topic,
+  days: r => [r.date, ...practiceDays(r)],
+  brief(r, date, ctx) {
+    const nth = practiceDays(r).indexOf(date) + 1, feel = nth && r.feels?.[date];
+    return { title: r.topic, sub: [r.date === date && `레슨${r.coach ? ` (${r.coach})` : ''}`, nth > 0 && `${nth}번째 연습${feel ? `, ${feel}` : ''}`].filter(Boolean).join(', '), art: picture(ctx.records, r) };
+  },
   toDiary: r => ({ date: r.date, text: [`골프 레슨: ${r.topic}`, r.learned].filter(Boolean).join('\n') }),
   open,
   view(ctx) {

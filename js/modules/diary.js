@@ -1,15 +1,17 @@
 import { h, button, iconButton, icon, sheet, attempt, toast } from '../core/ui.js';
-import { ymd, monthDays, monthOf, addMonths, koDate, koMonth, toDate, shortDate } from '../core/dates.js';
+import { ymd, monthDays, monthOf, addMonths, koDate, koMonth, toDate, shortDate, weekOf, addDays } from '../core/dates.js';
 import { chooseVideo } from './diary-video.js';
 import { inScope, folders, span } from './diary-scope.js';
+import { dayMap, dayCards, dayRow, dayCell, diaryCard } from './day.js';
 
-let month = monthOf(ymd()), folder = '';
+let month = monthOf(ymd()), picked = ymd(), folder = '', only = '';
 const color = { field: '#E3A893', on: '#34180F' };
 
 function album(ctx, start) {
   const list = folder ? inScope(ctx.records, { folder }) : inScope(ctx.records).filter(r => monthOf(r.date) === monthOf(start.date));
   let i = list.findIndex(r => r.id === start.id);
   const s = sheet('사진첩', { color });
+  s.dialog.classList.add('hand');
   const show = () => {
     const r = list[i];
     s.body.replaceChildren(h('article', { class: 'album' },
@@ -40,8 +42,9 @@ export default {
     if (!v.text && !v.photos.length) return '사진이나 글 중 하나는 남겨 주세요.';
     if (others.some(r => r.date === v.date && (r.folder ?? '') === (v.folder ?? ''))) return `${koDate(v.date)}에는 이미 기록이 있어요. 그 기록을 눌러 이어서 적어 주세요.`;
   },
-  afterSave(r) { month = monthOf(r.date); if (folder) folder = r.folder ?? ''; },
+  afterSave(r) { picked = r.date; month = monthOf(r.date); only = ''; if (folder) folder = r.folder ?? ''; },
   open: album,
+  days: r => [r.date],
   view(ctx) {
     const names = folders(ctx.records);
     if (!names.includes(folder)) folder = '';
@@ -66,15 +69,13 @@ function newFolder(ctx) {
   input.focus();
 }
 
-const entries = (ctx, list) => h('div', { class: 'days' }, list.map(r => h('button', { type: 'button', class: 'entry', onclick: () => album(ctx, r) },
-  r.photos?.[0] && ctx.photo(r.photos[0], ''), r.photos?.length > 1 && h('i', { class: 'count' }, `${r.photos.length}장`),
-  h('span', {}, h('b', {}, koDate(r.date)), r.folder && !folder && h('small', {}, r.folder), r.text && h('span', { class: 'clip' }, r.text)))));
-
+const openEntry = (ctx, e) => e.m.id === 'diary' ? album(ctx, e.r) : ctx.of(e.m).open(e.r);
 function folderView(ctx, chips) {
   const list = inScope(ctx.records, { folder }), { from, to } = span(list);
   return {
     head: [h('h1', {}, folder), h('p', { class: 'lead' }, `${shortDate(from)}${from === to ? '' : ` ~ ${shortDate(to)}`}, 기록 ${list.length}개`), chips],
-    body: [button(`${folder} 영상 만들기`, () => chooseVideo(ctx, color, { folder }), 'wide', 'film'), entries(ctx, list),
+    body: [button(`${folder} 영상 만들기`, () => chooseVideo(ctx, color, { folder }), 'wide', 'film'),
+      h('div', { class: 'week' }, list.map(r => dayRow(r.date, [diaryCard(ctx, ctx.modules.find(m => m.id === 'diary'), r, [], () => album(ctx, r), false)], { onadd: null }))),
       button('폴더 이름 바꾸기', () => renameFolder(ctx, folder), 'quiet')],
   };
 }
@@ -96,33 +97,59 @@ function renameFolder(ctx, old) {
   }), 'main'));
 }
 
+/** 다른 달로 넘기면 그 달에서 마지막으로 남긴 날을 고른다. 이번 달이면 오늘. */
+function goMonth(ctx, groups, n) {
+  month = addMonths(month, n);
+  const days = monthDays(month), told = [...dayMap(groups, days[0], days.at(-1)).keys()].sort();
+  picked = month === monthOf(ymd()) ? ymd() : told.at(-1) ?? days[0];
+  ctx.refresh();
+}
+
+function pickDay(ctx, date) {
+  picked = date; month = monthOf(date);
+  ctx.refresh();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelector(`.week [data-date="${date}"]`)?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+}
+
 function monthView(ctx, chips) {
-  const today = ymd(), now = monthOf(today), last = addMonths(now, -1);
-  const go = n => { month = addMonths(month, n); ctx.refresh(); };
-  const days = monthDays(month), list = inScope(ctx.records, { from: days[0], to: days.at(-1) });
-  const byDay = new Map();
-  for (const r of list) if (!byDay.get(r.date)?.photos?.length) byDay.set(r.date, r);     // 달력에는 사진 있는 기록을 먼저
+  const today = ymd(), now = monthOf(today), last = addMonths(now, -1), days = monthDays(month);
+  const groups = ctx.modules.map(m => [m, ctx.of(m).records]), full = dayMap(groups, days[0], days.at(-1));
+  const kinds = ctx.modules.filter(m => [...full.values()].some(day => day.some(e => e.m === m)));
+  if (!kinds.some(m => m.id === only)) only = '';
+  const wanted = groups.filter(([m]) => !only || m.id === only), shown = only ? dayMap(wanted, days[0], days.at(-1)) : full;
+  const week = weekOf(picked), told = dayMap(wanted, week[0], week[6]);
+  const later = d => dayMap(groups, d, '9999-12-31').size > 0;
   const lastCount = ctx.records.filter(r => monthOf(r.date) === last).length;
+  const day = date => { const [, m, d] = date.split('-').map(Number); return `${m}월 ${d}일`; };
   return {
+    contentFirst: true,   // 백업 안내보다 이번 주 기록이 먼저 보이게
     head: [
       h('div', { class: 'month' }, h('h1', {}, koMonth(month), h('small', {}, `${month.slice(0, 4)}년`)),
-        h('div', { class: 'row' }, iconButton('이전 달', 'left', () => go(-1)), h('button', { type: 'button', class: 'icon-btn', 'aria-label': '다음 달', disabled: month >= now, onclick: () => go(1) }, icon('right')))),
-      h('div', { class: 'cal' }, [...'일월화수목금토'].map(d => h('b', { 'aria-hidden': 'true' }, d)),
+        h('div', { class: 'row' }, iconButton('이전 달', 'left', () => goMonth(ctx, groups, -1)), h('button', { type: 'button', class: 'icon-btn', 'aria-label': '다음 달', disabled: month >= now && !later(`${addMonths(month, 1)}-01`), onclick: () => goMonth(ctx, groups, 1) }, icon('right')))),
+      h('div', { class: 'cal life' }, [...'일월화수목금토'].map(d => h('b', { 'aria-hidden': 'true' }, d)),
         days.map((d, i) => {
-          const r = byDay.get(d);
-          return h('button', { type: 'button', class: `day ${r ? 'has' : ''} ${d === today ? 'today' : ''}`, disabled: d > today && !r,
-            'aria-label': `${koDate(d)}${r ? ', 기록 있음' : ''}`, style: i === 0 && { 'grid-column': String(toDate(d).getDay() + 1) },
-            onclick: () => r ? album(ctx, r) : ctx.add({ date: d }) }, r?.photos?.[0] && ctx.photo(r.photos[0], ''), h('span', {}, String(Number(d.slice(8)))));
+          const had = shown.get(d), names = [...new Set(had?.map(e => e.m.name))].join(', ');
+          return h('button', { type: 'button', class: `day ${had ? 'has' : ''} ${d === today ? 'today' : ''} ${week.includes(d) ? 'in-week' : ''} ${d === picked ? 'picked' : ''}`, disabled: d > today && !had,
+            'aria-label': `${koDate(d)}${had ? `, ${names} 기록 있음` : ''}`, 'aria-current': d === picked ? 'date' : null, style: i === 0 && { 'grid-column': String(toDate(d).getDay() + 1) },
+            onclick: () => pickDay(ctx, d) }, had && dayCell(ctx, had), h('span', {}, String(Number(d.slice(8)))));
         })),
+      kinds.length > 1 && h('div', { class: 'kinds', role: 'group', 'aria-label': '종류' }, kinds.map(m => h('button', { type: 'button', 'aria-pressed': String(only === m.id), 'aria-label': `${m.name}만 보기`, class: only && only !== m.id ? 'off' : '',
+        style: { '--tab': m.color.field, '--tab-on': m.color.on }, onclick: () => { only = only === m.id ? '' : m.id; ctx.refresh(); } }, icon(m.icon), `${m.name} ${[...full.values()].filter(e => e.some(x => x.m === m)).length}`))),
       chips,
     ],
     body: [
+      h('div', { class: 'week-head' }, iconButton('지난주', 'left', () => pickDay(ctx, addDays(picked, -7))),
+        h('h2', {}, week.includes(today) ? '이번 주' : `${day(week[0])} ~ ${day(week[6])}`, h('small', {}, week.includes(today) ? `${day(week[0])} ~ ${day(week[6])}` : told.size ? `${told.size}일을 남겼어요` : '남긴 날이 없어요')),
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': '다음 주', disabled: addDays(week[6], 1) > today && !later(addDays(week[6], 1)), onclick: () => pickDay(ctx, addDays(picked, 7)) }, icon('right'))),
+      h('div', { class: 'week' }, week.filter(d => d <= today || told.has(d)).map(d => {
+        const all = told.get(d) ?? [];
+        return dayRow(d, dayCards(ctx, d, all, e => openEntry(ctx, e)), { picked: d === picked, onadd: () => ctx.add({ date: d, folder: all.find(e => e.m.id === 'diary')?.r.folder }) });
+      })),
       month === now && lastCount > 0 && !ctx.settings.seenVideo?.includes(last) && h('div', { class: 'callout' },
         h('p', {}, `${koMonth(last)}이 지났어요. 기록 ${lastCount}개를 영상으로 만들어 보세요.`),
         h('div', { class: 'row' }, button('나중에', () => ctx.set({ seenVideo: [...(ctx.settings.seenVideo ?? []), last] }), 'quiet'), button(`${koMonth(last)} 영상 만들기`, () => chooseVideo(ctx, color, { month: last }), 'main', 'film'))),
       ctx.records.length > 0 && button('기간이나 폴더를 골라 영상 만들기', () => chooseVideo(ctx, color, { month }), 'wide', 'film'),
-      list.length ? entries(ctx, [...list].reverse())
-        : ctx.empty(`${koMonth(month)}의 기록이 아직 없어요`, '사진 한 장과 몇 글자면 충분해요. 모아서 최대 2분짜리 영상으로 만들 수 있어요.'),
     ],
   };
 }

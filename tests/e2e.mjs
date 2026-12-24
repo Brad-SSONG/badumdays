@@ -153,6 +153,12 @@ await step('골프 연습을 날짜별로 쌓고 횟수를 센다', async () => 
   await card.locator('.card-main').click(); await b(s, '이전 달').click(); await s.locator('.log .day').nth(4).click(); await s.locator('.log .day.has').waitFor(); await shot(s, '16-golf-log');
   await b(s, '닫기').click(); await until(n + 1); await s.reload(); await card.waitFor(); await until(n + 1);
 });
+await step('달력에서 날을 누르면 그날의 모든 기록이 종류별로 나온다', async () => {
+  await tab(s, '하루'); const today = s.locator('.life .day.today'); assert.match(await today.getAttribute('aria-label'), /하루, 골프/);
+  assert.equal(await today.locator('.marks svg').count(), (await today.getAttribute('aria-label')).split(', ').length - 1, '달력 칸에 메뉴 아이콘'); await today.click(); const row = s.locator('.week .picked'); assert.ok(await row.locator('.kind').getByText('골프').count()); await row.locator('.with-art').first().click(); await s.locator('.lesson-view').waitFor(); await b(s, '닫기').click();
+  const days = await s.locator('.life .day.has').count(); await b(s, '골프만 보기').click(); assert.equal(await s.locator('.entry').count(), 0); assert.ok(await s.locator('.life .day.has').count() <= days);
+  await b(s, '골프만 보기').click(); assert.equal(await s.locator('.life .day.has').count(), days);
+});
 await step('사진첩 넘기기', async () => { await tab(s, '하루'); await s.locator('.entry').first().click(); await b(s, '이전 기록').click(); await shot(s, '09-album'); await b(s, '닫기').click(); });
 const video = async file => {
   await b(s, '영상 만들기').click(); await s.locator('.preview video').waitFor({ timeout: 240000 });
@@ -173,7 +179,8 @@ await step('새 폴더에 오늘 기록을 적고 이름을 바꾼다', async ()
   await s.getByLabel('오늘의 몇 글자').fill('벽지를 골랐다'); await b(s, '저장').click();
   await b(s, '집 고치기').click(); await b(s, '폴더 이름 바꾸기').click(); await s.locator('#folder-name').fill('우리 집'); await b(s, '이름 바꾸기').click();
   await s.getByRole('heading', { name: '우리 집' }).waitFor(); assert.equal(await s.locator('.entry').count(), 1);
-  await b(s, '전체').click(); assert.equal(await s.locator('.entry').count(), 7);
+  await b(s, '전체').click(); assert.equal(await s.locator('.week .one-day.none .entry').count(), 0); assert.ok(await s.locator('.week .one-day').count() <= 7);
+  await b(s, '지난주').click(); assert.equal(await s.locator('.week .one-day').count(), 7); await b(s, '다음 주').click();
 });
 await step('인터넷 없이 열린다', async () => {
   await s.evaluate(() => navigator.serviceWorker.ready); await s.waitForTimeout(500);
@@ -221,7 +228,7 @@ await step('첫 버전에서 쓴 기록이 업데이트 뒤에도 그대로 열�
       t.oncomplete = () => { o.result.close(); localStorage.setItem('ilsang:settings', JSON.stringify({ owner: '하나', off: [], started: true })); ok(); }; t.onerror = no;
     };
   }));
-  await q.goto(url); await q.locator('.entry').getByText('첫 버전의 기록').waitFor();
+  await q.goto(url); await q.locator('.life .day.has').first().click(); await q.locator('.entry').getByText('첫 버전의 기록').waitFor();
   await q.waitForFunction(() => document.querySelector('.entry img')?.naturalWidth === 180);
   await tab(q, '골프'); await q.getByText('첫 버전의 레슨').waitFor(); assert.equal(Number.parseInt(await q.locator('.tally b').innerText()), 1);
   await c.close();

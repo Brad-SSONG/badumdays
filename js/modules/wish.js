@@ -19,6 +19,8 @@ export default {
   ],
   extraFields: DONE,
   title: r => r.name,
+  days: r => r.doneDate ? [r.doneDate] : [],
+  brief: r => ({ title: r.name, sub: '이뤘어요!', text: r.doneText, photo: r.donePhotos?.[0] ?? r.photos?.[0] }),
   view(ctx) {
     const left = ctx.records.filter(r => !r.doneDate).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || a.createdAt - b.createdAt);
     const done = ctx.records.filter(r => r.doneDate).sort((a, b) => b.doneDate.localeCompare(a.doneDate));

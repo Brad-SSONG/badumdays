@@ -35,15 +35,16 @@ export async function addSamples() {
   const trip = ['공항 가는 길. 드디어 떠난다', '아침은 완탕면', '해 질 무렵 전망대', '골목 카페에서 쉬는 오후'];
   for (const [i, k] of ['sunset', 'bowl', 'sunset', 'coffee'].entries()) await add('diary', { date: `${prev}-${10 + i}`, folder: '홍콩 여행', text: trip[i] }, [[k, i, i !== 1]]);
 
-  await add('wine', { name: '샤또 노을 리저브', vintage: '2018', kind: '레드', region: '프랑스 보르도', grape: '메를로', rating: 5, comment: '블랙베리 향이 진하고 끝이 길다. 양갈비와 최고였다.' }, [['bottle', 0, true]]);
-  await add('wine', { name: '바람언덕 샤르도네', vintage: '2021', kind: '화이트', region: '호주', grape: '샤르도네', rating: 4, comment: '버터 향이 부담스럽지 않다. 회보다는 구운 생선에.' }, [['bottle', 1, true]]);
-  await add('wine', { name: '첫눈 브뤼', kind: '스파클링', region: '이탈리아', rating: 4, comment: '모임 첫 잔으로 좋다' });
-  const f = (name, area, category, menu, comment, rating, k) => add('food', { name, area, category, menu, comment, rating }, k == null ? [] : [['bowl', k, false]]);
-  await f('골목국수', '성수동', '한식', '들기름 막국수', '12시 전에 가야 안 기다린다', 5, 0);
-  await f('화덕공방', '성수동', '양식', '감자 피자', '네 명이면 피자 둘에 파스타 하나', 4, 1);
-  await add('food', { name: '낮은커피', area: '성수동', category: '카페', menu: '크림 라떼', comment: '2층 창가 자리', rating: 4 }, [['coffee', 0, false]]);
-  await f('별채 이자카야', '성수동', '술집', '모둠 꼬치', '예약 필수', 4, null);
-  await f('바다식당', '제주 애월', '한식', '갈치조림', '부모님 모시고 가기 좋다', 5, 2);
+  const on = n => `${monthOf(today)}-${String(Math.max(1, day - n)).padStart(2, '0')}`;
+  await add('wine', { date: on(2), name: '샤또 노을 리저브', vintage: '2018', kind: '레드', region: '프랑스 보르도', grape: '메를로', rating: 5, comment: '블랙베리 향이 진하고 끝이 길다. 양갈비와 최고였다.' }, [['bottle', 0, true]]);
+  await add('wine', { date: on(8), name: '바람언덕 샤르도네', vintage: '2021', kind: '화이트', region: '호주', grape: '샤르도네', rating: 4, comment: '버터 향이 부담스럽지 않다. 회보다는 구운 생선에.' }, [['bottle', 1, true]]);
+  await add('wine', { date: `${prev}-24`, name: '첫눈 브뤼', kind: '스파클링', region: '이탈리아', rating: 4, comment: '모임 첫 잔으로 좋다' });
+  const f = (name, area, category, menu, comment, rating, k, date) => add('food', { date, name, area, category, menu, comment, rating }, k == null ? [] : [['bowl', k, false]]);
+  await f('골목국수', '성수동', '한식', '들기름 막국수', '12시 전에 가야 안 기다린다', 5, 0, on(5));
+  await f('화덕공방', '성수동', '양식', '감자 피자', '네 명이면 피자 둘에 파스타 하나', 4, 1, `${prev}-26`);
+  await add('food', { date: on(3), name: '낮은커피', area: '성수동', category: '카페', menu: '크림 라떼', comment: '2층 창가 자리', rating: 4 }, [['coffee', 0, false]]);
+  await f('별채 이자카야', '성수동', '술집', '모둠 꼬치', '예약 필수', 4, null, on(8));
+  await f('바다식당', '제주 애월', '한식', '갈치조림', '부모님 모시고 가기 좋다', 5, 2, `${prev}-08`);
   await add('golf', { date: today, practices: [day - 1, day - 4, day - 6].filter(d => d > 0).reverse().map(d => `${monthOf(today)}-${String(d).padStart(2, '0')}`), topic: '아이언 백스윙', coach: '김 프로', learned: '1) 발을 모으고 서서, 공을 가운데 두기 2) 팔이 8시까지 가면, 잠깐 멈추기 3) 배꼽을 목표로 돌리기', fix: '공을 퍼 올린다 > 낮게 깔려 간다 > 거리가 들쭉날쭉하다', practice: '하프 스윙으로 7번 아이언 50개' });
   await add('golf', { date: `${prev}-20`, topic: '벙커 샷', coach: '김 프로', learned: '공 뒤 5cm 모래를 친다', fix: '끝까지 휘두르기', practice: '벙커 20개', practices: [`${prev}-22`, `${prev}-25`] });
   await add('wish', { name: '한라산 정상에서 일출 보기', note: '겨울엔 아이젠 챙기기' });

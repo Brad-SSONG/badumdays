@@ -1,6 +1,6 @@
 import { Muxer, ArrayBufferTarget } from '../../vendor/mp4-muxer.mjs';
 import { buildTimeline } from './timeline.js';
-import { canvas, block, fontsReady, DISPLAY, BODY } from './canvas.js';
+import { canvas, block, fontsReady, HAND } from './canvas.js';
 import { pickConfig, needUpdate, seek } from './encode.js';
 import { wrap } from './text.js';
 import { koDate } from '../core/dates.js';
@@ -15,27 +15,27 @@ function prepareScene(scene, img, title, color) {
   if (scene.kind === 'title') {
     return { draw(ctx) {
       ctx.fillStyle = color.field; ctx.fillRect(0, 0, W, H);
-      const size = [...title.big].length <= 3 ? 220 : 124;
-      const y = block(ctx, title.big, 56, 420, { font: DISPLAY, size, color: color.on, width: W - 100, lines: 4, leading: 1.08 });
-      block(ctx, title.small, 60, y + 34, { font: DISPLAY, size: 42, color: color.on, width: W - 120, lines: 3 });
+      const size = [...title.big].length <= 3 ? 250 : 140;
+      const y = block(ctx, title.big, 56, 420, { font: HAND, size, color: color.on, width: W - 100, lines: 4, leading: 1.08 });
+      block(ctx, title.small, 60, y + 34, { font: HAND, size: 52, color: color.on, width: W - 120, lines: 3 });
     } };
   }
   const measure = s => cc.measureText(s).width;
   if (!img) {
     cc.fillStyle = color.field; cc.fillRect(0, 0, W, H);
-    block(cc, koDate(scene.date), 56, 300, { font: DISPLAY, size: 52, color: color.on, width: W - 112 });
-    block(cc, scene.text, 56, 400, { font: DISPLAY, size: 64, color: color.on, width: W - 112, lines: 8, leading: 1.3 });
+    block(cc, koDate(scene.date), 56, 300, { font: HAND, size: 62, color: color.on, width: W - 112 });
+    block(cc, scene.text, 56, 400, { font: HAND, size: 74, color: color.on, width: W - 112, lines: 8, leading: 1.3 });
     return { draw(ctx) { ctx.drawImage(caption, 0, 0); } };
   }
 
-  cc.font = `34px ${BODY}`;
+  cc.font = `46px ${HAND}`;
   const rows = wrap(measure, scene.text, W - 112, 4);
-  const top = H - 150 - rows.length * 48 - 70;
+  const top = H - 150 - rows.length * 60 - 78;
   const shade = cc.createLinearGradient(0, top - 160, 0, H);
   shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(0.45, 'rgba(0,0,0,.55)'); shade.addColorStop(1, 'rgba(0,0,0,.75)');
   cc.fillStyle = shade; cc.fillRect(0, top - 160, W, H - top + 160);
-  block(cc, koDate(scene.date), 56, top, { font: DISPLAY, size: 52, color: '#fff', width: W - 112 });
-  block(cc, scene.text, 56, top + 74, { font: BODY, size: 34, color: '#fff', width: W - 112, lines: 4, leading: 1.41 });
+  block(cc, koDate(scene.date), 56, top, { font: HAND, size: 62, color: '#fff', width: W - 112 });
+  block(cc, scene.text, 56, top + 74, { font: HAND, size: 46, color: '#fff', width: W - 112, lines: 4, leading: 1.3 });
 
   const [iw, ih] = dims(img);
   const fill = Math.max(W / iw, H / ih), fit = W / iw;
