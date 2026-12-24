@@ -185,13 +185,13 @@ const video = async file => {
   await b(s, '영상 만들기').click(); await s.locator('.preview video').waitFor({ timeout: 240000 });
   const [d] = await Promise.all([s.waitForEvent('download'), b(s, '공유하기').click()]); await d.saveAs(file); await b(s, '닫기').last().click();
 };
-await step('한 달 영상', async () => { await b(s, '11월 영상 만들기').click(); assert.equal(await s.locator('#v-title').inputValue(), '11월'); await video('out/month.mp4'); });
+await step('한 달 영상', async () => { await b(s, '11월 영상 만들기').click(); assert.equal(await s.locator('#v-title').inputValue(), '11월'); await s.getByRole('radio', { name: '모아 보기' }).check(); await video('out/month.mp4'); });
 await step('폴더를 고르면 날짜가 채워지고, 기간을 줄일 수 있다', async () => {
   await b(s, '홍콩 여행').click(); await shot(s, '11-folder');
   await b(s, '홍콩 여행 영상 만들기').click();
   assert.match(await s.locator('.note').innerText(), /기록 4개/);
   assert.match(await s.locator('#v-from').inputValue(), /-10$/); assert.match(await s.locator('#v-to').inputValue(), /-13$/);
-  await s.locator('#v-from').fill((await s.locator('#v-to').inputValue()).replace(/13$/, '12')); await s.getByText('기록 2개', { exact: false }).waitFor(); await shot(s, '12-range');
+  await s.locator('#v-from').fill((await s.locator('#v-to').inputValue()).replace(/13$/, '12')); await s.getByText('기록 2개', { exact: false }).waitFor(); await s.getByRole('radio', { name: '릴스용' }).check(); await shot(s, '12-range');
   await video('out/trip.mp4');
 });
 await step('새 폴더에 오늘 기록을 적고 이름을 바꾼다', async () => {
@@ -260,7 +260,11 @@ await step('폴더에 사진 136장을 넣으면 진행이 보이고, 찍은 날
   await q.locator('#f-photos').setInputFiles(files); await q.getByText(/^136장 중 \d+장째 넣고 있어요/).waitFor(); await shot(q, '28-progress');
   await q.getByText('135장을 넣었어요. 열 수 없는 1장은 뺐어요.').waitFor({ timeout: 60000 }).catch(async e => { throw new Error(`${await q.locator('.loading-photos').innerText()}에서 멈춤\n${e.message}`); }); assert.equal(await q.locator('.thumb').count(), 135); await q.getByText('사진을 찍은 4일에').scrollIntoViewIfNeeded(); await shot(q, '29-by-day'); await b(q, '저장').click();
   await q.getByRole('heading', { name: '가족 여행' }).waitFor(); await q.getByText('2026. 8. 1. ~ 2026. 8. 4., 기록 4개').waitFor(); await shot(q, '30-trip');
-  await b(q, '가족 여행 영상 만들기').click(); await q.getByText('비슷한 사진은 가장 또렷한 한 장만').waitFor(); await b(q, '영상 만들기').click(); await q.getByText('사진 135장에서 비슷한 사진은 빼고 4장을 골라 담았어요.').waitFor({ timeout: 60000 }); await c.close();
+  await q.locator('.week .entry').first().click(); await q.getByText('사진 34장').or(q.getByText('사진 33장')).first().waitFor(); const n = await q.locator('.photo-grid button').count(); assert.ok(n >= 33); await q.waitForFunction(() => document.querySelector('.photo-grid img').naturalWidth > 0); await shot(q, '38-grid');
+  await q.locator('.photo-grid button').nth(9).click(); await q.getByText(`10 / ${n}`).waitFor(); await q.waitForFunction(() => document.querySelectorAll('.slot')[9].querySelector('img')?.naturalWidth > 0); await shot(q, '39-viewer');
+  await b(q, '다음 사진').click(); await q.getByText(`11 / ${n}`).waitFor(); assert.ok(await q.locator('.slot img').count() <= 3); await b(q, '닫기').last().click(); await b(q, '닫기').last().click();
+  await b(q, '가족 여행 영상 만들기').click(); await q.getByText('비슷한 사진은 가장 또렷한 한 장만').waitFor(); await b(q, '영상 만들기').click(); await q.locator('.preview video').waitFor({ timeout: 60000 });
+  assert.deepEqual(await q.locator('.preview video').evaluate(async v => { if (v.readyState < 1) await new Promise(r => { v.onloadedmetadata = r; }); return [v.videoWidth, v.videoHeight, v.duration <= 30]; }), [1080, 1920, true]); await shot(q, '37-reel'); await q.getByText('사진 135장에서 비슷한 사진은 빼고 4장을 골라 담았어요.').waitFor({ timeout: 60000 }); await c.close();
 });
 await step('파일에 저장한 앨범 폴더를 통째로 넣는다', async () => {
   const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message));
@@ -291,7 +295,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.8, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.9, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();

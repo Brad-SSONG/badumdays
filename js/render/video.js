@@ -1,11 +1,10 @@
-import { Muxer, ArrayBufferTarget } from '../../vendor/mp4-muxer.mjs';
 import { buildTimeline } from './timeline.js';
 import { canvas, block, fontsReady, HAND } from './canvas.js';
-import { pickConfig, needUpdate, seek } from './encode.js';
+import { record, seek } from './encode.js';
 import { wrap } from './text.js';
 import { koDate } from '../core/dates.js';
 
-const W = 720, H = 1280, FPS = 30, FADE = 0.35;
+const W = 720, H = 1280, FADE = 0.35;
 const dims = i => [i.videoWidth || i.naturalWidth || i.width, i.videoHeight || i.naturalHeight || i.height];
 
 /** 장면마다 바뀌지 않는 부분을 한 번만 그려 둔다. */
@@ -72,25 +71,13 @@ function prepareScene(scene, img, title, color) {
  * 하루 기록들로 MP4를 만든다.
  * loadPhoto(id)는 이미지, openVideo로 연 동영상, 또는 null을 돌려준다.
  */
-export async function makeVideo({ title, entries, loadPhoto, color, onProgress = () => {}, signal }) {
-  const config = await pickConfig({ width: W, height: H, bitrate: 3_500_000, framerate: FPS });
-  if (!config) throw needUpdate();
+export async function makeVideo({ title, entries, loadPhoto, color, onProgress, signal }) {
   await fontsReady();
   const { scenes, total } = buildTimeline(entries);
-  const [c, ctx] = canvas(W, H);
-  const muxer = new Muxer({ target: new ArrayBufferTarget(), fastStart: 'in-memory', video: { codec: 'avc', width: W, height: H, frameRate: FPS } });
-  let failure;
-  const encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { failure = e; } });
-  const lock = await navigator.wakeLock?.request('screen').catch(() => null);
   const prepare = async s => prepareScene(s, s.photo ? await loadPhoto(s.photo) : null, title, color);
-  let now = null, before = null;
+  let index = 0, now = await prepare(scenes[0]), before = null;
   try {
-    encoder.configure(config);
-    const frames = Math.round(total * FPS);
-    let index = 0;
-    now = await prepare(scenes[0]);
-    for (let f = 0; f < frames; f++) {
-      const t = f / FPS;
+    return await record({ sizes: [[W, H, 3_500_000]], total, onProgress, signal, async draw(ctx, t) {
       while (index < scenes.length - 1 && t >= scenes[index + 1].start) {
         before?.release?.();
         before = now;
@@ -103,25 +90,6 @@ export async function makeVideo({ title, entries, loadPhoto, color, onProgress =
         ctx.globalAlpha = into / Math.min(FADE, s.length / 3);
       }
       await now.draw(ctx, into / s.length);
-      const frame = new VideoFrame(c, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / FPS) });
-      encoder.encode(frame, { keyFrame: f % (FPS * 2) === 0 });
-      frame.close();
-      while (encoder.encodeQueueSize > 6 && !failure) await new Promise(r => setTimeout(r, 2));
-      if (f % 10 === 0) { onProgress(f / frames); await new Promise(r => setTimeout(r)); }
-      if (signal?.aborted) throw new DOMException('취소', 'AbortError');
-      if (failure) throw failure;
-    }
-    await encoder.flush();
-    if (failure) throw failure;
-    muxer.finalize();
-    onProgress(1);
-    return new Blob([muxer.target.buffer], { type: 'video/mp4' });
-  } catch (e) {
-    if (e.name === 'AbortError') throw e;
-    throw new Error('영상을 만들다가 멈췄어요. 이 화면을 켜 둔 채로 다시 시도해 주세요.', { cause: e });
-  } finally {
-    before?.release?.(); now?.release?.();
-    if (encoder.state !== 'closed') encoder.close();
-    lock?.release().catch(() => {});
-  }
+    } });
+  } finally { before?.release?.(); now?.release?.(); }
 }

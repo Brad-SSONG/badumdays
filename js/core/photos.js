@@ -27,10 +27,8 @@ export async function importPhoto(file) {
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
   ctx.drawImage(img, 0, 0, c.width, c.height);
   const blob = await toBlob(c, 'image/jpeg', 0.85);
-  const side = Math.min(c.width, c.height), [t, tiny] = canvas(SMALL, SMALL);
-  tiny.drawImage(c, (c.width - side) / 2, (c.height - side) / 2, side, side, 0, 0, SMALL, SMALL);
-  const small = t.toDataURL('image/jpeg', 0.8);
-  c.width = c.height = t.width = t.height = 0;                       // 아이폰에서 캔버스 메모리를 바로 돌려준다
+  const small = shrink(c, c.width, c.height);
+  c.width = c.height = 0;                       // 아이폰에서 캔버스 메모리를 바로 돌려준다
   const photo = { id: newId(), type: 'image/jpeg', buf: await blob.arrayBuffer() };
   smalls.set(photo, small);
   return photo;
@@ -39,13 +37,33 @@ export async function importPhoto(file) {
 /** 사진을 뺀 백업을 새 폰에서 불러왔을 때처럼, 기록에는 있지만 폰에 없는 사진의 자리 */
 export const EMPTY = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="#d9d4d6"/><g fill="none" stroke="#8d8589" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><rect x="140" y="150" width="120" height="100" rx="10"/><path d="M140 232l36-34 28 26 20-18 36 32M130 140l140 120"/></g></svg>')}`;
 
+/** 가운데를 정사각형으로 자른 작은 그림의 주소 */
+function shrink(img, w, h) {
+  const side = Math.min(w, h), [t, ctx] = canvas(SMALL, SMALL);
+  ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, SMALL, SMALL);
+  const url = t.toDataURL('image/jpeg', 0.8);
+  t.width = t.height = 0;
+  return url;
+}
+const thumbs = new Map();
+let line = Promise.resolve();
+/** 저장된 사진의 작은 그림. 한 장씩 차례로 만들고 기억해 둔다. 없는 사진이면 null. */
+export function thumbURL(id) {
+  if (!thumbs.has(id)) {
+    const made = line.then(() => photoImage(id)).then(img => img && shrink(img, img.naturalWidth, img.naturalHeight)).catch(() => null);
+    line = made;
+    thumbs.set(id, made);
+  }
+  return thumbs.get(id);
+}
+
 const urls = new Map();
 export function photoURL(id) {
   if (!urls.has(id)) urls.set(id, photoBlob(id).then(b => b && URL.createObjectURL(b)));
   return urls.get(id);
 }
 export function forget(ids) {
-  for (const id of withPosters([...ids])) { urls.get(id)?.then(u => u && URL.revokeObjectURL(u)); urls.delete(id); }
+  for (const id of withPosters([...ids])) { urls.get(id)?.then(u => u && URL.revokeObjectURL(u)); urls.delete(id); thumbs.delete(id); }
 }
 /** 화면에 보여 줄 정지 사진 주소. 동영상이면 대표 사진. */
 export const stillURL = id => photoURL(still(id));

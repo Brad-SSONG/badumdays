@@ -47,7 +47,7 @@ const SHOWN = 3;
 
 function gallery(ctx, photos) {
   const more = photos.length - SHOWN;
-  return h('span', { class: `gallery n${Math.min(SHOWN, photos.length)}` }, photos.slice(0, SHOWN).map((p, i) => h('span', {}, ctx.photo(p, ''), i === SHOWN - 1 && more > 0 && h('i', {}, `+${more}`))));
+  return h('span', { class: `gallery n${Math.min(SHOWN, photos.length)}` }, photos.slice(0, SHOWN).map((p, i) => h('span', {}, ctx.photo(p, ''), i === SHOWN - 1 && more > 0 && h('i', {}, `+${more}`, h('small', {}, '모두 보기')))));
 }
 
 /** 카드 한 장. 위쪽의 색 탭이 아래 메뉴와 같은 색이라 종류를 알 수 있다. */

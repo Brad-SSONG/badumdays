@@ -5,7 +5,7 @@ import { APP_VERSION } from '../config.js';
 import { editMenus } from './menu-editor.js';
 
 const KEY = 'ilsang:settings';
-const DEFAULTS = { owner: '', off: [], order: [], colors: {}, tab: '', started: false, seenVideo: [], backedUp: '', backupAsked: '' };
+const DEFAULTS = { owner: '', off: [], order: [], colors: {}, tab: '', started: false, seenVideo: [], backedUp: '', backupAsked: '', videoKind: 'reel' };
 export function readSettings() { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { ...DEFAULTS }; } }
 export function writeSettings(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장소가 없는 미리보기 */ } }
 

@@ -1,6 +1,7 @@
 import { h, button, iconButton, icon, sheet, attempt, toast } from '../core/ui.js';
 import { ymd, monthDays, monthOf, addMonths, koDate, koMonth, toDate, shortDate, weekOf, addDays } from '../core/dates.js';
 import { chooseVideo } from './diary-video.js';
+import { photoGrid } from '../core/photo-grid.js';
 import { spread } from './diary-days.js';
 import { inScope, folders, shortlist, span } from './diary-scope.js';
 import { dayMap, dayCards, dayRow, dayCell, kindsOf, diaryCard } from './day.js';
@@ -14,10 +15,11 @@ function album(ctx, start) {
   const s = sheet('사진첩', { color });
   s.dialog.classList.add('hand');
   const show = () => {
-    const r = list[i];
+    const r = list[i], many = r.photos?.length > 3;
     s.body.replaceChildren(h('article', { class: 'album' },
-      r.photos?.length > 0 && h('div', { class: 'strip' }, r.photos.map(p => ctx.media(p, koDate(r.date)))),
-      h('h3', {}, koDate(r.date)), r.folder && h('small', {}, r.folder), h('p', { class: 'prose' }, r.text)));
+      !many && r.photos?.length > 0 && h('div', { class: 'strip' }, r.photos.map(p => ctx.media(p, koDate(r.date)))),
+      h('h3', {}, koDate(r.date)), h('small', {}, [r.folder, many && `사진 ${r.photos.length}장`].filter(Boolean).join(', ')), r.text && h('p', { class: 'prose' }, r.text),
+      many && photoGrid(ctx, r.photos, koDate(r.date), color)));
     s.body.scrollTop = 0;
     s.foot.replaceChildren(
       h('button', { type: 'button', class: 'icon-btn', 'aria-label': '이전 기록', disabled: i === 0, onclick: () => { i--; show(); } }, icon('left')),

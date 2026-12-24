@@ -72,3 +72,15 @@ test('비슷한 사진은 가장 또렷한 한 장만, 원래 순서로 남긴�
   const looks = new Map([['a', { px: pic(1), sharp: 5 }], ['b', { px: pic(2), sharp: 5 }], ['c', { px: pic(1, 1), sharp: 9 }]]);
   assert.deepEqual(distinct(['a', 'b', '동영상', 'c'], looks), ['c', 'b', '동영상']);
 });
+
+import { planReel, REEL_MAX, BEAT } from '../js/render/reel-plan.js';
+test('릴스는 30초 안에서 박자에 맞춰 끊기고, 되도록 많은 날을 담는다', () => {
+  for (const list of [[day(1)], [day(1, 0)], [day(1, 34), day(2, 34), day(3, 34), day(4, 34)], Array.from({ length: 31 }, (_, i) => ({ ...day(i + 1, 5), text: '글'.repeat(60) }))]) {
+    const { shots, total, days } = planReel(list);
+    assert.ok(total <= REEL_MAX, String(total)); assert.ok(days >= 1); assert.equal(shots[0].kind, 'open'); assert.equal(shots.at(-1).kind, 'end');
+    let at = 0; for (const s of shots) { assert.equal(s.start, at); assert.equal(s.length / BEAT % 1, 0); at += s.length; } assert.equal(at, total);
+    for (const s of shots) if (s.kind in { full: 1, duo: 1, trio: 1 }) assert.equal(s.photos.length, { full: 1, duo: 2, trio: 3 }[s.kind]);
+  }
+  const trip = planReel([day(1, 34), day(2, 34), day(3, 34), day(4, 34)]); assert.equal(trip.days, 4); assert.ok(trip.photos >= 20, String(trip.photos));
+  assert.ok(new Set(trip.shots.map(s => s.kind)).size >= 5); assert.equal(planReel([]).days, 0);
+});
