@@ -141,7 +141,8 @@ await step('와인 카드 여러 장', async () => {
   assert.equal(files.length, 3); await b(s, '닫기').last().click();
 });
 await step('위시 달성', async () => {
-  await tab(s, '위시'); await b(s, '싱글 스코어 기록하기 달성').click(); await b(s, '달성!').click(); await s.getByText('3개 중 2개를 이뤘어요').waitFor();
+  await tab(s, '위시'); await b(s, '싱글 스코어 기록하기 달성').click(); await b(s, '달성!').click(); await s.locator('.party .stamp').waitFor(); await s.waitForTimeout(1300); await shot(s, '18-party'); await b(s, '좋아요!').click(); await s.getByText('3개 중 2개를 이뤘어요').waitFor();
+  assert.equal(await s.locator('.trophies .stamp').count(), 2); await s.locator('.trophies .card-main').first().click(); await b(s, '축하 다시 보기').click(); await b(s, '좋아요!').click(); await s.locator('.party').waitFor({ state: 'detached' });
 });
 await step('골프 연습을 날짜별로 쌓고 횟수를 센다', async () => {
   await tab(s, '골프'); const card = s.locator('.lesson').first(), count = async () => Number.parseInt(await card.locator('.tally b').innerText());

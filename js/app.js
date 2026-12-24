@@ -62,7 +62,7 @@ function context(m) {
       render();
     },
     patch: (r, changes) => store({ ...r, ...changes, updatedAt: Date.now() }),
-    form({ title, fields, record, saveLabel, values, onDelete }) {
+    form({ title, fields, record, saveLabel, values, onDelete, onSaved }) {
       const known = Object.fromEntries(fields.filter(f => f.suggest).map(f => [f.key, mine.map(r => r[f.key]).filter(Boolean)]));
       return openForm({
         title, color: m.color, fields, infer: m.infer, saveLabel, known, onDelete, values: record ?? values,
@@ -73,6 +73,7 @@ function context(m) {
           const now = Date.now();
           const saved = { createdAt: now, id: db.newId(), ...record, ...v, module: m.id, updatedAt: now };
           await store(saved, photos);
+          if (onSaved) setTimeout(() => onSaved(saved));
           if (!record && m.toDiary) setTimeout(() => askDiary(m, saved));      // 입력 화면이 닫힌 다음에 묻는다
         },
       });

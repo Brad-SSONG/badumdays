@@ -159,7 +159,17 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 .meter { height: 12px; border: 2px solid var(--on); border-radius: 6px; margin-top: 12px; overflow: hidden; } .meter i { display: block; height: 100%; background: var(--on); }
 .wishes li { display: flex; gap: 8px; align-items: start; padding: 8px 14px 8px 8px; }
 .line { flex: 1; display: grid; gap: 2px; padding: 9px 0; } .line b { font-size: 18px; }
-.done-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; margin-top: 14px; } .done-grid button { display: grid; gap: 4px; align-content: start; } .done-grid img, .done-grid .blank { width: 100%; aspect-ratio: 1; border-radius: 4px; margin-bottom: 4px; } .done-grid .blank { font-size: 64px; }
+
+/* 이룬 위시: 사진 위에 도장이 찍힌 축하 카드 */
+.stamp { display: block; overflow: visible; } .stamp text { font-family: var(--hand); } .stamp .plain { font: 700 12px -apple-system, sans-serif; }
+.trophies { margin-top: 14px; } .won { display: block; position: relative; } .won > img { width: 100%; aspect-ratio: 4/3; } .won .stamp { position: absolute; right: 10px; bottom: -22px; width: min(47%, 210px); transform: rotate(-11deg); }
+.won-text { display: block; padding: 28px 18px 18px; } .won-text .txt { gap: 5px; } .won-text b { font-size: 29px; } .won-text small { font-size: 15px; } .won-text .memo { font: 400 22px/1.4 var(--hand); }
+.inner:has(.stamp) { position: relative; } .inner .stamp { width: 130px; margin: -74px 8px -40px auto; position: relative; transform: rotate(-11deg); } .inner:has(.stamp) .txt { padding-top: 44px; }
+.party { width: 100%; max-width: none; height: 100dvh; max-height: none; background: #1D3045; color: #fff; overflow: hidden; } .party[open] { display: grid; place-items: center; }
+.party-in { position: relative; width: min(100%, 440px); padding: calc(20px + env(safe-area-inset-top, 0px)) 26px calc(24px + var(--bottom)); display: grid; gap: 18px; justify-items: center; } .party-pic { position: relative; width: 100%; margin-bottom: 58px; } .party-pic > img, .party-pic > .scene { width: 100%; border-radius: 6px; border: 10px solid #FFF9F2; box-sizing: border-box; } .party-pic > img { aspect-ratio: 4/3; }
+.party .stamp { position: absolute; right: -14px; bottom: -66px; width: 230px; transform: rotate(-11deg); animation: slam .5s cubic-bezier(.2, .9, .3, 1.1) .5s backwards; } @keyframes slam { from { transform: rotate(9deg) scale(3); opacity: 0; } 60% { transform: rotate(-13deg) scale(.92); opacity: 1; } }
+.party-say { text-align: center; display: grid; gap: 6px; } .party-say h2 { font: 400 40px/1.15 var(--hand); text-wrap: balance; } .party-say p { font: 400 22px/1.3 var(--hand); } .party .btn { min-width: 160px; }
+.confetti { position: absolute; inset: 0; overflow: hidden; } .confetti i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: fall 3s linear both; } @keyframes fall { from { transform: translateY(0) rotate(0); } to { transform: translateY(110dvh) rotate(640deg); } }
 
 dialog { color: var(--ink); background: var(--paper); border: 0; padding: 0; } dialog::backdrop { background: rgb(0 0 0 / .5); }
 .sheet { width: 100%; max-width: 640px; height: calc(100dvh - env(safe-area-inset-top, 0px) - 14px); max-height: none; margin: auto auto 0; border-radius: 12px 12px 0 0; overflow: hidden; }
@@ -196,4 +206,4 @@ input::placeholder, textarea::placeholder { color: var(--quiet); opacity: .8; }
 .pick li + li { border-top: 1px solid var(--line); } .pick label { display: flex; gap: 14px; align-items: center; padding: 12px 0; min-height: 52px; cursor: pointer; } .pick b, .pick small { display: block; }
 input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--ink); flex: none; margin: 0; }
 .switches { display: grid; gap: 4px; } .switches label { display: flex; align-items: center; gap: 14px; min-height: 54px; cursor: pointer; } .switches span { flex: 1; font-size: 18px; } .switches i { width: 44px; height: 44px; border-radius: 8px 8px 0 0; display: grid; place-items: center; background: var(--tab); color: var(--tab-on); }
-@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } .confetti { display: none; } }

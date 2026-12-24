@@ -1,7 +1,8 @@
 import { figure, face } from './golf-figure.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const s = (tag, props, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); e.append(...kids); return e; };
+export const svg = (tag, props, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); e.append(...kids); return e; };
+const s = svg;
 const SKIES = [['#F3D9B8', '#F7EBD3'], ['#BFD6DE', '#E6EFEA'], ['#EBC2AE', '#F8E3D0'], ['#CFCBE0', '#EFE6E6']];
 const GLOOM = ['#99A3B4', '#D5D4DA'];
 const BALLS = 10;

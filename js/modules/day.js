@@ -50,8 +50,8 @@ function briefCard({ m, r }, date, ctx, onclick) {
   const b = m.brief(r, date, ctx);
   const text = h('span', { class: 'txt' }, h('b', {}, b.title), b.sub && h('small', {}, b.sub), b.rating > 0 && starRow(b.rating), b.text && h('span', { class: 'clip' }, b.text));
   if (b.stamp) return h('button', { type: 'button', class: 'day-stamp', style: paint(m), onclick }, h('i', {}, icon(m.icon)), text, b.stamp);
-  if (b.photos?.length) return card(m, { cls: 'with-art', onclick }, gallery(ctx, b.photos), text);
-  if (b.art) return card(m, { cls: 'with-art', onclick }, b.art, text);
+  if (b.photos?.length) return card(m, { cls: 'with-art', onclick }, gallery(ctx, b.photos), b.seal, text);
+  if (b.art) return card(m, { cls: 'with-art', onclick }, b.art, b.seal, text);
   return card(m, { cls: 'side', onclick }, b.photo ? ctx.photo(b.photo, '') : h('span', { class: 'blank' }, icon(m.icon)), text);
 }
 
