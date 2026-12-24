@@ -4,9 +4,9 @@ import { ymd, koDate, shortDate } from '../core/dates.js';
 import { photoImage } from '../core/photos.js';
 import { preview } from '../core/share.js';
 import { ageLabel, yearsAt, daysOld, children, isChild, momentsOf, byAge, shots, firstPair, nearest, gap, bucketName, labelOf, ideas, sortDay } from './kids-age.js';
+import { color } from './kids-color.js';
 import { importButton } from './kids-import.js';
 
-const color = { field: '#B9A8C9', on: '#291C36' };
 const KID = [
   { key: 'name', label: '이름이나 별명', type: 'text', required: true, placeholder: '첫째' },
   { key: 'birth', label: '태어난 날 (또는 예정일)', type: 'date', required: true },
@@ -124,7 +124,6 @@ export default {
   toDiary: r => isChild(r) ? null : { date: r.date || ymd(), text: [r.title, r.said && `"${r.said}"`, r.text].filter(Boolean).join('\n') },
   open,
   view(ctx) {
-    ctx.color = color;
     const kids = children(ctx.records);
     if (!kids.length) return {
       head: [h('h1', {}, '자라는 순간')],

@@ -18,3 +18,12 @@ import { shortlist } from '../js/modules/diary-scope.js';
 test('폴더는 최근 2개만 바로 보이고, 고른 폴더는 늘 보인다', () => {
   assert.deepEqual(shortlist(['a', 'b', 'c', 'd'], ''), ['a', 'b']); assert.deepEqual(shortlist(['a', 'b', 'c'], 'b'), ['a', 'b']); assert.deepEqual(shortlist(['a', 'b', 'c'], 'c'), ['c', 'a']); assert.deepEqual(shortlist([], ''), []);
 });
+
+import { spread } from '../js/modules/diary-days.js';
+test('사진을 찍은 날짜별로 나누고, 이미 있는 날에는 이어 붙인다', () => {
+  const taken = new Map([['a', '2026-12-01'], ['b', '2026-12-02'], ['c', ''], ['d', '2026-12-02']]), make = i => ({ id: `n${i}`, createdAt: i }), base = { id: 'x', date: '2026-12-24', folder: '여행', text: '좋았다', photos: ['a', 'b', 'd'], updatedAt: 9 };
+  const out = spread(base, taken, [{ id: 'old', date: '2026-12-02', folder: '여행', text: '둘째 날', photos: ['z'] }], make, '2026-12-24');
+  assert.deepEqual(out.map(r => [r.id, r.date, r.text, r.photos.join('')]), [['n0', '2026-12-01', '좋았다', 'a'], ['old', '2026-12-02', '둘째 날', 'zbd']]);
+  assert.deepEqual(spread({ ...base, photos: ['a', 'c'] }, taken, [], make, '2026-12-24').map(r => [r.date, r.text, r.photos.join('')]), [['2026-12-24', '좋았다', 'c'], ['2026-12-01', '', 'a']]);
+  assert.equal(spread({ ...base, photos: ['a'] }, taken, [base], make, '2026-12-24').length, 2, '고치던 기록은 사라지지 않는다');
+});

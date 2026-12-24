@@ -5,9 +5,10 @@ import { saveFile } from './share.js';
 import { forget } from './photos.js';
 import { ymd, shortDate } from './dates.js';
 import { APP_VERSION } from '../config.js';
+import { editMenus } from './menu-editor.js';
 
 const KEY = 'ilsang:settings';
-const DEFAULTS = { owner: '', off: [], tab: '', started: false, seenVideo: [], backedUp: '', backupAsked: '' };
+const DEFAULTS = { owner: '', off: [], order: [], colors: {}, tab: '', started: false, seenVideo: [], backedUp: '', backupAsked: '' };
 export function readSettings() { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { ...DEFAULTS }; } }
 export function writeSettings(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장소가 없는 미리보기 */ } }
 
@@ -33,8 +34,8 @@ export function welcome(app) {
 }
 
 export function openSettings(app) {
-  const off = new Set(app.settings.off), [input, field] = ownerField(app);
-  const s = sheet('설정', { onclose: () => app.set({ owner: input.value.trim(), off: [...off] }) });
+  const [input, field] = ownerField(app);
+  const s = sheet('설정', { onclose: () => app.set({ owner: input.value.trim() }) });
   const samples = app.records.filter(r => r.sample);
   const file = h('input', { type: 'file', id: 'restore', class: 'file', onchange: attempt(async () => {
     const f = file.files[0];
@@ -48,6 +49,8 @@ export function openSettings(app) {
     await db.save(fresh, got.photos.filter(p => ids.has(p.id)));
     forget(ids);
     if (!input.value) input.value = got.settings.owner ?? '';
+    const { order = [], colors = {}, off = [] } = got.settings;
+    if (!app.settings.order.length && !Object.keys(app.settings.colors).length && (order.length || Object.keys(colors).length)) app.set({ order, colors, off });      // 새 폰이면 메뉴의 순서와 색도 되살린다
     await app.reload();
     toast(`${fresh.length}개의 기록을 불러왔어요.`);
   }) });
@@ -56,14 +59,14 @@ export function openSettings(app) {
   const backup = button('백업 파일 만들기', attempt(async () => {
     if (!ready) {
       backup.disabled = true;
-      try { ready = pack(app.records.filter(r => !r.sample), await usedPhotos(app), { owner: input.value.trim() }); } finally { backup.disabled = false; }
+      try { ready = pack(app.records.filter(r => !r.sample), await usedPhotos(app), { owner: input.value.trim(), order: app.settings.order, colors: app.settings.colors, off: app.settings.off }); } finally { backup.disabled = false; }
       backup.textContent = '백업 파일 저장하기';
       return;
     }
     if (await saveFile(ready, `BaDumDays-백업-${ymd()}`)) { app.set({ backedUp: ymd() }); last.textContent = '방금 백업했어요.'; }
   }), 'wide');
   s.body.append(
-    h('h3', {}, '쓸 기록'), moduleSwitches(app, off), field,
+    field, h('h3', {}, '메뉴'), h('p', {}, '순서와 색을 바꾸고, 안 쓰는 메뉴를 숨기거나 새 메뉴를 만들 수 있어요.'), button('메뉴 꾸미기', () => editMenus(app), 'wide'),
     h('h3', {}, '백업'), h('p', {}, '앱이나 브라우저의 사이트 데이터를 지우거나 폰을 바꾸면 기록이 사라져요. 가끔 백업 파일을 만들어 "파일" 앱이나 iCloud Drive, 구글 드라이브에 넣어 두세요.'), last,
     h('div', { class: 'stack' }, backup, h('label', { class: 'btn wide', for: 'restore' }, '백업 파일 불러오기', file)),
     samples.length > 0 && h('div', { class: 'stack' }, h('h3', {}, '예시 기록'), button(`예시 ${samples.length}개 지우기`, attempt(async () => {

@@ -1,6 +1,7 @@
 import { h, button, iconButton, icon, sheet, attempt, toast } from '../core/ui.js';
 import { ymd, monthDays, monthOf, addMonths, koDate, koMonth, toDate, shortDate, weekOf, addDays } from '../core/dates.js';
 import { chooseVideo } from './diary-video.js';
+import { spread } from './diary-days.js';
 import { inScope, folders, shortlist, span } from './diary-scope.js';
 import { dayMap, dayCards, dayRow, dayCell, kindsOf, diaryCard } from './day.js';
 
@@ -29,13 +30,14 @@ function album(ctx, start) {
 export default {
   id: 'diary', name: '하루', noun: '하루 기록', about: '사진과 몇 글자로 하루를 남겨요', color, icon: 'M5 6h14v13H5zM5 10h14M9 4v4M15 4v4',
   fields: [
-    { key: 'photos', label: '사진과 3초 동영상', type: 'photos', clips: true },
+    { key: 'photos', label: '사진과 3초 동영상', type: 'photos', clips: true, byDay: true },
     { key: 'text', label: '오늘의 몇 글자', type: 'textarea', placeholder: '무슨 일이 있었나요?' },
     { key: 'date', label: '날짜', type: 'date', required: true, today: true },
     { key: 'folder', label: '폴더', type: 'text', suggest: true, placeholder: '홍콩 여행 (없으면 비워 두세요)' },
   ],
   /** 새 기록은 지금 보고 있는 폴더에 담는다. */
   preset: () => ({ folder }),
+  spread,
   /** 폴더마다 하루에 하나. 이미 있으면 그 기록을 연다. */
   existing: (v, records) => records.find(r => r.date === (v.date ?? ymd()) && (r.folder ?? '') === (v.folder ?? '')),
   validate(v, others) {
@@ -76,6 +78,7 @@ function newFolder(ctx) {
     const name = input.value.trim();
     if (!name) { input.focus(); return toast('폴더 이름을 적어 주세요.'); }
     s.close();
+    folder = name;                                     // 저장하면 만든 폴더가 바로 보인다. 저장하지 않으면 view가 전체로 되돌린다
     ctx.add({ folder: name });
   }, 'main'));
   input.focus();

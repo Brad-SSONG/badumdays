@@ -20,8 +20,12 @@ const open = async () => {
 };
 const shot = (p, n) => p.waitForTimeout(350).then(() => p.screenshot({ path: `out/${n}.png` }));
 const b = (p, name, exact = true) => p.getByRole('button', { name, exact });
-const tab = (p, name) => p.locator('nav').getByText(name, { exact: true }).click();
-const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); } catch (e) { console.log('FAIL', name, '\n', e.message); process.exitCode = 1; } };
+const tab = async (p, name) => {
+  if (await p.locator('nav').getByText(name, { exact: true }).count()) return p.locator('nav').getByText(name, { exact: true }).click();
+  await p.locator('nav').getByText('더 보기').click(); await p.locator('.choices.menus').getByText(name, { exact: true }).click();      // 메뉴가 많으면 뒤쪽 메뉴는 "더 보기" 안에 있다
+};
+/** ONLY=메뉴 npm run e2e 처럼 쓰면 이름에 그 말이 든, 혼자서도 도는 단계만 돌린다. */
+const step = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; const at = Date.now(); try { await fn(); console.log('ok  ', name, `${((Date.now() - at) / 1000).toFixed(1)}초`); } catch (e) { console.log('FAIL', name, `${((Date.now() - at) / 1000).toFixed(1)}초`, '\n', e.message); process.exitCode = 1; } };
 
 const p = await open();
 await step('첫 화면에서 모듈을 끄고 시작', async () => {
@@ -233,6 +237,30 @@ await step('육아: 예전 사진을 날짜로 나눠 넣고, 그때와 지금�
   await q.reload(); await q.locator('.frames b').first().waitFor(); await shot(q, '22-kids'); await tab(q, '하루'); await q.locator('.week').getByText('첫 등교').first().waitFor();
   assert.equal(await q.locator('.day-card').count(), 1, '하루 글과 육아 카드가 겹치지 않는다'); await c.close();
 });
+await step('메뉴의 순서와 색을 바꾸고, 내 메뉴를 만들어 쓰고, 백업으로 옮긴다', async () => {
+  const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message));
+  const names = () => q.locator('nav button').allInnerTexts().then(l => l.map(x => x.trim()));
+  await q.goto(url); await b(q, '시작하기').click(); assert.deepEqual(await names(), ['하루', '와인', '맛집', '골프', '더 보기']);
+  await b(q, '설정').click(); await b(q, '메뉴 꾸미기').click(); for (let i = 0; i < 2; i++) await b(q, '육아 위로').click(); assert.deepEqual(await names(), ['하루', '와인', '육아', '맛집', '더 보기']);
+  await b(q, '하루 색 바꾸기').click(); await b(q, '남색').click(); await shot(q, '23-color'); await b(q, '완료').last().click(); await q.getByLabel('와인 보이기').uncheck(); assert.deepEqual(await names(), ['하루', '육아', '맛집', '골프', '위시']); await shot(q, '24-menus');
+  await b(q, '내 메뉴 만들기').click(); await b(q, '메뉴 만들기').click(); await q.getByText('메뉴 이름을 적어 주세요').waitFor(); await q.locator('#menu-name').fill('독서'); await b(q, '책').click(); await b(q, '청록').click(); await q.getByLabel('별점').check(); await q.getByLabel('횟수 세기').check(); await q.waitForTimeout(4100); await shot(q, '25-new-menu'); await b(q, '메뉴 만들기').click();
+  await q.getByRole('heading', { name: '독서의 첫 기록을 남겨 보세요' }).waitFor(); await q.waitForFunction(() => !document.querySelector('dialog')); await b(q, '독서 기록 적기').click(); await q.getByLabel('제목').fill('어린 왕자'); await q.getByLabel('별 4개').click(); await q.locator('#f-photos').setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: readFileSync('out/kid-2.jpg') }); await q.locator('.thumb').waitFor(); await b(q, '저장').click(); await b(q, '아니요').click();
+  await b(q, '오늘 한 번 더하기').click(); await q.getByText('오늘 했어요').waitFor(); await shot(q, '26-mine'); await tab(q, '하루'); await q.locator('.week').getByText('어린 왕자').waitFor(); await shot(q, '27-navy-diary');
+  await b(q, '설정').click(); await b(q, '백업 파일 만들기').click(); const [file] = await Promise.all([q.waitForEvent('download'), b(q, '백업 파일 저장하기').click()]); await file.saveAs('out/menus.ilsang');
+  const c2 = await browser.newContext(phone), n = await c2.newPage(); n.setDefaultTimeout(8000); await n.goto(url); await b(n, '시작하기').click(); await b(n, '설정').click(); await n.locator('#restore').setInputFiles('out/menus.ilsang'); await b(n, '불러오기').click(); await n.getByText('개의 기록을 불러왔어요').waitFor(); await b(n, '완료').click();
+  assert.deepEqual(await n.locator('nav button').allInnerTexts().then(l => l.map(x => x.trim())), ['하루', '육아', '맛집', '골프', '더 보기']); assert.equal(await n.locator('meta[name=theme-color]').getAttribute('content'), '#3D4E6E'); await tab(n, '독서'); await n.getByText('어린 왕자').waitFor(); await c2.close();
+  await b(q, '완료').click(); await b(q, '더 보기').click(); await b(q, '메뉴 꾸미기').click(); await b(q, '독서 고치기').click(); await b(q, '메뉴 삭제').click(); await q.getByText('기록 1개와 그 사진도 함께 삭제').waitFor(); await b(q, '모두 지우기').click(); await b(q, '독서 고치기').waitFor({ state: 'detached' });
+  assert.equal(await q.evaluate(() => new Promise(r => { indexedDB.open('ilsang').onsuccess = e => { e.target.result.transaction('photos').objectStore('photos').count().onsuccess = x => r(x.target.result); }; })), 0); await c.close();
+});
+await step('폴더에 사진 136장을 넣으면 진행이 보이고, 찍은 날짜별로 나뉜다', async () => {
+  const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message));
+  await q.goto(url); await b(q, '시작하기').click(); await b(q, '새 폴더').click(); await q.locator('#folder-name').fill('가족 여행'); await b(q, '첫 기록 적기').click();
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=teal:size=400x300', '-frames:v', '1', 'out/small.jpg']); const pic = readFileSync('out/small.jpg');
+  const files = Array.from({ length: 136 }, (_, i) => ({ name: `${i}.jpg`, mimeType: 'image/jpeg', buffer: i === 60 ? Buffer.from('깨진 파일') : withTaken(pic, `2026:08:0${1 + i % 4} 10:00:00`) }));
+  await q.locator('#f-photos').setInputFiles(files); await q.getByText(/^136장 중 \d+장째 넣고 있어요/).waitFor(); await shot(q, '28-progress');
+  await q.getByText('135장을 넣었어요. 열 수 없는 1장은 뺐어요.').waitFor({ timeout: 60000 }).catch(async e => { throw new Error(`${await q.locator('.loading-photos').innerText()}에서 멈춤\n${e.message}`); }); assert.equal(await q.locator('.thumb').count(), 135); await q.getByText('사진을 찍은 4일에').scrollIntoViewIfNeeded(); await shot(q, '29-by-day'); await b(q, '저장').click();
+  await q.getByRole('heading', { name: '가족 여행' }).waitFor(); await q.getByText('2026. 8. 1. ~ 2026. 8. 4., 기록 4개').waitFor(); await shot(q, '30-trip'); await c.close();
+});
 await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 안에서는 Chrome으로 보낸다', async () => {
   const ua = 'Mozilla/5.0 (Linux; Android 16; SM-S931N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36';
   const c = await browser.newContext({ ...phone, userAgent: ua }), q = await c.newPage();
@@ -240,7 +268,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.6, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.7, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();

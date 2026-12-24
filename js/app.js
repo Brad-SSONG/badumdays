@@ -8,19 +8,36 @@ import { readSettings, writeSettings, openSettings, welcome } from './core/setti
 import { offerDiary } from './core/to-diary.js';
 import { watchUpdates } from './core/update.js';
 import { fitFirstScreen } from './core/fit.js';
+import { arrange, split } from './core/menus.js';
+import { PALETTE } from './core/palette.js';
+import { openMore } from './core/menu-editor.js';
+import { buildMenu, isMenu, idOf } from './modules/custom.js';
 import { installNotice, guideInstall, whenInstallable } from './core/install.js';
 
 let useUpdate = null;
 let records = [], settings = readSettings();
 const root = document.getElementById('app');
-const enabled = () => MODULES.filter(m => !settings.off.includes(m.id));
-let current = enabled().find(m => m.id === settings.tab) ?? enabled()[0];
+const mine = new Map(), firstColors = new Map(MODULES.map(m => [m.id, { ...m.color }]));
+/** 기본 메뉴와 직접 만든 메뉴를, 사용자가 정한 순서와 색으로 */
+function menus() {
+  for (const m of MODULES) { const { field, on } = PALETTE[settings.colors?.[m.id]] ?? firstColors.get(m.id); Object.assign(m.color, { field, on }); }
+  const defs = records.filter(isMenu).sort((a, b) => a.createdAt - b.createdAt);
+  for (const d of defs) if (mine.get(idOf(d))?.def !== d) mine.set(idOf(d), buildMenu(d, mine.get(idOf(d))));
+  return arrange([...MODULES, ...defs.map(d => mine.get(idOf(d)))], settings.order);
+}
+const enabled = () => { const all = menus(), on = all.filter(m => !settings.off.includes(m.id)); return on.length ? on : all.slice(0, 1); };
+let tab = settings.tab;
+const current = () => { const on = enabled(); return on.find(m => m.id === tab) ?? on[0]; };
+function go(id) { tab = id; settings.tab = id; writeSettings(settings); render(); window.scrollTo(0, 0); }
 
 export const app = {
   get records() { return records; },
   get settings() { return settings; },
-  modules: MODULES,
-  set(changes) { settings = { ...settings, ...changes }; writeSettings(settings); if (!enabled().includes(current)) current = enabled()[0]; render(); },
+  get modules() { return menus(); },
+  go,
+  set(changes) { settings = { ...settings, ...changes }; writeSettings(settings); render(); },
+  async put(list) { await db.save(list); const ids = new Set(list.map(r => r.id)); records = [...records.filter(r => !ids.has(r.id)), ...list]; db.askToKeep(); render(); },
+  async wipe(list) { await db.remove(list); forget(list.flatMap(photosOf)); const ids = new Set(list.map(r => r.id)); records = records.filter(r => !ids.has(r.id)); render(); },
   async reload() { records = await db.allRecords(); render(); },
 };
 
@@ -85,9 +102,18 @@ function context(m) {
         title, color: m.color, fields, infer: m.infer, saveLabel, known, onDelete, values: record ?? values,
         draftKey: `draft:${m.id}:${record?.id ?? 'new'}:${[(record ?? values)?.type, fields[0].key].filter(Boolean).join('-')}`,
         onSave: async (v, photos) => {
+          const now = Date.now();
+          if (photos.taken && m.spread) {
+            const made = m.spread({ createdAt: now, id: db.newId(), ...record, ...v, module: m.id, updatedAt: now }, photos.taken, mine, i => ({ createdAt: now + i, id: db.newId() })), ids = new Set(made.map(r => r.id));
+            for (const r of made) { const problem = m.validate?.(r, mine.filter(x => !ids.has(x.id))); if (problem) throw new Error(problem); }
+            await db.save(made, photos.added, photos.dropped);
+            forget(photos.dropped);
+            records = [...records.filter(r => !ids.has(r.id)), ...made];
+            db.askToKeep(); m.afterSave?.(made.at(-1)); render();
+            return toast(`사진을 ${made.length}일에 나눠 담았어요.`);
+          }
           const problem = m.validate?.(v, mine.filter(r => r.id !== record?.id));
           if (problem) throw new Error(problem);
-          const now = Date.now();
           const saved = { createdAt: now, id: db.newId(), ...record, ...v, module: m.id, updatedAt: now };
           await store(saved, photos);
           if (onSaved) setTimeout(() => onSaved(saved));
@@ -155,14 +181,14 @@ function detail(ctx, m, r) {
 /** 기록이 쌓였는데 백업한 지 30일이 넘었으면 알려 준다. */
 function backupNotice() {
   const last = settings.backedUp > settings.backupAsked ? settings.backedUp : settings.backupAsked;
-  const count = records.filter(r => !r.sample).length;
+  const count = records.filter(r => !r.sample && !isMenu(r)).length;
   if (count < 10 || (last && Date.now() - toDate(last) < 30 * 864e5)) return null;
   return h('div', { class: 'callout' }, h('p', {}, `기록이 ${count}개 모였어요. 잃어버리지 않게 백업 파일을 만들어 두세요.`),
     h('div', { class: 'row' }, button('나중에', () => app.set({ backupAsked: ymd() }), 'quiet'), button('백업하러 가기', () => openSettings(app), 'main')));
 }
 
 function render() {
-  const m = current, ctx = context(m), v = m.view(ctx);
+  const m = current(), ctx = context(m), v = m.view(ctx), { bar, more } = split(enabled()), inMore = more.includes(m);
   const scrolls = [...root.querySelectorAll('.scroll')].map(e => e.scrollLeft);
   document.documentElement.style.setProperty('--field', m.color.field);
   document.documentElement.style.setProperty('--on', m.color.on);
@@ -172,10 +198,10 @@ function render() {
     h('header', { class: 'top' }, h('div', { class: 'bar' }, h('div', { class: 'brand' }, h('b', {}, settings.owner ? `${settings.owner}의 ${APP_NAME.replace(/^My /, '')}` : APP_NAME), m.about && h('small', {}, m.about)), iconButton('설정', 'gear', () => openSettings(app))), v.head),
     h('main', {}, useUpdate && h('div', { class: 'callout' }, h('p', {}, '새 버전이 준비됐어요. 기록은 그대로 남아요.'), button('지금 바꾸기', () => useUpdate(), 'main')), installNotice(db.temporary) ?? null, v.body, !installNotice(db.temporary) && backupNotice()),
     h('button', { type: 'button', class: 'fab', 'aria-label': `${m.noun} 적기`, onclick: () => ctx.add() }, icon('plus')),
-    h('nav', { class: 'tabs', 'aria-label': '기록 종류' }, enabled().map(x => h('button', {
+    h('nav', { class: 'tabs', 'aria-label': '기록 종류' }, bar.map(x => h('button', {
       type: 'button', 'aria-current': x === m ? 'page' : null, style: { '--tab': x.color.field, '--tab-on': x.color.on },
-      onclick: () => { if (x === current) return window.scrollTo(0, 0); current = x; settings.tab = x.id; writeSettings(settings); render(); window.scrollTo(0, 0); },
-    }, icon(x.icon), x.name))));
+      onclick: () => x === m ? window.scrollTo({ top: 0 }) : go(x.id),
+    }, icon(x.icon), x.name)), more.length > 0 && h('button', { type: 'button', class: 'more', 'aria-haspopup': 'dialog', 'aria-current': inMore ? 'page' : null, style: inMore && { '--tab': m.color.field, '--tab-on': m.color.on }, onclick: () => openMore(app, more, x => go(x.id)) }, icon(inMore ? m.icon : 'more'), '더 보기')));
   root.querySelectorAll('.scroll').forEach((e, i) => { e.scrollLeft = scrolls[i] ?? 0; });
   fitFirstScreen(root);
 }

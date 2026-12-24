@@ -1,5 +1,6 @@
 import { h, sheet, button, icon, iconButton, ask, attempt, toast } from './ui.js';
-import { importPhoto, stillURL } from './photos.js';
+import { importPhoto, stillURL, smallURL, stayAwake } from './photos.js';
+import { takenOn } from './taken.js';
 import { isClip } from './db.js';
 import { ymd } from './dates.js';
 
@@ -15,11 +16,12 @@ const drafts = {
  * choice의 options는 글자나 [저장할 값, 보일 이름].
  * type: text | textarea | date | rating | choice | photos
  * infer(values)는 적은 내용으로 알 수 있는 { label, values }를 돌려준다. 아직 손대지 않은 칸만 채우고, 적은 내용이 바뀌면 함께 바꾼다.
- * onSave(values, {added, dropped})가 끝나면 닫힌다.
+ * photos의 byDay는 찍은 날이 여럿일 때 날짜별로 나눠 담을지 묻는다. 나누기로 하면 taken에 사진마다의 날짜가 온다.
+ * onSave(values, {added, dropped, taken})가 끝나면 닫힌다.
  */
 export function openForm({ title, color, fields, values = {}, draftKey, known = {}, infer, saveLabel = '저장', onSave, onDelete }) {
-  const state = { ...values }, added = new Map(), dropped = new Set();
-  let dirty = false;
+  const state = { ...values }, added = new Map(), dropped = new Set(), taken = new Map();
+  let dirty = false, splitDays;
   const draft = draftKey && drafts.read(draftKey);
   if (draft) { Object.assign(state, draft); dirty = true; }
   const touch = () => {
@@ -98,34 +100,58 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
     },
     photos: f => {
       state[f.key] = [...(state[f.key] ?? [])];
-      const row = h('div', { class: 'photo-row' });
-      const input = h('input', { type: 'file', accept: f.clips ? 'image/*,video/*' : 'image/*', multiple: true, id: `f-${f.key}`, class: 'file', onchange: attempt(async () => {
-        const files = [...input.files];
-        input.value = '';
-        row.classList.add('busy');
-        try {
-          for (const file of files) {
-            const made = file.type.startsWith('video/') ? await (await import('./clips.js')).importClip(file, color) : [await importPhoto(file)];
-            if (!made) continue;
-            made.forEach(p => added.set(p.id, p));
-            state[f.key].push(made[0].id); dirty = true; paint();
-          }
-        } finally { row.classList.remove('busy'); }
-      }) });
-      const paint = () => row.replaceChildren(...state[f.key].map(id => {
-        const img = h('img', { alt: '고른 사진' });
-        const mine = added.get(isClip(id) ? `${id}:poster` : id);
-        if (mine) { img.src = URL.createObjectURL(new Blob([mine.buf], { type: mine.type })); img.onload = () => URL.revokeObjectURL(img.src); }
+      const row = h('div', { class: 'photo-row' }), status = h('div', { class: 'loading-photos', role: 'status' }), days = h('div');
+      const say = (text, share) => status.replaceChildren(...(text ? [h('p', {}, text), share === undefined ? '' : h('div', { class: 'meter' }, h('i', { style: { width: `${share * 100}%` } }))] : []));
+      const input = h('input', { type: 'file', accept: f.clips ? 'image/*,video/*' : 'image/*', multiple: true, id: `f-${f.key}`, class: 'file',
+        onclick: () => say('사진을 고르고 나면 폰이 준비하는 동안 잠시 걸려요. 장수가 많으면 몇 분 걸릴 수 있어요.'), oncancel: () => say(''),
+        onchange: attempt(async () => {
+          const files = [...input.files];
+          input.value = '';
+          if (!files.length) return say('');
+          let bad = 0;
+          const release = stayAwake();
+          row.classList.add('busy');
+          try {
+            for (const [i, file] of files.entries()) {
+              if (!s.dialog.open) return;                                  // 넣는 중에 닫으면 그만둔다
+              if (files.length > 1) say(`${files.length}장 중 ${i + 1}장째 넣고 있어요. 화면을 켜 둔 채 기다려 주세요.`, i / files.length);
+              try {
+                const video = file.type.startsWith('video/');
+                const made = video ? await (await import('./clips.js')).importClip(file, color) : [await importPhoto(file)];
+                if (!made) continue;
+                if (f.byDay && !video) taken.set(made[0].id, (await takenOn(file)).slice(0, 10));
+                made.forEach(p => added.set(p.id, p));
+                state[f.key].push(made[0].id); dirty = true; row.lastChild.before(thumb(made[0].id));
+              } catch (e) { if (files.length === 1) throw e; bad++; }
+            }
+          } finally { release(); row.classList.remove('busy'); say(''); }
+          if (files.length > 1) say(bad ? `${files.length - bad}장을 넣었어요. 열 수 없는 ${bad}장은 뺐어요.` : `${files.length}장을 모두 넣었어요. 아래 저장을 눌러 주세요.`);
+          byDays();
+        }) });
+      /** 찍은 날이 여럿이면 날짜별로 나눠 담을지 고르게 한다. */
+      const byDays = () => {
+        if (!f.byDay) return;
+        const n = new Set(state[f.key].map(id => taken.get(id)).filter(d => d && d <= ymd())).size, spread = n > 1 || (n === 1 && ![...taken.values()].includes(state.date));
+        if (!spread) { splitDays = false; return days.replaceChildren(); }
+        splitDays ??= true;
+        days.replaceChildren(h('label', { class: 'by-day' }, h('input', { type: 'checkbox', checked: splitDays, onchange: e => { splitDays = e.target.checked; } }),
+          h('span', {}, h('b', {}, '찍은 날짜별로 나눠 담기'), h('small', {}, n > 1 ? `사진을 찍은 ${n}일에 나눠 넣고, 달력과 영상에도 그 날짜로 나와요.` : '오늘이 아니라 사진을 찍은 날에 넣어요.'))));
+      };
+      const thumb = id => {
+        const img = h('img', { alt: '고른 사진', loading: 'lazy', decoding: 'async' }), mine = added.get(isClip(id) ? `${id}:poster` : id);
+        if (mine) { img.src = smallURL(mine); img.onload = () => URL.revokeObjectURL(img.src); }
         else stillURL(id).then(u => { if (u) img.src = u; });
-        return h('div', { class: `thumb ${isClip(id) ? 'clip-mark' : ''}` }, img, iconButton('사진 빼기', 'close', () => {
+        const box = h('div', { class: `thumb ${isClip(id) ? 'clip-mark' : ''}` }, img, iconButton('사진 빼기', 'close', () => {
           state[f.key] = state[f.key].filter(x => x !== id);
-          added.delete(`${id}:poster`);
+          added.delete(`${id}:poster`); taken.delete(id);
           if (!added.delete(id)) dropped.add(id);
-          dirty = true; paint();
+          dirty = true; box.remove(); byDays();
         }));
-      }), h('label', { class: 'add-photo', for: `f-${f.key}` }, icon('plus'), f.clips ? '사진, 동영상' : '사진 추가', input));
-      paint();
-      return row;
+        return box;
+      };
+      row.append(...state[f.key].map(thumb), h('label', { class: 'add-photo', for: `f-${f.key}` }, icon('plus'), f.clips ? '사진, 동영상' : '사진 추가', input));
+      s.foot.before(status);                                               // 사진이 많아도 늘 보이게 저장 단추 바로 위에 둔다
+      return [days, row];
     },
   };
 
@@ -138,11 +164,11 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
   const saveBtn = button(saveLabel, attempt(async () => {
     const missing = fields.find(f => f.required && !String(state[f.key] ?? '').trim());
     if (missing) { s.body.querySelector(`#f-${missing.key}`)?.focus(); return toast(`${missing.label} 칸을 채워 주세요.`); }
-    if (s.body.querySelector('.busy')) return toast('사진을 불러오는 중이에요. 잠시 뒤에 저장해 주세요.');
+    if (s.body.querySelector('.busy')) return toast('아직 사진을 넣고 있어요. 끝나면 저장해 주세요.');
     saveBtn.disabled = true;
     try {
       const out = Object.fromEntries(Object.entries(state).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]));
-      await onSave(out, { added: [...added.values()], dropped: [...dropped] });
+      await onSave(out, { added: [...added.values()], dropped: [...dropped], taken: splitDays ? taken : null });
       forget();
       s.close();
     } finally { saveBtn.disabled = false; }
