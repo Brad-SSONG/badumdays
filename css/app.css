@@ -207,6 +207,7 @@ input::placeholder, textarea::placeholder { color: var(--quiet); opacity: .8; }
 .members { display: flex; flex-wrap: wrap; gap: 6px; } .members li { padding: 4px 12px; border-radius: 14px; background: color-mix(in srgb, var(--field) 38%, var(--paper)); font-size: 15px; font-weight: 600; }
 .sheet.short { height: auto; max-height: 85dvh; }
 .steps { margin: 0; padding: 0 0 0 28px; display: grid; gap: 20px; font-size: 17px; } .steps li::marker { font: 24px var(--display); } .steps li { padding-inline-start: 8px; } .steps p { color: var(--quiet); }
+.steps.drawn { gap: 14px; } .steps.drawn p { font-size: 15px; line-height: 1.4; margin-top: 6px; } .art { margin-top: 8px; max-width: 340px; } .art svg { display: block; width: 100%; height: auto; }
 .note { background: var(--soft); padding: 10px 14px; border-radius: 6px; }
 .strip { display: flex; gap: 8px; overflow-x: auto; min-height: min(56dvh, 480px); scroll-snap-type: x mandatory; margin: -20px calc(var(--side) * -1) 0; } .strip video { background: #000; }
 .strip img, .strip video { flex: 0 0 100%; scroll-snap-align: center; height: min(56dvh, 480px); object-fit: contain; }

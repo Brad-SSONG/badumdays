@@ -213,7 +213,11 @@ await step('인터넷 없이 열린다', async () => {
 await step('아이폰 Safari로 처음 열면 설치 안내가 먼저 나오고, 설치한 앱에서는 나오지 않는다', async () => {
   const userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
   const c = await browser.newContext({ ...phone, userAgent }), q = await c.newPage();
-  await q.goto(url); await q.getByRole('heading', { name: '먼저 홈 화면에 추가해 주세요' }).waitFor(); await shot(q, '15-install');
+  await q.goto(url); await q.getByRole('heading', { name: '홈 화면에 추가해 주세요' }).waitFor(); assert.equal(await q.locator('.steps li').count(), 4); await shot(q, '15-install');
+  const old = await browser.newContext({ ...phone, userAgent: userAgent.replace('26.0', '18.6') }), o = await old.newPage();
+  await o.goto(url); await o.getByText('화면 아래 공유 버튼 누르기').waitFor(); assert.equal(await o.locator('.steps li').count(), 3); await shot(o, '37-install-old'); await old.close();
+  const talk = await browser.newContext({ ...phone, userAgent: `${userAgent} KAKAOTALK 26.1` }), t = await talk.newPage();
+  await t.goto(url); await b(t.getByRole("dialog"), "Safari로 열기").waitFor(); await shot(t, '38-install-kakao'); await b(t, '설치하지 않고 둘러보기').click(); await t.getByRole('heading', { name: '무엇을 기록할까요?' }).waitFor(); await talk.close();
   await b(q, '설치하지 않고 둘러보기').click(); await q.getByRole('heading', { name: '무엇을 기록할까요?' }).waitFor(); await c.close();
   const c2 = await browser.newContext({ ...phone, userAgent }), r = await c2.newPage();
   await r.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
@@ -295,7 +299,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.9\.2, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.1, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();

@@ -1,4 +1,5 @@
 import { h, button, sheet } from './ui.js';
+import { ART } from './install-art.js';
 
 const ua = navigator.userAgent;
 const ios = /iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
@@ -11,18 +12,32 @@ window.addEventListener('beforeinstallprompt', e => { if (!android) return; e.pr
 window.addEventListener('appinstalled', () => { ask = null; tell(); });
 export const whenInstallable = fn => { tell = fn; if (ask) fn(); };
 
-/** 아이폰 Safari로 처음 열었으면 기록보다 설치를 먼저 안내한다. 안내했으면 true. */
+const openOutside = () => { location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`; };
+const art = name => { const el = h('div', { class: 'art' }); el.innerHTML = ART[name]; return el; };
+
+/** 아이폰에서 처음 열었으면 기록보다 설치를 먼저 안내한다. 안내했으면 true. */
 export function guideInstall(onSkip) {
-  if (!ios || installed || self !== top || kakao) return false;
+  if (!ios || installed || self !== top) return false;
   let skip = false;
-  const s = sheet('먼저 홈 화면에 추가해 주세요', { onclose: () => skip && onSkip() });
-  const step = (title, text) => h('li', {}, h('b', {}, title), h('p', {}, text));
-  s.body.append(h('ol', { class: 'steps' },
-    step('공유 버튼 누르기', '네모에서 화살표가 올라가는 버튼이에요. 안 보이면 주소 왼쪽의 줄 세 개(≡)나 오른쪽의 점 세 개(⋯)를 누르고 "공유"를 고르세요.'),
-    step('"홈 화면에 추가" 고르기', '목록을 아래로 내리면 있어요. "더 보기"가 있으면 눌러 펼치세요.'),
-    step('"추가" 누르기', '"웹 앱으로 열기"가 보이면 켜 두세요.'),
-    step('홈 화면의 아이콘으로 열기', '기록은 거기서 시작하세요. Safari에 적은 기록은 옮겨지지 않아요.')));
-  s.foot.append(button('설치하지 않고 둘러보기', () => { skip = true; s.close(); }, 'quiet'));
+  const s = sheet(kakao ? '먼저 Safari로 열어 주세요' : '홈 화면에 추가해 주세요', { onclose: () => skip && onSkip() });
+  const look = button('설치하지 않고 둘러보기', () => { skip = true; s.close(); }, 'quiet');
+  if (kakao) {
+    s.body.append(h('p', {}, '카카오톡 안에서는 앱을 추가할 수 없어요. 아래 버튼을 누르면 Safari가 열리고, 거기서 이어서 안내해 드려요.'),
+      button('Safari로 열기', openOutside, 'main'),
+      h('p', { class: 'hint' }, '버튼을 눌러도 그대로면 오른쪽 아래 공유 버튼을 누르고 Safari를 고르세요.'));
+    s.foot.append(look);
+    return true;
+  }
+  // iOS 26부터는 공유 버튼이 점 세 개 안에 들어 있다. Safari 버전으로 그 폰에 맞는 그림을 고른다.
+  const dots = Number(/Version\/(\d+)/.exec(ua)?.[1] ?? 26) >= 26;
+  const step = (title, picture, hint) => h('li', {}, h('b', {}, title), art(picture), hint && h('p', {}, hint));
+  s.body.append(h('ol', { class: 'steps drawn' },
+    dots ? [step('주소 옆 점 세 개 누르기', 'dots', '점 세 개가 없으면 네모에 화살표가 있는 버튼을 누르고 3번으로 가세요.'), step('"공유" 누르기', 'share')]
+      : step('화면 아래 공유 버튼 누르기', 'bar'),
+    step('"홈 화면에 추가" 누르기', 'add', '안 보이면 목록을 위로 밀어 올리거나 "더 보기"를 누르세요.'),
+    step('오른쪽 위 "추가" 누르기', 'done')),
+  h('p', {}, '이제 홈 화면에 생긴 ba dum 아이콘으로 열면 돼요. 여기 적은 기록은 옮겨지지 않으니 그 앱에서 시작하세요.'));
+  s.foot.append(look);
   return true;
 }
 
@@ -33,7 +48,7 @@ export function installNotice(temporary) {
   if (!(ios || android) || installed) return null;
   const browser = ios ? 'Safari로' : 'Chrome으로';
   if (kakao) return h('div', { class: 'callout' }, h('p', {}, `카카오톡 안에서는 앱을 설치할 수 없어요. ${browser} 열어 주세요.`),
-    button(`${browser} 열기`, () => { location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`; }, 'main'));
+    button(`${browser} 열기`, openOutside, 'main'));
   if (android) return ask
     ? h('div', { class: 'callout' }, h('p', {}, '홈 화면에 추가하면 앱처럼 바로 열 수 있어요.'), button('홈 화면에 추가', async () => { const e = ask; ask = null; await e.prompt(); await e.userChoice; tell(); }, 'main'))
     : h('div', { class: 'callout' }, h('p', {}, h('b', {}, '홈 화면에 추가해 주세요. '), '브라우저 메뉴(점 세 개나 줄 세 개)를 누르고 "홈 화면에 추가"나 "앱 설치"를 고르면 돼요.'));
