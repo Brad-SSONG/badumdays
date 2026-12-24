@@ -5,7 +5,7 @@ import { photoImage } from '../core/photos.js';
 import { ymd } from '../core/dates.js';
 import { flyer } from '../render/flyer.js';
 
-const color = { field: '#FFCB1F', on: '#231A00' };
+const color = { field: '#DFC27A', on: '#2F2508' };
 let area = '';
 const asText = (title, list) => [title, ...list.map(r => [`${r.name}${r.category ? ` (${r.category})` : ''}`, r.menu && `추천 메뉴: ${r.menu}`, r.comment, r.address].filter(Boolean).join('\n'))].join('\n\n');
 

@@ -4,7 +4,7 @@ import { chooseVideo } from './diary-video.js';
 import { inScope, folders, span } from './diary-scope.js';
 
 let month = monthOf(ymd()), folder = '';
-const color = { field: '#FF5C38', on: '#2B0B04' };
+const color = { field: '#E3A893', on: '#34180F' };
 
 function album(ctx, start) {
   const list = folder ? inScope(ctx.records, { folder }) : inScope(ctx.records).filter(r => monthOf(r.date) === monthOf(start.date));

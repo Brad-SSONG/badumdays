@@ -1,7 +1,7 @@
 import { h, icon, attempt } from '../core/ui.js';
 import { koDate, ymd } from '../core/dates.js';
 
-const color = { field: '#1B6B47', on: '#EAFBEC' };
+const color = { field: '#6F9079', on: '#0F2016' };
 
 export default {
   id: 'golf', name: '골프', noun: '레슨 노트', color, icon: 'M8 20V4l9 4-9 4M5 20h9',

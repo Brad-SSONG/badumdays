@@ -2,7 +2,7 @@
 @font-face { font-family: "Do Hyeon"; src: url(../fonts/do-hyeon-latin-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+2013-2026; }
 :root {
   color-scheme: light dark;
-  --field: #FF5C38; --on: #2B0B04;
+  --field: #E3A893; --on: #34180F;
   --paper: light-dark(#fff, #19161a); --ink: light-dark(#1e1a1d, #f3eef1);
   --soft: light-dark(#f1eef0, #2a262b); --quiet: light-dark(#6a6167, #b0a6ac); --line: light-dark(#dfd9dd, #3a343b);
   --display: "Do Hyeon", "Apple SD Gothic Neo", sans-serif;

@@ -1,7 +1,7 @@
 import { h, attempt } from '../core/ui.js';
 import { shortDate, ymd } from '../core/dates.js';
 
-const color = { field: '#93C6F7', on: '#0A2340' };
+const color = { field: '#A3B9CE', on: '#132438' };
 const DONE = [
   { key: 'doneDate', label: '달성한 날', type: 'date', required: true, today: true },
   { key: 'donePhotos', label: '그날의 사진', type: 'photos' },

@@ -6,7 +6,7 @@ import { GRAPE_NAMES, findGrape, tasteText } from '../data/grapes.js';
 import { ymd } from '../core/dates.js';
 import { wineCard } from '../render/wine-card.js';
 
-const color = { field: '#6E1231', on: '#FFE3E8' };
+const color = { field: '#6F3F4D', on: '#F9E6EA' };
 let kind = '';
 const facts = r => [r.vintage, r.kind, r.region, r.grape].filter(Boolean).join(', ');
 const asText = r => [`${r.name}${r.vintage ? ` ${r.vintage}` : ''}`, [r.kind, r.region, r.grape].filter(Boolean).join(', '), r.rating ? '★'.repeat(r.rating) : '', r.comment, r.taste, r.pairing && `어울리는 음식: ${r.pairing}`].filter(Boolean).join('\n');
