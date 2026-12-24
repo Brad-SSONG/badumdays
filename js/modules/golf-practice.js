@@ -27,6 +27,8 @@ export function setFeel(r, feel) {
   return { feels };
 }
 const SCENES = { '잘 됨': ['만세', '엄지척', '어깨 으쓱', '코 으쓱'], '안 됨': ['무릎', '통곡', '부러뜨리기'] };
+/** 그날까지의 기록. 지난 연습의 느낌과 장면을 그날 기준으로 보여 줄 때 쓴다. */
+export const asOf = (r, day) => ({ ...r, practices: practiceDays(r).filter(d => d <= day) });
 /** 카드 그림의 장면. 같은 느낌의 날이 쌓일 때마다 다음 장면으로 넘어간다. */
 export function moodOf(r) {
   const feel = latestFeel(r), scenes = SCENES[feel];

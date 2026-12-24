@@ -1,4 +1,4 @@
-import { figure } from './golf-figure.js';
+import { figure, face } from './golf-figure.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, props, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); e.append(...kids); return e; };
@@ -6,6 +6,9 @@ const SKIES = [['#F3D9B8', '#F7EBD3'], ['#BFD6DE', '#E6EFEA'], ['#EBC2AE', '#F8E
 const GLOOM = ['#99A3B4', '#D5D4DA'];
 const BALLS = 10;
 let made = 0;
+
+/** 연습 도장에 넣는 고양이 얼굴 */
+export const faceArt = mood => s('svg', { viewBox: '-32 -30 64 50', class: 'face', 'aria-hidden': 'true' }, face(s, mood));
 
 /** 레슨 카드 그림. 고양이의 자세는 클럽, 깃발의 번호는 몇 번째 레슨인지, 그린 위의 공은 연습한 횟수(10개까지). */
 export function scene({ number, practices, club, squat, mood, gloomy = false }) {

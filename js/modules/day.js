@@ -49,6 +49,7 @@ export function diaryCard(ctx, m, r, day, onclick, showFolder = true) {
 function briefCard({ m, r }, date, ctx, onclick) {
   const b = m.brief(r, date, ctx);
   const text = h('span', { class: 'txt' }, h('b', {}, b.title), b.sub && h('small', {}, b.sub), b.rating > 0 && starRow(b.rating), b.text && h('span', { class: 'clip' }, b.text));
+  if (b.stamp) return h('button', { type: 'button', class: 'day-stamp', style: paint(m), onclick }, h('i', {}, icon(m.icon)), text, b.stamp);
   if (b.art) return card(m, { cls: 'with-art', onclick }, b.art, text);
   return card(m, { cls: 'side', onclick }, b.photo ? ctx.photo(b.photo, '') : h('span', { class: 'blank' }, icon(m.icon)), text);
 }
@@ -56,7 +57,8 @@ function briefCard({ m, r }, date, ctx, onclick) {
 /** 하루치 카드들. open(entry)는 카드를 눌렀을 때 부른다. */
 export function dayCards(ctx, date, day, open) {
   const others = day.filter(e => e.m.id !== 'diary');
-  return day.filter(e => e.m.id !== 'diary' || !isCopy(e.r, others)).map(e => e.m.id === 'diary'
+  const light = e => Number(Boolean(e.m.light?.(e.r, date)));
+  return day.filter(e => e.m.id !== 'diary' || !isCopy(e.r, others)).sort((a, b) => light(a) - light(b)).map(e => e.m.id === 'diary'
     ? diaryCard(ctx, e.m, e.r, others, () => open(e)) : briefCard(e, date, ctx.of(e.m), () => open(e)));
 }
 
@@ -65,14 +67,21 @@ export function dayRow(date, cards, { picked, onadd }) {
   const d = toDate(date), today = ymd(), week = '일월화수목금토'[d.getDay()];
   const invite = !cards.length && (picked || date === today) && (date === today ? '오늘을 남겨 보세요' : '이날을 남겨 보세요');
   const add = onadd && (date <= today || cards.length > 0) && h('button', { type: 'button', class: 'add-day', 'aria-label': `${d.getMonth() + 1}월 ${d.getDate()}일 하루 적기`, onclick: onadd }, icon('plus'), invite);
-  return h('section', { class: `one-day ${cards.length ? '' : 'none'} ${picked ? 'picked' : ''}`, 'data-date': date },
+  return h('section', { class: `one-day ${cards.length ? cards.every(c => c.classList.contains('day-stamp')) ? 'light' : '' : 'none'} ${picked ? 'picked' : ''}`, 'data-date': date },
     h('h3', {}, h('b', {}, String(d.getDate())), h('span', {}, date === today ? '오늘' : week)), h('div', { class: 'told' }, cards, add));
 }
 
+/** 그날 남긴 종류들. light는 연습처럼 가볍게 남긴 것만 있는 종류. */
+export function kindsOf(day, date) {
+  const others = day.filter(e => e.m.id !== 'diary');
+  const seen = day.filter(e => e.m.id !== 'diary' || !isCopy(e.r, others));
+  return [...new Set(seen.map(e => e.m))].map(m => ({ m, light: seen.every(e => e.m !== m || Boolean(m.light?.(e.r, date))) }));
+}
+
 /** 달력 한 칸의 속. 사진이 있으면 사진, 없으면 밝은 종이. 그 위에 그날 남긴 종류를 메뉴와 같은 아이콘으로 모두 붙인다. */
-export function dayCell(ctx, day) {
+export function dayCell(ctx, day, date) {
   const others = day.filter(e => e.m.id !== 'diary'), diary = day.filter(e => e.m.id === 'diary');
   const photo = [...diary.map(e => e.r), ...others.map(e => e.r)].flatMap(r => [...(r.donePhotos ?? []), ...(r.photos ?? [])])[0];
-  const kinds = [...new Set([...(diary.some(e => !isCopy(e.r, others)) ? diary : []), ...others].map(e => e.m))];
-  return [photo && ctx.photo(photo, ''), h('i', { class: `marks ${kinds.length > 2 ? 'many' : ''}` }, kinds.map(m => h('i', { style: paint(m) }, icon(m.icon))))];
+  const kinds = kindsOf(day, date);
+  return [photo && ctx.photo(photo, ''), h('i', { class: `marks ${kinds.length > 2 ? 'many' : ''}` }, kinds.map(({ m, light }) => h('i', { class: light ? 'light' : '', style: paint(m) }, icon(m.icon))))];
 }

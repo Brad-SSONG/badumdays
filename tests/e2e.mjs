@@ -159,6 +159,11 @@ await step('달력에서 날을 누르면 그날의 모든 기록이 종류별�
   const days = await s.locator('.life .day.has').count(); await b(s, '골프만 보기').click(); assert.equal(await s.locator('.entry').count(), 0); assert.ok(await s.locator('.life .day.has').count() <= days);
   await b(s, '골프만 보기').click(); assert.equal(await s.locator('.life .day.has').count(), days);
 });
+await step('연습만 한 날은 큰 그림 없이 한 줄 도장으로 나오고, 누르면 레슨 카드가 열린다', async () => {
+  const stamp = s.locator('.life .day', { has: s.locator('.marks .light') }).first(); assert.match(await stamp.getAttribute('aria-label'), /골프 연습/);
+  await stamp.click(); const row = s.locator('.week .picked .day-stamp').first(); assert.match(await row.innerText(), /번째 연습/); assert.equal(await row.locator('.scene').count(), 0);
+  await row.click(); await s.locator('.lesson-view').waitFor(); await b(s, '닫기').click(); await s.locator('.life .day.today').click();
+});
 await step('사진첩 넘기기', async () => { await tab(s, '하루'); await s.locator('.entry').first().click(); await b(s, '이전 기록').click(); await shot(s, '09-album'); await b(s, '닫기').click(); });
 const video = async file => {
   await b(s, '영상 만들기').click(); await s.locator('.preview video').waitFor({ timeout: 240000 });

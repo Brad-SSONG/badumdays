@@ -95,6 +95,9 @@ function head(s, p) {
     ...(p.bare ? [] : [s('path', { d: 'M-11.5 -12C-12 -27 12 -27 11.5 -12Z', fill: RED }), s('path', { d: `M${-10 + dx} -11.5Q${dx * 2} -18 ${12 + dx * 1.5} -12Q${14 + dx * 1.5} -8.5 ${10 + dx} -8.8Q${dx * 2} -12 ${-9 + dx} -8.8Q${-13 + dx} -8.8 ${-10 + dx} -11.5Z`, fill: '#A63F2B' }), s('circle', { cx: 0, cy: -23.5, r: 1.6, fill: '#fff' })]));
 }
 
+/** 얼굴만. 그날의 연습이 어땠는지 작은 도장으로 보여 줄 때 쓴다. */
+export const face = (s, mood) => head(s, { ...(POSES[mood] ?? {}), head: [0, 0, 0], look: [0, 0] });
+
 export function figure(s, { club, squat, mood }) {
   const p = POSES[mood || (club === '퍼터' && squat ? '라이' : club)] ?? POSES[''];
   const line = (pts, stroke, width) => s('path', { d: `M${P(pts[0])}Q${P(pts[1])} ${P(pts.at(-1))}`, stroke, 'stroke-width': width, fill: 'none', 'stroke-linecap': 'round' });

@@ -2,7 +2,7 @@ import { h, button, iconButton, icon, sheet, attempt, toast } from '../core/ui.j
 import { ymd, monthDays, monthOf, addMonths, koDate, koMonth, toDate, shortDate, weekOf, addDays } from '../core/dates.js';
 import { chooseVideo } from './diary-video.js';
 import { inScope, folders, span } from './diary-scope.js';
-import { dayMap, dayCards, dayRow, dayCell, diaryCard } from './day.js';
+import { dayMap, dayCards, dayRow, dayCell, kindsOf, diaryCard } from './day.js';
 
 let month = monthOf(ymd()), picked = ymd(), folder = '', only = '';
 const color = { field: '#E3A893', on: '#34180F' };
@@ -129,10 +129,10 @@ function monthView(ctx, chips) {
         h('div', { class: 'row' }, iconButton('이전 달', 'left', () => goMonth(ctx, groups, -1)), h('button', { type: 'button', class: 'icon-btn', 'aria-label': '다음 달', disabled: month >= now && !later(`${addMonths(month, 1)}-01`), onclick: () => goMonth(ctx, groups, 1) }, icon('right')))),
       h('div', { class: 'cal life' }, [...'일월화수목금토'].map(d => h('b', { 'aria-hidden': 'true' }, d)),
         days.map((d, i) => {
-          const had = shown.get(d), names = [...new Set(had?.map(e => e.m.name))].join(', ');
+          const had = shown.get(d), names = had && kindsOf(had, d).map(k => k.light ? k.m.lightName : k.m.name).join(', ');
           return h('button', { type: 'button', class: `day ${had ? 'has' : ''} ${d === today ? 'today' : ''} ${week.includes(d) ? 'in-week' : ''} ${d === picked ? 'picked' : ''}`, disabled: d > today && !had,
             'aria-label': `${koDate(d)}${had ? `, ${names} 기록 있음` : ''}`, 'aria-current': d === picked ? 'date' : null, style: i === 0 && { 'grid-column': String(toDate(d).getDay() + 1) },
-            onclick: () => pickDay(ctx, d) }, had && dayCell(ctx, had), h('span', {}, String(Number(d.slice(8)))));
+            onclick: () => pickDay(ctx, d) }, had && dayCell(ctx, had, d), h('span', {}, String(Number(d.slice(8)))));
         })),
       kinds.length > 1 && h('div', { class: 'kinds', role: 'group', 'aria-label': '종류' }, kinds.map(m => h('button', { type: 'button', 'aria-pressed': String(only === m.id), 'aria-label': `${m.name}만 보기`, class: only && only !== m.id ? 'off' : '',
         style: { '--tab': m.color.field, '--tab-on': m.color.on }, onclick: () => { only = only === m.id ? '' : m.id; ctx.refresh(); } }, icon(m.icon), `${m.name} ${[...full.values()].filter(e => e.some(x => x.m === m)).length}`))),

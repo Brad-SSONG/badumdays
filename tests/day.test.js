@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayMap, ownText, isCopy, markDays } from '../js/modules/day.js';
+import { dayMap, ownText, isCopy, markDays, kindsOf } from '../js/modules/day.js';
 const text = r => ({ date: r.date, text: [`골프 레슨: ${r.topic}`, r.learned].filter(Boolean).join('\n') });
 const diary = { id: 'diary', days: r => [r.date] }, golf = { id: 'golf', days: r => [r.date, ...(r.practices ?? [])], toDiary: text }, wine = { id: 'wine', days: r => markDays(r) };
 const lesson = { id: 'g', date: '2026-12-20', topic: '백스윙', learned: '1) 가\n2) 나', practices: ['2026-12-20', '2026-12-22'] };
@@ -29,4 +29,15 @@ import { weekOf, addDays } from '../js/core/dates.js';
 test('한 주는 일요일부터 토요일까지이고 달과 해를 넘어간다', () => {
   assert.deepEqual([weekOf('2026-12-24')[0], weekOf('2026-12-24')[6]], ['2026-12-20', '2026-12-26']);
   assert.deepEqual([weekOf('2027-01-01')[0], weekOf('2027-01-01')[6]], ['2026-12-27', '2027-01-02']); assert.equal(weekOf('2026-12-20')[0], '2026-12-20'); assert.equal(addDays('2026-12-28', 7), '2027-01-04');
+});
+import { asOf, moodOf } from '../js/modules/golf-practice.js';
+test('레슨 없이 연습만 한 날은 가벼운 표시로 나누고, 레슨이 하나라도 있으면 보통 표시로 둔다', () => {
+  const g = { ...golf, light: (r, d) => r.date !== d }, d = '2026-12-22', e = { m: g, r: lesson };
+  assert.deepEqual(kindsOf([e], d).map(k => k.light), [true]); assert.deepEqual(kindsOf([e], lesson.date).map(k => k.light), [false]);
+  assert.deepEqual(kindsOf([e, { m: g, r: { ...lesson, date: d } }], d).map(k => k.light), [false]);
+  assert.deepEqual(kindsOf([{ m: diary, r: { date: d, text: '글' } }, e], d).map(k => [k.m.id, k.light]), [['diary', false], ['golf', true]]);
+});
+test('지난 연습의 표정은 그날의 느낌을 따른다', () => {
+  const r = { practices: ['2026-12-21', '2026-12-22'], feels: { '2026-12-21': '잘 됨', '2026-12-22': '안 됨' } };
+  assert.equal(moodOf(asOf(r, '2026-12-21')), '만세'); assert.equal(moodOf(asOf(r, '2026-12-22')), '무릎'); assert.equal(moodOf(asOf({ practices: ['2026-12-21'] }, '2026-12-21')), '');
 });

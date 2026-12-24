@@ -1,9 +1,9 @@
 import { h, icon, button, iconButton, sheet, attempt } from '../core/ui.js';
 import { koDate, koMonth, ymd, toDate, monthOf, monthDays, addMonths } from '../core/dates.js';
 import { structure } from './golf-text.js';
-import { scene } from './golf-scene.js';
+import { scene, faceArt } from './golf-scene.js';
 import { CLUBS, clubOf } from './golf-club.js';
-import { practiceDays, toggleDay, ago, suggest, countIn, FEELS, latestFeel, setFeel, moodOf } from './golf-practice.js';
+import { practiceDays, toggleDay, ago, suggest, countIn, FEELS, latestFeel, setFeel, moodOf, asOf } from './golf-practice.js';
 
 const color = { field: '#6F9079', on: '#0F2016' };
 const RECENT = 14;
@@ -81,9 +81,12 @@ export default {
   ],
   title: r => r.topic,
   days: r => [r.date, ...practiceDays(r)],
+  /** 레슨은 없이 연습만 한 날. 하루 화면에서 큰 카드 대신 한 줄 도장으로 보인다. */
+  light: (r, date) => r.date !== date, lightName: '골프 연습',
   brief(r, date, ctx) {
     const nth = practiceDays(r).indexOf(date) + 1, feel = nth && r.feels?.[date];
-    return { title: r.topic, sub: [r.date === date && `레슨${r.coach ? ` (${r.coach})` : ''}`, nth > 0 && `${nth}번째 연습${feel ? `, ${feel}` : ''}`].filter(Boolean).join(', '), art: picture(ctx.records, r) };
+    if (r.date !== date) return { stamp: faceArt(moodOf(asOf(r, date))), title: r.topic, sub: `${nth}번째 연습${feel ? `, ${feel}` : ''}` };
+    return { title: r.topic, sub: [r.date === date && `레슨${r.coach ? ` (${r.coach})` : ''}`, nth > 0 && `${nth}번째 연습${feel ? `, ${feel}` : ''}`].filter(Boolean).join(', '), art: picture(ctx.records, asOf(r, date)) };
   },
   toDiary: r => ({ date: r.date, text: [`골프 레슨: ${r.topic}`, r.learned].filter(Boolean).join('\n') }),
   open,
