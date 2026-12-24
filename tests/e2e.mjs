@@ -1,7 +1,7 @@
 // 실제 브라우저에서 앱 전체를 써 본다: npm run e2e
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { rmSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { server, patches } from './serve.mjs';
 import { withTaken } from './exif.mjs';
@@ -262,6 +262,14 @@ await step('폴더에 사진 136장을 넣으면 진행이 보이고, 찍은 날
   await q.getByRole('heading', { name: '가족 여행' }).waitFor(); await q.getByText('2026. 8. 1. ~ 2026. 8. 4., 기록 4개').waitFor(); await shot(q, '30-trip');
   await b(q, '가족 여행 영상 만들기').click(); await q.getByText('비슷한 사진은 가장 또렷한 한 장만').waitFor(); await b(q, '영상 만들기').click(); await q.getByText('사진 135장에서 비슷한 사진은 빼고 4장을 골라 담았어요.').waitFor({ timeout: 60000 }); await c.close();
 });
+await step('파일에 저장한 앨범 폴더를 통째로 넣는다', async () => {
+  const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message));
+  rmSync('out/album', { recursive: true, force: true }); mkdirSync('out/album'); execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=teal:size=400x300', '-frames:v', '1', 'out/album/1.jpg']); const pic = readFileSync('out/album/1.jpg');
+  for (let i = 1; i < 6; i++) writeFileSync(`out/album/${i}.jpg`, withTaken(pic, `2026:08:0${1 + i % 2} 10:00:00`)); writeFileSync('out/album/메모.txt', 'x');
+  await q.goto(url); await b(q, '시작하기').click(); await q.locator('.fab').click(); await b(q, '사진을 많이 넣으려면').click(); await shot(q, '31-album'); assert.equal(await q.locator('#whole-folder').evaluate(e => { const had = e.webkitdirectory; e.webkitdirectory = false; return had; }), true);      // 화면 없는 Chrome은 폴더 고르기에 답하지 않아, 그 폴더의 파일을 바로 넣는다
+  await q.locator('#whole-folder').setInputFiles([...[1, 2, 3, 4, 5].map(i => `out/album/${i}.jpg`), 'out/album/메모.txt']);
+  await q.getByText('5장을 모두 넣었어요').waitFor(); await q.getByText('사진을 찍은 2일에').waitFor(); assert.equal(await q.locator('.thumb').count(), 5); await shot(q, '32-album-form'); await c.close();
+});
 await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 안에서는 Chrome으로 보낸다', async () => {
   const ua = 'Mozilla/5.0 (Linux; Android 16; SM-S931N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36';
   const c = await browser.newContext({ ...phone, userAgent: ua }), q = await c.newPage();
@@ -269,7 +277,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.7\.1, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.7\.2, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();

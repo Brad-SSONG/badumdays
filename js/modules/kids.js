@@ -5,7 +5,7 @@ import { photoImage } from '../core/photos.js';
 import { preview } from '../core/share.js';
 import { ageLabel, yearsAt, daysOld, children, isChild, momentsOf, byAge, shots, firstPair, nearest, gap, bucketName, labelOf, ideas, sortDay } from './kids-age.js';
 import { color } from './kids-color.js';
-import { importButton } from './kids-import.js';
+import { importButton, wholeAlbum } from './kids-import.js';
 
 const KID = [
   { key: 'name', label: '이름이나 별명', type: 'text', required: true, placeholder: '첫째' },
@@ -138,7 +138,7 @@ export default {
         compare(ctx, kid, all),
         said.length > 0 && h('section', { class: 'sayings' }, h('h2', {}, '아이가 한 말'), h('ul', {}, said.map(r => h('li', {}, h('button', { type: 'button', onclick: () => open(ctx, r) }, h('blockquote', {}, r.said), h('small', {}, labelOf(kid, r))))))),
         ...byAge(kid, mine).map(([n, list]) => ageSection(ctx, kid, n, list)),
-        h('div', { class: 'stack' }, firstPair(all) && importButton(ctx, kid, '예전 사진 더 넣기', 'wide'), button('아이 정보 고치기', () => editKid(ctx, kid), 'wide'), button('아이 더하기', () => editKid(ctx), 'wide')),
+        h('div', { class: 'stack' }, firstPair(all) && importButton(ctx, kid, '예전 사진 더 넣기', 'wide'), wholeAlbum(ctx, kid, 'wide'), button('아이 정보 고치기', () => editKid(ctx, kid), 'wide'), button('아이 더하기', () => editKid(ctx), 'wide')),
       ],
     };
   },

@@ -2,12 +2,12 @@
 import { h, button, iconButton, icon, sheet, attempt, toast, ask } from '../core/ui.js';
 import { ymd, shortDate } from '../core/dates.js';
 import { importPhoto, smallURL, stayAwake } from '../core/photos.js';
+import { albumButton, MOST } from '../core/album.js';
 import { takenOn } from '../core/taken.js';
 import { newId } from '../core/db.js';
 import { color } from './kids-color.js';
 import { yearsAt, bucketName } from './kids-age.js';
 
-const MOST = 200;
 
 /** 같은 날 찍은 사진은 한 기록으로, 날짜를 모르는 사진은 고른 나이로 묶는다. */
 export function toRecords(kid, shots, now = Date.now()) {
@@ -22,6 +22,8 @@ export function toRecords(kid, shots, now = Date.now()) {
     photos: list.map(s => s.photo.id), taken: list.map(s => s.taken).filter(Boolean),
   }));
 }
+
+export const wholeAlbum = (ctx, kid, cls) => albumButton(color, attempt(files => review(ctx, kid, files)), cls);
 
 export function importButton(ctx, kid, label, cls = 'main') {
   const input = h('input', { type: 'file', accept: 'image/*', multiple: true, id: 'old-photos', class: 'file', onchange: attempt(async () => {
