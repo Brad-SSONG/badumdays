@@ -23,11 +23,14 @@ export const countIn = (records, month) => records.reduce((n, r) => n + practice
 /** 연습이 어땠는지: feels = { 날짜: '안 됨' }. 카드에는 가장 최근 연습의 느낌을 보여 준다. */
 export const FEELS = ['잘 됨', '그럭저럭', '안 됨'];
 export const latestFeel = r => r.feels?.[last(r)];
-export function setFeel(r, feel) {
-  const feels = { ...r.feels, [last(r)]: feel };
-  if (latestFeel(r) === feel) delete feels[last(r)];
-  return { feels };
+/** 그날의 느낌을 적는다. 아직 연습하지 않은 날이면 연습한 날로 함께 등록하고, 같은 느낌을 다시 고르면 느낌만 뺀다. */
+export function setFeel(r, feel, day = last(r)) {
+  const feels = { ...r.feels, [day]: feel }, fresh = !practiceDays(r).includes(day);
+  if (!fresh && r.feels?.[day] === feel) delete feels[day];
+  return { ...(fresh && toggleDay(r, day)), feels };
 }
+/** 등록 화면에 보일 모습. 오늘 연습하기 전에는 지난 느낌을 가져오지 않아, 오늘 한 것으로 헷갈리지 않는다. */
+export const forToday = (r, today) => practiceDays(r).includes(today) ? r : { ...r, feels: {} };
 const SCENES = { '잘 됨': ['만세', '엄지척', '어깨 으쓱', '코 으쓱'], '안 됨': ['무릎', '통곡', '부러뜨리기'] };
 /** 그날까지의 기록. 지난 연습의 느낌과 장면을 그날 기준으로 보여 줄 때 쓴다. */
 export const asOf = (r, day) => ({ ...r, practices: practiceDays(r).filter(d => d <= day) });

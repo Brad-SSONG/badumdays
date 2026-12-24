@@ -4,7 +4,7 @@ import { structure } from './golf-text.js';
 import { scene, faceArt } from './golf-scene.js';
 import { CLUBS, clubOf } from './golf-club.js';
 import { isRound, roundFields, roundCard, openRound, roundBrief, roundText, roundsIn } from './golf-round.js';
-import { practiceDays, toggleDay, ago, suggest, countIn, FEELS, latestFeel, setFeel, moodOf, asOf } from './golf-practice.js';
+import { practiceDays, toggleDay, ago, suggest, countIn, FEELS, latestFeel, setFeel, moodOf, asOf, forToday } from './golf-practice.js';
 
 const color = { field: '#6F9079', on: '#0F2016' };
 const RECENT = 14;
@@ -47,39 +47,37 @@ async function mark(r, day, save) {
   }
   await save(toggleDay(r, day));
 }
-function todayButton(ctx, r) {
-  const did = practiceDays(r).includes(ymd());
-  return h('button', { type: 'button', class: `btn ${did ? 'did' : 'main'}`, 'aria-pressed': String(did), onclick: attempt(() => mark(r, ymd(), change => ctx.patch(r, change))) }, icon('check'), did ? '오늘 연습함' : '오늘 연습했어요');
-}
-
-/** 가장 최근 연습이 어땠는지 고르기. 고른 것에 따라 카드 그림이 바뀐다. */
-function feelPicker(r, save) {
-  const day = practiceDays(r).at(-1);
-  return day && h('div', { class: 'feel' }, h('span', {}, `${day === ymd() ? '오늘' : koDate(day)} 연습은 어땠어요?`),
-    h('div', { class: 'chips' }, FEELS.map(f => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(latestFeel(r) === f), onclick: attempt(() => save(setFeel(r, f))) }, f))));
+/** 하루치 연습을 적는 칸. 등록 전에는 비어 있고, 느낌을 고르면 그날 연습이 바로 등록된다. */
+function dayPicker(r, day, save) {
+  const did = practiceDays(r).includes(day), feel = did && r.feels?.[day], name = day === ymd() ? '오늘' : koDate(day);
+  return h('div', { class: `feel ${did ? 'done' : ''}` },
+    h('b', {}, did && icon('check'), did ? `${name} 연습을 등록했어요` : `${name} 연습은 어땠어요?`),
+    !feel && h('small', {}, did ? '어땠는지도 골라 두세요.' : '아직 등록 전이에요. 고르면 바로 등록돼요.'),
+    h('div', { class: 'chips' }, FEELS.map(f => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(feel === f), onclick: attempt(() => save(setFeel(r, f, day))) }, f)),
+      h('button', { type: 'button', class: 'btn plain', onclick: attempt(() => mark(r, day, save)) }, did ? '등록 취소' : '느낌 없이 등록')));
 }
 
 function open(ctx, start) {
   if (isRound(start)) return openRound(ctx, start, color);
-  let r = start, month = monthOf(ymd());
+  let r = start, month = monthOf(ymd()), picked = '';
   const s = sheet('레슨 카드', { color });
   const log = h('section', { class: 'log' });
-  const save = async change => { await ctx.patch(r, change); r = { ...r, ...change }; s.body.querySelector('.scene').replaceWith(picture(ctx.records, r)); paint(); };
+  const save = async change => { await ctx.patch(r, change); r = { ...r, ...change }; s.body.querySelector('.scene').replaceWith(picture(ctx.records, forToday(r, ymd()))); paint(); };
   const paint = () => {
     const today = ymd(), days = new Set(practiceDays(r));
     const go = n => { month = addMonths(month, n); paint(); };
-    log.replaceChildren(h('h3', {}, '연습 기록'), summary(r), feelPicker(r, save) || '',
+    log.replaceChildren(h('h3', {}, '연습 기록'), summary(r), dayPicker(r, today, save),
       h('div', { class: 'month' }, h('b', {}, `${month.slice(0, 4)}년 ${koMonth(month)}, ${countIn([r], month)}회`), h('div', { class: 'row' }, iconButton('이전 달', 'left', () => go(-1)),
         h('button', { type: 'button', class: 'icon-btn', 'aria-label': '다음 달', disabled: month >= monthOf(today), onclick: () => go(1) }, icon('right')))),
       h('div', { class: 'cal' }, [...'일월화수목금토'].map(d => h('b', { 'aria-hidden': 'true' }, d)), monthDays(month).map((d, i) => h('button', {
         type: 'button', class: `day ${days.has(d) ? 'has' : ''} ${d === today ? 'today' : ''}`, disabled: d > today, 'aria-pressed': String(days.has(d)), 'aria-label': `${koDate(d)} 연습`,
         style: i === 0 && { 'grid-column': String(toDate(d).getDay() + 1) },
-        onclick: attempt(() => mark(r, d, save)) }, h('span', {}, String(Number(d.slice(8))))))),
-      h('p', { class: 'hint' }, '연습한 날을 누르면 더해져요. 다시 누르면 지울지 물어봐요.'));
+        onclick: attempt(async () => { picked = d === today ? '' : d; if (days.has(d)) paint(); else await mark(r, d, save); }) }, h('span', {}, String(Number(d.slice(8))))))),
+      picked && days.has(picked) ? dayPicker(r, picked, save) : h('p', { class: 'hint' }, '지난날을 누르면 그날 연습으로 등록돼요. 등록한 날을 누르면 느낌을 고치거나 취소할 수 있어요.'));
   };
   paint();
   s.body.classList.add('lesson-view');
-  s.body.append(picture(ctx.records, r), h('div', { class: 'lesson-text' }, lesson(r)),
+  s.body.append(picture(ctx.records, forToday(r, ymd())), h('div', { class: 'lesson-text' }, lesson(r)),
     ...(r.photos?.length ? [h('div', { class: 'photos' }, r.photos.map(p => ctx.media(p, r.topic)))] : []), log);
   s.foot.append(button('고치기', () => { s.close(); ctx.edit(r); }, 'quiet'));
 }
@@ -123,8 +121,8 @@ export default {
         mixed && h('div', { class: 'chips scroll' }, [['', '전체'], ['lesson', `레슨 ${lessons.length}`], ['round', `라운딩 ${rounds.length}`]].map(([id, name]) => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(show === id), onclick: () => { show = id; ctx.refresh(); } }, name)))],
       body: list.length ? h('ul', { class: 'cards' }, seen.map(r => isRound(r) ? roundCard(ctx, r, () => open(ctx, r)) : h('li', { class: 'card lesson' },
         h('button', { type: 'button', class: 'card-main', onclick: () => open(ctx, r) },
-          picture(list, r), h('div', { class: 'lesson-text' }, h('b', { class: 'name' }, r.topic), h('small', {}, [koDate(r.date), r.coach].filter(Boolean).join(', ')), gist(r))),
-        h('div', { class: 'card-foot' }, h('div', {}, summary(r), trail(r)), todayButton(ctx, r), feelPicker(r, change => ctx.patch(r, change))))))
+          picture(list, forToday(r, today)), h('div', { class: 'lesson-text' }, h('b', { class: 'name' }, r.topic), h('small', {}, [koDate(r.date), r.coach].filter(Boolean).join(', ')), gist(r))),
+        h('div', { class: 'card-foot' }, h('div', {}, summary(r), trail(r)), dayPicker(r, today, change => ctx.patch(r, change))))))
         : ctx.empty('첫 골프 기록을 적어 보세요', '레슨에서 배운 점이나 라운딩에서 함께한 사람과 사진을 남겨 두세요.'),
     };
   },

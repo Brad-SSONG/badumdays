@@ -147,12 +147,12 @@ await step('위시 달성', async () => {
 await step('골프 연습을 날짜별로 쌓고 횟수를 센다', async () => {
   await tab(s, '골프'); const card = s.locator('.lesson').first(), count = async () => Number.parseInt(await card.locator('.tally b').innerText());
   const until = async want => { for (let i = 0; i < 40 && await count() !== want; i++) await s.waitForTimeout(50); assert.equal(await count(), want); };
-  const n = await count(); await card.locator('.card-main').click(); assert.equal(await s.locator('.sheet .steps-view li').count(), 3); assert.equal(await s.locator('.sheet .chain li').count(), 3); await b(s, '닫기').click(); await card.getByRole('button', { name: '오늘 연습했어요' }).click(); await until(n + 1);
+  const n = await count(); await card.locator('.card-main').click(); assert.equal(await s.locator('.sheet .steps-view li').count(), 3); assert.equal(await s.locator('.sheet .chain li').count(), 3); await b(s, '닫기').click(); await card.getByText('아직 등록 전이에요').waitFor(); assert.equal(await card.locator('.feel [aria-pressed=true]').count(), 0);
   const mood = want => card.locator(`.scene[aria-label$="${want}"]`).waitFor(), bad = card.getByRole('button', { name: '안 됨' });
-  await bad.click(); await mood('무릎'); await s.reload(); await mood('무릎'); await s.screenshot({ path: 'out/golf-bad.png', fullPage: true }); await card.getByRole('button', { name: '잘 됨' }).click(); await mood('만세');
-  await card.getByRole('button', { name: '오늘 연습함' }).click(); await s.locator('.ask').getByText('느낌(잘 됨)까지 삭제').waitFor(); await b(s, '그대로 두기').click(); await until(n + 1);
-  await card.getByRole('button', { name: '오늘 연습함' }).click(); await b(s, '지우기').click(); await until(n);
-  await card.locator('.card-main').click(); await b(s, '이전 달').click(); await s.locator('.log .day').nth(4).click(); await s.locator('.log .day.has').waitFor(); await s.locator('.log .day.has').click(); await shot(s, '16-golf-log'); await b(s, '그대로 두기').click(); assert.equal(await s.locator('.log .day.has').count(), 1);
+  await bad.click(); await until(n + 1); await card.getByText('오늘 연습을 등록했어요').waitFor(); await mood('무릎'); await s.reload(); await mood('무릎'); await s.screenshot({ path: 'out/golf-bad.png', fullPage: true }); await card.getByRole('button', { name: '잘 됨' }).click(); await mood('만세');
+  await card.getByRole('button', { name: '등록 취소' }).click(); await s.locator('.ask').getByText('느낌(잘 됨)까지 삭제').waitFor(); await b(s, '그대로 두기').click(); await until(n + 1);
+  await card.getByRole('button', { name: '등록 취소' }).click(); await b(s, '지우기').click(); await until(n);
+  await card.locator('.card-main').click(); await b(s, '이전 달').click(); await s.locator('.log .day').nth(4).click(); await s.locator('.log .day.has').waitFor(); await s.locator('.log .feel.done').getByRole('button', { name: '잘 됨' }).click(); await s.locator('.log .feel.done [aria-pressed=true]').waitFor(); await s.locator('.log .day.has').click(); await shot(s, '16-golf-log'); await s.locator('.log .feel.done').getByRole('button', { name: '등록 취소' }).click(); await b(s, '그대로 두기').click(); assert.equal(await s.locator('.log .day.has').count(), 1);
   await b(s, '닫기').click(); await until(n + 1); await s.reload(); await card.waitFor(); await until(n + 1);
 });
 await step('달력에서 날을 누르면 그날의 모든 기록이 종류별로 나온다', async () => {
@@ -221,7 +221,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.1, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();

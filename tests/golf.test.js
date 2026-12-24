@@ -49,7 +49,7 @@ test('적은 내용에서 클럽을 알아본다. 직접 고른 것이 먼저다
   assert.equal(clubOf({ topic: '아이언', club: '퍼터' }), '퍼터');
   assert.equal(c('그립 잡기'), ''); assert.equal(c('드라이한 느낌'), '');
 });
-import { FEELS, latestFeel, setFeel, moodOf } from '../js/modules/golf-practice.js';
+import { FEELS, latestFeel, forToday, setFeel, moodOf } from '../js/modules/golf-practice.js';
 test('연습이 어땠는지는 가장 최근 연습한 날에 남고, 다시 누르면 지워진다', () => {
   let r = { practices: ['2026-12-01', '2026-12-05'], feels: { '2026-12-01': '잘 됨' } };
   assert.equal(latestFeel(r), undefined);
@@ -72,4 +72,14 @@ test('안 된 날마다 그림이 번갈아 바뀐다', () => {
 test('연습을 지우면 그날의 느낌만 함께 지운다', () => {
   const r = { practices: ['2026-12-21', '2026-12-22'], feels: { '2026-12-21': '잘 됨', '2026-12-22': '안 됨' } };
   assert.deepEqual(toggleDay(r, '2026-12-22'), { practices: ['2026-12-21'], feels: { '2026-12-21': '잘 됨' } });
+});
+
+test('느낌을 고르면 오늘 연습이 등록되고, 등록 전에는 지난 느낌이 오늘 것처럼 보이지 않는다', () => {
+  const r = { practices: ['2026-12-22'], feels: { '2026-12-22': '그럭저럭' } }, today = '2026-12-24';
+  assert.equal(latestFeel(forToday(r, today)), undefined);
+  const after = { ...r, ...setFeel(r, '잘 됨', today) };
+  assert.deepEqual(after, { practices: ['2026-12-22', today], feels: { '2026-12-22': '그럭저럭', [today]: '잘 됨' } });
+  assert.equal(latestFeel(forToday(after, today)), '잘 됨');
+  assert.deepEqual({ ...after, ...setFeel(after, '잘 됨', today) }, { practices: ['2026-12-22', today], feels: { '2026-12-22': '그럭저럭' } });
+  assert.deepEqual(setFeel(after, '안 됨', '2026-12-22'), { feels: { '2026-12-22': '안 됨', [today]: '잘 됨' } });
 });
