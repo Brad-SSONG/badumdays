@@ -1,0 +1,60 @@
+import { wrap } from './text.js';
+
+export const DISPLAY = '"Do Hyeon", "Apple SD Gothic Neo", sans-serif';
+export const BODY = '-apple-system, "Apple SD Gothic Neo", "NanumGothic", sans-serif';
+
+export async function fontsReady() {
+  await Promise.all([document.fonts.load('40px "Do Hyeon"', '가'), document.fonts.load('40px "Do Hyeon"', 'A1')]).catch(() => {});
+}
+export function canvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.textBaseline = 'alphabetic';
+  return [c, ctx];
+}
+export const toBlob = (c, type = 'image/jpeg', q = 0.92) => new Promise((ok, no) =>
+  c.toBlob(b => b ? ok(b) : no(new Error('이미지를 만들지 못했어요. 앱을 닫았다가 다시 시도해 주세요.')), type, q));
+
+export async function loadImage(blob) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return img;
+  } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+const size = i => [i.naturalWidth || i.width, i.naturalHeight || i.height];
+
+/** 사진이 상자를 꽉 채우도록 가운데를 잘라 그린다. */
+export function cover(ctx, img, x, y, w, h, zoom = 1) {
+  const [iw, ih] = size(img);
+  const s = Math.max(w / iw, h / ih) * zoom;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.drawImage(img, x + (w - iw * s) / 2, y + (h - ih * s) / 2, iw * s, ih * s);
+  ctx.restore();
+}
+
+/** 여러 줄 글을 그리고 마지막 줄 아래 y를 돌려준다. y는 첫 줄의 윗변. */
+export function block(ctx, text, x, y, { font, size, color, width, lines = 1, leading = 1.35 }) {
+  ctx.font = `${size}px ${font}`;
+  ctx.fillStyle = color;
+  const rows = wrap(s => ctx.measureText(s).width, text, width, lines);
+  rows.forEach((row, i) => ctx.fillText(row, x, y + size * 0.88 + i * size * leading));
+  return y + rows.length * size * leading;
+}
+
+export function stars(ctx, n, x, y, r, on, off) {
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const a = -Math.PI / 2 + k * Math.PI / 5, d = k % 2 ? r * 0.45 : r;
+      ctx.lineTo(x + r + i * r * 2.3 + Math.cos(a) * d, y + r + Math.sin(a) * d);
+    }
+    ctx.closePath();
+    ctx.fillStyle = i < n ? on : off;
+    ctx.fill();
+  }
+}

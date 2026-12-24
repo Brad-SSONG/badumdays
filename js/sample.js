@@ -1,0 +1,53 @@
+/** 둘러보기용 예시 기록. 가게와 와인 이름은 지어낸 것이다. */
+import { canvas, toBlob } from './render/canvas.js';
+import { ymd, monthOf, addMonths } from './core/dates.js';
+import { newId, save } from './core/db.js';
+
+const circle = (c, x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+const rect = (c, x, y, w, h, f) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
+const SCENES = {
+  sunset(c, w, h, k) { rect(c, 0, 0, w, h, ['#F98B5B', '#F2A541', '#E8677A'][k % 3]); circle(c, w * (0.3 + 0.15 * (k % 4)), h * .5, w * .16, '#FFE9B8'); rect(c, 0, h * .62, w, h, '#2D4F73'); for (let i = 0; i < 6; i++) rect(c, w * .2 + i * 30, h * (.66 + i * .05), w * .5 - i * 40, 8, '#F7C98B'); },
+  coffee(c, w, h, k) { rect(c, 0, 0, w, h, ['#D8C2A7', '#A9C0B4', '#C9B6C8'][k % 3]); circle(c, w / 2, h / 2, w * .34, '#fff'); circle(c, w / 2, h / 2, w * .25, '#5B3420'); circle(c, w / 2, h / 2, w * .15, '#C68B59'); circle(c, w / 2, h / 2, w * .07, '#F3DFC1'); },
+  bowl(c, w, h, k) { rect(c, 0, 0, w, h, ['#B4472F', '#3E5C50', '#46506B'][k % 3]); circle(c, w / 2, h / 2, w * .37, '#F6EFE3'); circle(c, w / 2, h / 2, w * .3, ['#E8B04A', '#D8693B', '#EAD9A0'][k % 3]); circle(c, w * .42, h * .46, w * .08, '#fff'); circle(c, w * .42, h * .46, w * .04, '#F5A623'); for (let i = 0; i < 9; i++) circle(c, w * .58 + Math.cos(i) * w * .13, h * .54 + Math.sin(i * 2) * w * .13, 12, '#4B8B3B'); },
+  bottle(c, w, h, k) { rect(c, 0, 0, w, h, ['#E5C9B8', '#C8D3C0', '#D9CFE2'][k % 3]); rect(c, 0, h * .82, w, h, '#8B5E3C'); const g = ['#2B3A2A', '#7A8B3C', '#40242B'][k % 3]; rect(c, w * .45, h * .12, w * .1, h * .3, g); c.fillStyle = g; c.beginPath(); c.ellipse(w / 2, h * .46, w * .14, h * .1, 0, 0, 7); c.fill(); rect(c, w * .36, h * .46, w * .28, h * .4, g); rect(c, w * .36, h * .56, w * .28, h * .18, '#F7F0DF'); rect(c, w * .41, h * .61, w * .18, 10, '#6E1231'); rect(c, w * .44, h * .66, w * .12, 6, '#6E1231'); },
+  green(c, w, h) { rect(c, 0, 0, w, h, '#A8D5EE'); c.fillStyle = '#2F7D4F'; c.beginPath(); c.ellipse(w * .3, h * .85, w * .9, h * .35, 0, 0, 7); c.fill(); c.fillStyle = '#7CC36A'; c.beginPath(); c.ellipse(w * .62, h * .78, w * .35, h * .09, 0, 0, 7); c.fill(); rect(c, w * .62, h * .4, 8, h * .38, '#fff'); c.fillStyle = '#E8412C'; c.beginPath(); c.moveTo(w * .63, h * .4); c.lineTo(w * .82, h * .46); c.lineTo(w * .63, h * .52); c.fill(); circle(c, w * .45, h * .8, 14, '#fff'); },
+};
+async function draw(name, k, tall) {
+  const [el, c] = canvas(tall ? 900 : 1200, tall ? 1200 : 900);
+  SCENES[name](c, el.width, el.height, k);
+  return { id: newId(), type: 'image/jpeg', buf: await (await toBlob(el)).arrayBuffer() };
+}
+
+export async function addSamples() {
+  const photos = [], records = [], now = Date.now();
+  const add = async (module, data, pics = []) => {
+    const ids = [];
+    for (const [name, k, tall] of pics) { const p = await draw(name, k, tall); photos.push(p); ids.push(p.id); }
+    const key = data.donePhotos ? 'donePhotos' : 'photos';
+    records.push({ id: newId(), module, sample: true, createdAt: now + records.length, updatedAt: now, ...data, photos: [], [key]: ids });
+  };
+  const today = ymd(), prev = addMonths(monthOf(today), -1), day = Number(today.slice(8));
+  const lines = ['퇴근길 하늘이 예뻐서 한참 서 있었다', '새로 생긴 카페. 창가 자리가 좋다', '오랜만에 다 같이 저녁', '연습장 다녀온 날. 드라이버가 조금 잡힌다', '집에서 와인 한 잔', '비 오는 날엔 역시 국물'];
+  const kinds = ['sunset', 'coffee', 'bowl', 'green', 'bottle', 'bowl'];
+  for (const [m, dates] of [[prev, [2, 5, 9, 14, 18, 23, 27]], [monthOf(today), [day, day - 1, day - 3, day - 4, day - 8, day - 12].filter(d => d > 0)]])
+    for (const [i, d] of dates.entries()) await add('diary', { date: `${m}-${String(d).padStart(2, '0')}`, text: lines[i % 6] }, i === 2 ? [[kinds[i], i, true], ['coffee', 1, false]] : [[kinds[i % 6], i, i % 2 === 0]]);
+
+  const trip = ['공항 가는 길. 드디어 떠난다', '아침은 완탕면', '해 질 무렵 전망대', '골목 카페에서 쉬는 오후'];
+  for (const [i, k] of ['sunset', 'bowl', 'sunset', 'coffee'].entries()) await add('diary', { date: `${prev}-${10 + i}`, folder: '홍콩 여행', text: trip[i] }, [[k, i, i !== 1]]);
+
+  await add('wine', { name: '샤또 노을 리저브', vintage: '2018', kind: '레드', region: '프랑스 보르도', grape: '메를로', rating: 5, comment: '블랙베리 향이 진하고 끝이 길다. 양갈비와 최고였다.' }, [['bottle', 0, true]]);
+  await add('wine', { name: '바람언덕 샤르도네', vintage: '2021', kind: '화이트', region: '호주', grape: '샤르도네', rating: 4, comment: '버터 향이 부담스럽지 않다. 회보다는 구운 생선에.' }, [['bottle', 1, true]]);
+  await add('wine', { name: '첫눈 브뤼', kind: '스파클링', region: '이탈리아', rating: 4, comment: '모임 첫 잔으로 좋다' });
+  const f = (name, area, category, menu, comment, rating, k) => add('food', { name, area, category, menu, comment, rating }, k == null ? [] : [['bowl', k, false]]);
+  await f('골목국수', '성수동', '한식', '들기름 막국수', '12시 전에 가야 안 기다린다', 5, 0);
+  await f('화덕공방', '성수동', '양식', '감자 피자', '네 명이면 피자 둘에 파스타 하나', 4, 1);
+  await add('food', { name: '낮은커피', area: '성수동', category: '카페', menu: '크림 라떼', comment: '2층 창가 자리', rating: 4 }, [['coffee', 0, false]]);
+  await f('별채 이자카야', '성수동', '술집', '모둠 꼬치', '예약 필수', 4, null);
+  await f('바다식당', '제주 애월', '한식', '갈치조림', '부모님 모시고 가기 좋다', 5, 2);
+  await add('golf', { date: today, topic: '아이언 백스윙', coach: '김 프로', learned: '왼팔을 펴는 것보다 어깨가 도는 느낌이 먼저', fix: '백스윙 때 오른 무릎이 펴진다', practice: '하프 스윙으로 7번 아이언 50개' }, [['green', 0, false]]);
+  await add('golf', { date: `${prev}-20`, topic: '벙커 샷', coach: '김 프로', learned: '공 뒤 5cm 모래를 친다', fix: '끝까지 휘두르기', practice: '벙커 20개', practiced: `${prev}-25` });
+  await add('wish', { name: '한라산 정상에서 일출 보기', note: '겨울엔 아이젠 챙기기' });
+  await add('wish', { name: '싱글 스코어 기록하기' });
+  await add('wish', { name: '부모님과 온천 여행', doneDate: `${prev}-16`, doneText: '두 분이 정말 좋아하셨다', donePhotos: [] }, [['sunset', 1, false]]);
+  await save(records, photos);
+}

@@ -1,0 +1,152 @@
+import { APP_NAME, MODULES } from './config.js';
+import * as db from './core/db.js';
+import { h, button, icon, iconButton, sheet, ask, toast, attempt, starRow } from './core/ui.js';
+import { openForm } from './core/form.js';
+import { photoURL, stillURL, forget } from './core/photos.js';
+import { shortDate, toDate, ymd } from './core/dates.js';
+import { readSettings, writeSettings, openSettings, welcome } from './core/settings.js';
+import { offerDiary } from './core/to-diary.js';
+import { installNotice } from './core/install.js';
+
+let records = [], settings = readSettings();
+const root = document.getElementById('app');
+const enabled = () => MODULES.filter(m => !settings.off.includes(m.id));
+let current = enabled().find(m => m.id === settings.tab) ?? enabled()[0];
+
+export const app = {
+  get records() { return records; },
+  get settings() { return settings; },
+  modules: MODULES,
+  set(changes) { settings = { ...settings, ...changes }; writeSettings(settings); if (!enabled().includes(current)) current = enabled()[0]; render(); },
+  async reload() { records = await db.allRecords(); render(); },
+};
+
+const allFields = m => [...m.fields, ...(m.extraFields ?? [])];
+const photosOf = r => [...(r.photos ?? []), ...(r.donePhotos ?? [])];
+
+function context(m) {
+  const mine = records.filter(r => r.module === m.id);
+  const store = async (r, { added = [], dropped = [] } = {}) => {
+    await db.save([r], added, dropped);
+    forget(dropped);
+    records = [...records.filter(x => x.id !== r.id), r];
+    db.askToKeep();
+    m.afterSave?.(r);
+    render();
+  };
+  const ctx = {
+    records: mine, settings, set: app.set, refresh: render,
+    photo(id, alt) {
+      const img = h('img', { alt, decoding: 'async' });
+      stillURL(id).then(u => { if (u) img.src = u; });
+      return img;
+    },
+    /** 크게 볼 때 쓴다. 동영상이면 소리 없이 되풀이해 재생한다. */
+    media(id, alt) {
+      if (!db.isClip(id)) return ctx.photo(id, alt);
+      const v = h('video', { muted: true, loop: true, autoplay: true, playsinline: true, 'aria-label': alt });
+      stillURL(id).then(u => { if (u) v.poster = u; });
+      photoURL(id).then(u => { if (u) v.src = u; });
+      return v;
+    },
+    empty: (title, text) => h('div', { class: 'empty' }, h('h2', {}, title), h('p', {}, text), button(`첫 ${m.noun} 적기`, () => ctx.add(), 'main', 'plus')),
+    async patchAll(list, changes) {
+      const next = list.map(r => ({ ...r, ...changes, updatedAt: Date.now() })), ids = new Set(next.map(r => r.id));
+      await db.save(next);
+      records = [...records.filter(r => !ids.has(r.id)), ...next];
+      render();
+    },
+    patch: (r, changes) => store({ ...r, ...changes, updatedAt: Date.now() }),
+    form({ title, fields, record, saveLabel, values, onDelete }) {
+      const known = Object.fromEntries(fields.filter(f => f.suggest).map(f => [f.key, mine.map(r => r[f.key]).filter(Boolean)]));
+      return openForm({
+        title, color: m.color, fields, saveLabel, known, onDelete, values: record ?? values,
+        draftKey: `draft:${m.id}:${record?.id ?? 'new'}:${fields[0].key}`,
+        onSave: async (v, photos) => {
+          const problem = m.validate?.(v, mine.filter(r => r.id !== record?.id));
+          if (problem) throw new Error(problem);
+          const now = Date.now();
+          const saved = { createdAt: now, id: db.newId(), ...record, ...v, module: m.id, updatedAt: now };
+          await store(saved, photos);
+          if (!record && m.toDiary) setTimeout(() => askDiary(m, saved));      // 입력 화면이 닫힌 다음에 묻는다
+        },
+      });
+    },
+    add(given) {
+      const values = { ...m.preset?.(), ...given };
+      const had = m.existing?.(values, mine);
+      return had ? ctx.edit(had) : ctx.form({ title: `${m.noun} 적기`, fields: m.fields, values });
+    },
+    edit: r => ctx.form({ title: `${m.noun} 고치기`, fields: m.fields, record: r, onDelete: async () => {
+      if (!(await ask('이 기록과 사진을 지울까요? 되돌릴 수 없어요.', '지우기', { danger: true }))) return false;
+      await db.remove([r]);
+      forget(photosOf(r));
+      records = records.filter(x => x.id !== r.id);
+      render();
+      return true;
+    } }),
+    open: r => m.open ? m.open(ctx, r) : detail(ctx, m, r),
+  };
+  return ctx;
+}
+
+function askDiary(m, r) {
+  const diary = enabled().find(x => x.id === 'diary');
+  if (!diary) return;
+  offerDiary({
+    diary: records.filter(x => x.module === 'diary'), entry: m.toDiary(r), color: diary.color, photos: r.photos ?? [],
+    save: async ({ record, values }, added) => {
+      const now = Date.now(), day = { id: db.newId(), createdAt: now, ...record, ...values, module: 'diary', updatedAt: now };
+      await db.save([day], added);
+      records = [...records.filter(x => x.id !== day.id), day];
+      render();
+    },
+  });
+}
+
+function detail(ctx, m, r) {
+  const s = sheet(m.title(r), { color: m.color });
+  const value = f => f.type === 'rating' ? starRow(r[f.key]) : f.type === 'date' ? shortDate(r[f.key]) : r[f.key];
+  s.body.append(
+    photosOf(r).length > 0 && h('div', { class: 'strip' }, photosOf(r).map(p => ctx.media(p, m.title(r)))) || '',
+    h('dl', { class: 'facts' }, allFields(m).filter(f => f.type !== 'photos' && r[f.key] && r[f.key] !== m.title(r))
+      .map(f => h('div', {}, h('dt', {}, f.label), h('dd', { class: 'prose' }, value(f))))),
+    h('div', { class: 'stack' }, (m.actions?.(ctx, r) ?? []).map(a => button(a.label, attempt(async () => { s.close(); await a.run(); }), 'wide'))));
+  s.foot.append(button('고치기', () => { s.close(); ctx.edit(r); }, 'quiet'));
+  if (m.share) {
+    const b = button(m.shareLabel, attempt(async () => { b.disabled = true; try { await m.share(ctx, r); s.close(); } finally { b.disabled = false; } }), 'main', 'share');
+    s.foot.append(b);
+  }
+}
+
+/** 기록이 쌓였는데 백업한 지 30일이 넘었으면 알려 준다. */
+function backupNotice() {
+  const last = settings.backedUp > settings.backupAsked ? settings.backedUp : settings.backupAsked;
+  const count = records.filter(r => !r.sample).length;
+  if (count < 10 || (last && Date.now() - toDate(last) < 30 * 864e5)) return null;
+  return h('div', { class: 'callout' }, h('p', {}, `기록이 ${count}개 모였어요. 잃어버리지 않게 백업 파일을 만들어 두세요.`),
+    h('div', { class: 'row' }, button('나중에', () => app.set({ backupAsked: ymd() }), 'quiet'), button('백업하러 가기', () => openSettings(app), 'main')));
+}
+
+function render() {
+  const m = current, ctx = context(m), v = m.view(ctx);
+  const scrolls = [...root.querySelectorAll('.scroll')].map(e => e.scrollLeft);
+  document.documentElement.style.setProperty('--field', m.color.field);
+  document.documentElement.style.setProperty('--on', m.color.on);
+  document.querySelector('meta[name=theme-color]').content = m.color.field;
+  root.dataset.module = m.id;
+  root.replaceChildren(
+    h('header', { class: 'top' }, h('div', { class: 'bar' }, h('span', {}, settings.owner ? `${settings.owner}의 ${APP_NAME.replace(/^My /, '')}` : APP_NAME), iconButton('설정', 'gear', () => openSettings(app))), v.head),
+    h('main', {}, installNotice(db.temporary) ?? backupNotice(), v.body),
+    h('button', { type: 'button', class: 'fab', 'aria-label': `${m.noun} 적기`, onclick: () => ctx.add() }, icon('plus')),
+    h('nav', { class: 'tabs', 'aria-label': '기록 종류' }, enabled().map(x => h('button', {
+      type: 'button', 'aria-current': x === m ? 'page' : null, style: { '--tab': x.color.field, '--tab-on': x.color.on },
+      onclick: () => { if (x === current) return window.scrollTo(0, 0); current = x; settings.tab = x.id; writeSettings(settings); render(); window.scrollTo(0, 0); },
+    }, icon(x.icon), x.name))));
+  root.querySelectorAll('.scroll').forEach((e, i) => { e.scrollLeft = scrolls[i] ?? 0; });
+}
+
+await app.reload();
+if (!settings.started) welcome(app);
+if ('serviceWorker' in navigator && self === top) navigator.serviceWorker.register('sw.js').catch(e => console.warn('오프라인 준비 실패', e));
+window.addEventListener('unhandledrejection', e => { if (e.reason?.message && e.reason.name !== 'AbortError') toast('잘 되지 않았어요. 앱을 닫았다가 다시 열어 주세요.'); });

@@ -1,0 +1,14 @@
+{
+  "name": "My Ba-Dum Days",
+  "short_name": "Ba-Dum Days",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FF5C38",
+  "theme_color": "#FF5C38",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
