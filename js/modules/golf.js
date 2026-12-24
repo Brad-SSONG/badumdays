@@ -1,4 +1,4 @@
-import { h, icon, button, iconButton, sheet, attempt } from '../core/ui.js';
+import { h, icon, button, iconButton, sheet, attempt, ask } from '../core/ui.js';
 import { koDate, koMonth, ymd, toDate, monthOf, monthDays, addMonths } from '../core/dates.js';
 import { structure } from './golf-text.js';
 import { scene, faceArt } from './golf-scene.js';
@@ -33,9 +33,17 @@ function trail(r) {
   d.setDate(d.getDate() - RECENT);
   return h('div', { class: 'trail', role: 'img', 'aria-label': '최근 2주 연습' }, Array.from({ length: RECENT }, () => { d.setDate(d.getDate() + 1); return h('i', { class: days.has(ymd(d)) ? 'on' : '' }); }));
 }
+/** 연습한 날을 더한다. 이미 있는 날이면 지워지는 내용을 알리고, 확인한 뒤에만 지운다. */
+async function mark(r, day, save) {
+  if (practiceDays(r).includes(day)) {
+    const feel = r.feels?.[day];
+    if (!(await ask(`${koDate(day)} 연습 기록을 지울까요? ${feel ? `그날 고른 느낌(${feel})까지 삭제되고, ` : ''}되돌릴 수 없어요.`, '지우기', { danger: true, no: '그대로 두기' }))) return;
+  }
+  await save(toggleDay(r, day));
+}
 function todayButton(ctx, r) {
   const did = practiceDays(r).includes(ymd());
-  return h('button', { type: 'button', class: `btn ${did ? 'did' : 'main'}`, 'aria-pressed': String(did), onclick: attempt(() => ctx.patch(r, toggleDay(r, ymd()))) }, icon('check'), did ? '오늘 연습함' : '오늘 연습했어요');
+  return h('button', { type: 'button', class: `btn ${did ? 'did' : 'main'}`, 'aria-pressed': String(did), onclick: attempt(() => mark(r, ymd(), change => ctx.patch(r, change))) }, icon('check'), did ? '오늘 연습함' : '오늘 연습했어요');
 }
 
 /** 가장 최근 연습이 어땠는지 고르기. 고른 것에 따라 카드 그림이 바뀐다. */
@@ -60,8 +68,8 @@ function open(ctx, start) {
       h('div', { class: 'cal' }, [...'일월화수목금토'].map(d => h('b', { 'aria-hidden': 'true' }, d)), monthDays(month).map((d, i) => h('button', {
         type: 'button', class: `day ${days.has(d) ? 'has' : ''} ${d === today ? 'today' : ''}`, disabled: d > today, 'aria-pressed': String(days.has(d)), 'aria-label': `${koDate(d)} 연습`,
         style: i === 0 && { 'grid-column': String(toDate(d).getDay() + 1) },
-        onclick: attempt(() => save(toggleDay(r, d))) }, h('span', {}, String(Number(d.slice(8))))))),
-      h('p', { class: 'hint' }, '연습한 날을 누르면 더해지고, 다시 누르면 빠져요.'));
+        onclick: attempt(() => mark(r, d, save)) }, h('span', {}, String(Number(d.slice(8))))))),
+      h('p', { class: 'hint' }, '연습한 날을 누르면 더해져요. 다시 누르면 지울지 물어봐요.'));
   };
   paint();
   s.body.classList.add('lesson-view');

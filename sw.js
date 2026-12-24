@@ -3,7 +3,7 @@
  * 파일을 더하면 FILES에 적고, 올리기 전에 npm run release로 VERSION을 바꾼다.
  * 여기서 지우는 것은 앱 파일 묶음뿐이다. 사용자의 기록(IndexedDB)은 건드리지 않는다.
  */
-const VERSION = '0ee8dc0d07';
+const VERSION = '1c37d66578';
 const PREFIX = 'ilsang-files', CACHE = `${PREFIX}-${VERSION}`;
 const FILES = ['./', 'css/app.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png',
   'fonts/gamja-flower-korean-400-normal.woff2', 'fonts/gamja-flower-latin-400-normal.woff2',

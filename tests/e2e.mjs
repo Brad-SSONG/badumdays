@@ -149,8 +149,9 @@ await step('골프 연습을 날짜별로 쌓고 횟수를 센다', async () => 
   const n = await count(); assert.equal(await card.locator('.steps-view li').count(), 3); assert.equal(await card.locator('.chain li').count(), 3); await card.getByRole('button', { name: '오늘 연습했어요' }).click(); await until(n + 1);
   const mood = want => card.locator(`.scene[aria-label$="${want}"]`).waitFor(), bad = card.getByRole('button', { name: '안 됨' });
   await bad.click(); await mood('무릎'); await s.reload(); await mood('무릎'); await s.screenshot({ path: 'out/golf-bad.png', fullPage: true }); await card.getByRole('button', { name: '잘 됨' }).click(); await mood('만세');
-  await card.getByRole('button', { name: '오늘 연습함' }).click(); await until(n);
-  await card.locator('.card-main').click(); await b(s, '이전 달').click(); await s.locator('.log .day').nth(4).click(); await s.locator('.log .day.has').waitFor(); await shot(s, '16-golf-log');
+  await card.getByRole('button', { name: '오늘 연습함' }).click(); await s.locator('.ask').getByText('느낌(잘 됨)까지 삭제').waitFor(); await b(s, '그대로 두기').click(); await until(n + 1);
+  await card.getByRole('button', { name: '오늘 연습함' }).click(); await b(s, '지우기').click(); await until(n);
+  await card.locator('.card-main').click(); await b(s, '이전 달').click(); await s.locator('.log .day').nth(4).click(); await s.locator('.log .day.has').waitFor(); await s.locator('.log .day.has').click(); await shot(s, '16-golf-log'); await b(s, '그대로 두기').click(); assert.equal(await s.locator('.log .day.has').count(), 1);
   await b(s, '닫기').click(); await until(n + 1); await s.reload(); await card.waitFor(); await until(n + 1);
 });
 await step('달력에서 날을 누르면 그날의 모든 기록이 종류별로 나온다', async () => {

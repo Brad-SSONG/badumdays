@@ -5,7 +5,9 @@ export const practiceDays = r => r.practices ?? (r.practiced ? [r.practiced] : [
 /** 그날의 연습을 더하거나 뺀 변경 내용. 하루에 한 번으로 센다. */
 export function toggleDay(r, day) {
   const days = practiceDays(r);
-  return { practices: days.includes(day) ? days.filter(d => d !== day) : [...days, day].sort() };
+  if (!days.includes(day)) return { practices: [...days, day].sort() };
+  const { [day]: gone, ...feels } = r.feels ?? {};      // 연습을 지우면 그날 고른 느낌도 지운다
+  return { practices: days.filter(d => d !== day), ...(gone && { feels }) };
 }
 export const daysBetween = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
 export function ago(day, today) {

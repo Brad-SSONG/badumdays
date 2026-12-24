@@ -69,3 +69,7 @@ test('안 된 날마다 그림이 번갈아 바뀐다', () => {
   assert.equal(moodOf({ practices: ['2026-12-01'], feels: { '2026-12-01': '잘 됨' } }), '만세');
   assert.equal(moodOf({ practices: ['2026-12-01'], feels: { '2026-12-01': '그럭저럭' } }), ''); assert.equal(moodOf({}), '');
 });
+test('연습을 지우면 그날의 느낌만 함께 지운다', () => {
+  const r = { practices: ['2026-12-21', '2026-12-22'], feels: { '2026-12-21': '잘 됨', '2026-12-22': '안 됨' } };
+  assert.deepEqual(toggleDay(r, '2026-12-22'), { practices: ['2026-12-21'], feels: { '2026-12-21': '잘 됨' } });
+});
