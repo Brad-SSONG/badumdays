@@ -14,3 +14,7 @@ test('폴더와 기간으로 고른다. 시작일과 종료일을 포함한다',
 });
 test('폴더 목록은 최근 기록 순', () => assert.deepEqual(folders(R), ['홍콩 여행', '제주']));
 test('기록이 있는 첫날과 마지막 날', () => { assert.deepEqual(span(inScope(R, { folder: '홍콩 여행' })), { from: '2026-12-03', to: '2026-12-05' }); assert.equal(span([]), null); });
+import { shortlist } from '../js/modules/diary-scope.js';
+test('폴더는 최근 2개만 바로 보이고, 고른 폴더는 늘 보인다', () => {
+  assert.deepEqual(shortlist(['a', 'b', 'c', 'd'], ''), ['a', 'b']); assert.deepEqual(shortlist(['a', 'b', 'c'], 'b'), ['a', 'b']); assert.deepEqual(shortlist(['a', 'b', 'c'], 'c'), ['c', 'a']); assert.deepEqual(shortlist([], ''), []);
+});

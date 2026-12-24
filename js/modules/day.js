@@ -13,17 +13,33 @@ export function dayMap(groups, from, to) {
   return days;
 }
 
-const copied = (text, day) => day.filter(e => e.m.toDiary && text?.includes(e.m.toDiary(e.r).text));
-/** 하루 글에서, 같은 날 카드로 따로 보이는 내용을 덜어 낸다. 저장한 글은 바꾸지 않는다. */
-export function ownText(text, day) {
-  let own = text ?? '';
-  for (const e of copied(own, day)) own = own.replace(e.m.toDiary(e.r).text, () => '');
-  return own.replace(/\n{2,}/g, m => copied(text, day).length ? '\n' : m).trim();
+const plain = line => line.replace(/★+|\b(19|20)\d{2}\b/g, '').replace(/\s+/g, ' ').trim();
+/** 그 기록이 하루 글에 남긴 줄들. 옮긴 뒤에 원래 기록을 고쳤어도 알아보도록, 첫 줄이 같으면 이어지는 줄을 기록의 내용과 맞춰 본다. */
+function copiedLines(lines, e) {
+  const text = e.m.toDiary?.(e.r).text;
+  if (!text) return null;
+  const mine = text.split('\n'), at = lines.findIndex(l => plain(l) && plain(l) === plain(mine[0]));
+  if (at < 0) return null;
+  const known = new Set([...mine, ...Object.values(e.r).filter(v => typeof v === 'string').flatMap(v => v.split('\n'))].map(l => l.trim()));
+  let end = at + 1;
+  while (end < lines.length && lines[end].trim() && known.has(lines[end].trim())) end++;
+  return [at, end];
 }
+function takeOut(text, day) {
+  let lines = (text ?? '').split('\n');
+  const from = [];
+  for (const e of day) {
+    const hit = copiedLines(lines, e);
+    if (hit) { lines = [...lines.slice(0, hit[0]), ...lines.slice(hit[1])]; from.push(e); }
+  }
+  return { own: lines.join('\n').trim(), from };
+}
+/** 하루 글에서, 같은 날 카드로 따로 보이는 내용을 덜어 낸다. 저장한 글은 바꾸지 않는다. */
+export const ownText = (text, day) => takeOut(text, day).own;
 /** 다른 기록에서 옮겨 온 글과 사진뿐인 하루 기록인지 */
 export function isCopy(r, day) {
-  const from = copied(r.text, day);
-  return from.length > 0 && !ownText(r.text, day) && (r.photos?.length ?? 0) <= from.reduce((n, e) => n + (e.r.photos?.length ?? 0), 0);
+  const { own, from } = takeOut(r.text, day);
+  return from.length > 0 && !own && (r.photos?.length ?? 0) <= from.reduce((n, e) => n + (e.r.photos?.length ?? 0), 0);
 }
 
 const paint = m => ({ '--tab': m.color.field, '--tab-on': m.color.on });
@@ -48,7 +64,7 @@ export function diaryCard(ctx, m, r, day, onclick, showFolder = true) {
 /** 와인, 맛집, 골프, 위시: 모듈의 brief가 알려 준 제목, 그림, 설명을 보여 준다. */
 function briefCard({ m, r }, date, ctx, onclick) {
   const b = m.brief(r, date, ctx);
-  const text = h('span', { class: 'txt' }, h('b', {}, b.title), b.sub && h('small', {}, b.sub), b.rating > 0 && starRow(b.rating), b.text && h('span', { class: 'clip' }, b.text));
+  const text = h('span', { class: 'txt' }, h('b', {}, b.title), b.sub && h('small', {}, b.sub), b.rating > 0 && starRow(b.rating), b.pick && h('span', { class: 'menu' }, b.pick), b.text && h('span', { class: 'clip' }, b.text));
   if (b.stamp) return h('button', { type: 'button', class: 'day-stamp', style: paint(m), onclick }, h('i', {}, icon(m.icon)), text, b.stamp);
   if (b.photos?.length) return card(m, { cls: 'with-art', onclick }, gallery(ctx, b.photos), b.seal, text);
   if (b.art) return card(m, { cls: 'with-art', onclick }, b.art, b.seal, text);

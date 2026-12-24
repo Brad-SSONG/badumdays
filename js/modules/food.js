@@ -8,7 +8,8 @@ import { flyer } from '../render/flyer.js';
 
 const color = { field: '#DFC27A', on: '#2F2508' };
 let area = '';
-const asText = (title, list) => [title, ...list.map(r => [`${r.name}${r.category ? ` (${r.category})` : ''}`, r.menu && `추천 메뉴: ${r.menu}`, r.comment, r.address].filter(Boolean).join('\n'))].join('\n\n');
+const pickOf = r => r.menu && `추천 메뉴: ${r.menu}`;
+const asText = (title, list) => [title, ...list.map(r => [`${r.name}${r.category ? ` (${r.category})` : ''}`, pickOf(r), r.comment, r.address].filter(Boolean).join('\n'))].join('\n\n');
 
 async function make(ctx, title, list) {
   const places = [];
@@ -39,8 +40,8 @@ export default {
   ],
   title: r => r.name,
   days: markDays,
-  brief: r => ({ title: r.name, sub: [r.area, r.menu].filter(Boolean).join(', '), rating: r.rating, text: r.comment, photo: r.photos?.[0] }),
-  toDiary: r => ({ date: r.date || ymd(), text: [`${r.area} ${r.name}`, r.menu, r.comment].filter(Boolean).join('\n') }),
+  brief: r => ({ title: r.name, sub: r.area, rating: r.rating, pick: pickOf(r), text: r.comment, photos: r.photos }),
+  toDiary: r => ({ date: r.date || ymd(), text: [`${r.area} ${r.name}`, pickOf(r), r.comment].filter(Boolean).join('\n') }),
   share: (ctx, r) => make(ctx, r.name, [r]),
   shareLabel: '이 가게만 공유',
   view(ctx) {
@@ -54,7 +55,7 @@ export default {
         const list = [...groups.get(a)].sort((x, y) => (y.rating ?? 0) - (x.rating ?? 0) || y.createdAt - x.createdAt);
         return h('section', { class: 'area' }, h('header', {}, h('h2', {}, a), button('전단지 만들기', () => choose(ctx, a, list), 'small', 'share')),
           h('ul', { class: 'places' }, list.map(r => h('li', {}, h('button', { type: 'button', onclick: () => ctx.open(r) },
-            h('span', { class: 'txt' }, h('b', {}, r.name), r.menu && h('span', { class: 'menu' }, r.menu), r.comment && h('span', { class: 'clip' }, r.comment), starRow(r.rating)),
+            h('span', { class: 'txt' }, h('b', {}, r.name), r.menu && h('span', { class: 'menu' }, pickOf(r)), r.comment && h('span', { class: 'clip' }, r.comment), starRow(r.rating)),
             r.photos?.[0] && ctx.photo(r.photos[0], ''))))));
       }) : ctx.empty('다시 가고 싶은 집을 적어 두세요', '동네를 함께 적으면, 누가 그 동네에 간다고 할 때 전단지로 바로 보낼 수 있어요.'),
     };

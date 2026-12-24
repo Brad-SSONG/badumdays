@@ -22,4 +22,4 @@
 - `npm install`, `npm test`, `npm run e2e`(크롬과 ffmpeg 필요). 개발 서버는 `npm start`.
 
 ## 가져다 쓴 것
-[mp4-muxer](https://github.com/Vanilagy/mp4-muxer)(MIT), [Do Hyeon](https://fonts.google.com/specimen/Do+Hyeon) 글꼴(OFL). 허가서는 각 폴더에 있습니다.
+[mp4-muxer](https://github.com/Vanilagy/mp4-muxer)(MIT), [Hahmlet](https://github.com/hyper-type/hahmlet)과 [Gamja Flower](https://fonts.google.com/specimen/Gamja+Flower) 글꼴(OFL). 허가서는 각 폴더에 있습니다.

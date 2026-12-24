@@ -1,12 +1,13 @@
 import { wrap } from './text.js';
 
-export const DISPLAY = '"Do Hyeon", "Apple SD Gothic Neo", sans-serif';
 /** 하루 기록 영상의 손글씨 */
 export const HAND = '"Gamja Flower", "Apple SD Gothic Neo", sans-serif';
+/** 맛집 전단지와 와인 카드의 제목 */
+export const SERIF = '"Hahmlet", "AppleMyungjo", serif';
 export const BODY = '-apple-system, "Apple SD Gothic Neo", "NanumGothic", sans-serif';
 
 export async function fontsReady() {
-  await Promise.all(['Do Hyeon', 'Gamja Flower'].flatMap(f => ['가', 'A1'].map(t => document.fonts.load(`40px "${f}"`, t)))).catch(() => {});
+  await Promise.all(['Gamja Flower', 'Hahmlet'].flatMap(f => ['가', 'A1'].map(t => document.fonts.load(`40px "${f}"`, t)))).catch(() => {});
 }
 export function canvas(w, h) {
   const c = document.createElement('canvas');

@@ -36,7 +36,7 @@ export function sheet(title, { color, onclose, guard } = {}) {
   const foot = h('div', { class: 'sheet-foot' });
   const close = async () => { if (guard && !(await guard())) return; dialog.close(); };
   const dialog = h('dialog', { class: 'sheet', 'aria-label': title, style: color && { '--field': color.field, '--on': color.on } },
-    h('header', { class: 'sheet-head' }, h('h2', {}, title), iconButton('닫기', 'close', close)), body, foot);
+    h('header', { class: 'sheet-head' }, h('h2', { tabindex: '-1', autofocus: true }, title), iconButton('닫기', 'close', close)), body, foot);
   dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });
   dialog.addEventListener('close', () => { dialog.remove(); onclose?.(); });
   document.body.append(dialog);

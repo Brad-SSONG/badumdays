@@ -197,6 +197,9 @@ await step('새 폴더에 오늘 기록을 적고 이름을 바꾼다', async ()
   await s.getByRole('heading', { name: '우리 집' }).waitFor(); assert.equal(await s.locator('.entry').count(), 1);
   await b(s, '전체').click(); assert.equal(await s.locator('.week .one-day.none .entry').count(), 0); assert.ok(await s.locator('.week .one-day').count() <= 7);
   await b(s, '지난주').click(); assert.equal(await s.locator('.week .one-day').count(), 7); await b(s, '다음 주').click();
+  await b(s, '전체').click(); await b(s, '새 폴더').click(); await s.locator('#folder-name').fill('아주아주 긴 이름의 세 번째 폴더'); await b(s, '첫 기록 적기').click(); await s.getByLabel('오늘의 몇 글자').fill('셋째'); await b(s, '저장').click();
+  assert.equal(await s.locator('.folders .name').count(), 2); await b(s, '폴더 3개 모두 보기').click(); await shot(s, '19-folders'); await s.locator('.folder-list button', { hasText: '홍콩 여행' }).click();
+  await s.getByRole('heading', { name: '홍콩 여행' }).waitFor(); assert.equal(await s.locator('.folders [aria-pressed=true]').innerText(), '홍콩 여행'); await b(s, '전체').click();
 });
 await step('인터넷 없이 열린다', async () => {
   await s.evaluate(() => navigator.serviceWorker.ready); await s.waitForTimeout(500);

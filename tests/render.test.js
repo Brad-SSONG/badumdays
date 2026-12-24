@@ -54,3 +54,10 @@ test('기간이 길면 고르게 골라 담고, 한 기록이 1.5초보다 짧�
   assert.equal(days.at(-1).date, list[299].date);
   assert.equal(t.used, days.length);
 });
+
+import { hueOf, toneFrom } from '../js/render/tone.js';
+test('전단지 색은 사진에서 가장 진한 색을 따르고, 색이 없으면 기본색을 쓴다', () => {
+  const px = (...c) => c.flatMap(([r, g, b]) => [r, g, b, 255]);
+  const hue = hueOf(px([200, 30, 40], [190, 25, 30], [120, 120, 118], [90, 120, 90])); assert.ok(hue > 345 || hue < 15, String(hue));
+  assert.equal(hueOf(px([120, 120, 120], [250, 250, 250])), null); assert.equal(toneFrom(null).deep, toneFrom(158).deep);
+});

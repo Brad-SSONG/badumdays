@@ -161,6 +161,15 @@ function render() {
   root.querySelectorAll('.scroll').forEach((e, i) => { e.scrollLeft = scrolls[i] ?? 0; });
 }
 
+/** 아래로 읽는 동안에는 더하기 버튼이 글을 가리지 않게 비키고, 위로 올리면 다시 나온다. */
+let lastY = 0;
+window.addEventListener('scroll', () => {
+  const y = Math.max(0, window.scrollY);
+  if (Math.abs(y - lastY) < 8) return;
+  root.classList.toggle('reading', y > lastY && y > 120);
+  lastY = y;
+}, { passive: true });
+
 await app.reload();
 if (!settings.started && !guideInstall(() => welcome(app))) welcome(app);
 watchUpdates(use => { useUpdate = use; render(); });

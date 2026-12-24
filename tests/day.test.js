@@ -41,3 +41,12 @@ test('지난 연습의 표정은 그날의 느낌을 따른다', () => {
   const r = { practices: ['2026-12-21', '2026-12-22'], feels: { '2026-12-21': '잘 됨', '2026-12-22': '안 됨' } };
   assert.equal(moodOf(asOf(r, '2026-12-21')), '만세'); assert.equal(moodOf(asOf(r, '2026-12-22')), '무릎'); assert.equal(moodOf(asOf({ practices: ['2026-12-21'] }, '2026-12-21')), '');
 });
+test('옮긴 뒤에 맛집이나 와인을 고쳤어도 하루 화면에 두 번 나오지 않는다', () => {
+  const food = { id: 'food', toDiary: r => ({ text: [`${r.area} ${r.name}`, `추천 메뉴: ${r.menu}`, r.comment].join('\n') }) };
+  const r = { area: '용산', name: '빵집', menu: '케이크', comment: '예약 필수\n가격대 4만원', photos: ['p'] }, day = [{ m: food, r }];
+  assert.equal(isCopy({ text: '용산 빵집\n케이크\n예약 필수', photos: ['q'] }, day), true);
+  assert.equal(ownText('아침 산책\n용산 빵집\n케이크\n예약 필수\n또 가야지', day), '아침 산책\n또 가야지');
+  assert.equal(ownText('용산 빵집 앞에서 만남', day), '용산 빵집 앞에서 만남');
+  const wine = { id: 'wine', toDiary: r => ({ text: `${r.name} 2019 ${'★'.repeat(r.rating)}` }) };
+  assert.equal(ownText('가람 와인 2019 ★★★', [{ m: wine, r: { name: '가람 와인', rating: 5 } }]), '');
+});

@@ -1,14 +1,14 @@
-@font-face { font-family: "Do Hyeon"; src: url(../fonts/do-hyeon-korean-400-normal.woff2) format("woff2"); font-display: swap; }
-@font-face { font-family: "Do Hyeon"; src: url(../fonts/do-hyeon-latin-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+2013-2026; }
 @font-face { font-family: "Gamja Flower"; src: url(../fonts/gamja-flower-korean-400-normal.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: "Gamja Flower"; src: url(../fonts/gamja-flower-latin-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+2013-2026; }
+@font-face { font-family: "Hahmlet"; src: url(../fonts/hahmlet-korean-600-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Hahmlet"; src: url(../fonts/hahmlet-latin-600-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+2013-2026; }
 :root {
   color-scheme: light dark;
   --field: #E3A893; --on: #34180F;
   --paper: light-dark(#fff, #19161a); --ink: light-dark(#1e1a1d, #f3eef1);
   --soft: light-dark(#f1eef0, #2a262b); --quiet: light-dark(#6a6167, #b0a6ac); --line: light-dark(#dfd9dd, #3a343b);
   --card: light-dark(#f5f2f4, #262227);
-  --display: "Do Hyeon", "Apple SD Gothic Neo", sans-serif;
+  --display: "Hahmlet", "AppleMyungjo", serif;
   --hand: "Gamja Flower", "Apple SD Gothic Neo", sans-serif;
   --side: 18px; --bottom: env(safe-area-inset-bottom, 0px); --tabs: max(0px, calc(env(safe-area-inset-bottom, 0px) - 14px));
 }
@@ -25,6 +25,7 @@ button:disabled { opacity: .35; cursor: default; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .top :focus-visible, .sheet-head :focus-visible { outline-color: var(--on); }
 img { display: block; object-fit: cover; background: var(--soft); }
+dialog h2:focus, dialog:focus { outline: none; }
 .btn, .sheet-body { position: relative; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 small, .hint { font-size: 14px; color: var(--quiet); }
@@ -38,7 +39,7 @@ small, .hint { font-size: 14px; color: var(--quiet); }
 .top { background: var(--field); color: var(--on); padding: calc(6px + env(safe-area-inset-top, 0px)) var(--side) 22px; }
 .top small, .top .lead { color: inherit; }
 .bar { display: flex; justify-content: space-between; align-items: center; font-size: 15px; min-height: 48px; }
-.top h1 { font-size: 46px; margin-top: 4px; }
+.top h1 { font-size: 40px; margin-top: 4px; }
 .top .lead { margin-top: 10px; }
 main { padding: 20px var(--side); display: grid; gap: 20px; }
 
@@ -63,6 +64,7 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 .tabs button[aria-current] { padding-top: 14px; padding-bottom: calc(17px + var(--tabs)); }
 .tabs button:focus-visible { outline-color: var(--tab-on); outline-offset: -5px; }
 .fab { position: fixed; right: max(18px, calc(50vw - 302px)); bottom: calc(90px + var(--bottom)); z-index: 6; width: 60px; height: 60px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; }
+.fab { transition: transform .2s, opacity .2s; } .reading .fab:not(:focus-visible) { transform: translateY(24px); opacity: 0; pointer-events: none; }
 .fab .icon { width: 28px; height: 28px; }
 
 .callout { background: var(--soft); border-radius: 6px; padding: 14px 16px; display: grid; gap: 12px; }
@@ -82,19 +84,20 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 
 /* 달력: 빈 날은 테두리만, 적은 날은 밝은 종이, 사진이 있으면 사진. 아래쪽 색 표시가 종류를 알려 준다 */
 .life .day { background: none; border: 1px solid color-mix(in srgb, var(--on) 24%, transparent); border-radius: 7px; } .life .day:not(.has) span { opacity: .85; }
-.life .day.has { background: #FFF9F2; border: 0; color: #34180F; } .life .day.has span { font-weight: 700; } .life .day.today { box-shadow: none; } .life .day { overflow: visible; } .life .day img { border-radius: 7px; } .life .in-week::before { content: ''; position: absolute; z-index: -1; inset: -4px -3px; background: color-mix(in srgb, var(--on) 17%, transparent); } .life { isolation: isolate; } .life .in-week:nth-child(7n+1)::before { border-radius: 10px 0 0 10px; } .life .picked { outline: 3px solid var(--on); } .life .day.today img { inset: 0; width: 100%; height: 100%; } .life .day.today span { opacity: 1; font-weight: 700; background: var(--on); color: var(--field); text-shadow: none; border-radius: 9px; padding: 0 5px; left: 2px; top: 2px; line-height: 19px; }
+.life .day.has { background: #FFF9F2; border: 0; color: #34180F; } .life .day.has span { font-weight: 700; } .life .day.today { box-shadow: none; } .life .day { overflow: visible; } .life .day img { border-radius: 7px; } .life .in-week::before { content: ''; position: absolute; z-index: -1; inset: -4px -2px; background: color-mix(in srgb, var(--on) 17%, transparent); } .life { isolation: isolate; } .life .in-week.first::before { border-radius: 10px 0 0 10px; left: -4px; } .life .in-week.last::before { border-radius: 0 10px 10px 0; right: -4px; } .life .in-week.has:not(.picked)::before { z-index: -2; } .life .picked { outline: 3px solid var(--on); } .life .day.today img { inset: 0; width: 100%; height: 100%; } .life .day.today span { opacity: 1; font-weight: 700; background: var(--on); color: var(--field); text-shadow: none; border-radius: 9px; padding: 0 5px; left: 2px; top: 2px; line-height: 19px; }
 .life .day { aspect-ratio: 1 / 1.24; }
 .marks { position: absolute; inset: auto 2px 4px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; font-style: normal; } .marks i { width: 21px; height: 21px; border-radius: 6px; background: var(--tab); color: var(--tab-on); display: grid; place-items: center; } .marks .icon { width: 15px; height: 15px; stroke-width: 2.3; }
-.marks.many { inset-inline: 0; } .marks.many i { width: 17px; height: 17px; border-radius: 5px; } .marks.many .icon { width: 13px; height: 13px; } .marks.many:not(:has(:nth-child(5))) { inset-inline: 5px; }
+.marks.many { inset-inline: 0; } .marks.many i { width: 17px; height: 17px; border-radius: 5px; } .marks.many .icon { width: 13px; height: 13px; } .marks.many:not(:has(:nth-child(5))) { inset-inline: 5px; } .marks.many:not(:has(> :nth-child(4))) { inset-inline: 0; flex-wrap: nowrap; gap: 1px; } .marks.many:not(:has(> :nth-child(4))) i { width: 15px; height: 17px; border-radius: 4px; } .marks.many:not(:has(> :nth-child(4))) .icon { width: 12px; height: 12px; }
 .marks .light { background: #FFF9F2; color: #34180F; box-shadow: inset 0 0 0 2px var(--tab); }
 .day img ~ .marks i:not(.light) { box-shadow: 0 0 0 1px #fff; }
 .day img ~ span { color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; }
 .kinds { display: flex; gap: 5px; margin-top: 16px; } .kinds button { display: flex; align-items: center; justify-content: center; gap: 4px; flex: 0 1 25%; white-space: nowrap; min-height: 44px; padding: 4px 6px; border-radius: 8px; background: var(--tab); color: var(--tab-on); font-size: 14px; font-weight: 650; } .kinds .icon { width: 18px; height: 18px; } .kinds .off { background: none; color: var(--on); } .kinds button { border: 1.5px solid transparent; } .kinds button.off { border-color: color-mix(in srgb, var(--on) 45%, transparent); } .kinds button:first-child { border-color: color-mix(in srgb, var(--on) 45%, transparent); } .kinds [aria-pressed=true] { box-shadow: 0 0 0 2.5px var(--on); }
-[data-module=diary] .kinds + .scroll { margin-top: 12px; }
+[data-module=diary] .kinds + .chips, .folders { margin-top: 12px; } .folders { flex-wrap: nowrap; gap: 6px; } .folders .btn { padding-inline: 12px; } .folders .name { flex: 0 1 auto; min-width: 88px; } .folders .name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .folders .btn { white-space: nowrap; }
+.folder-list { display: grid; gap: 12px; } .folder-list button { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: center; width: 100%; min-height: 96px; background: var(--card); border-radius: 12px; overflow: hidden; } .folder-list img, .folder-list .blank { width: 96px; height: 96px; } .folder-list .blank { font-size: 34px; } .folder-list .txt { padding: 10px 14px 10px 0; } .folder-list [aria-current] { outline: 2px solid var(--field); outline-offset: -2px; }
 
 /* 하루에 남긴 것들: 색 탭이 달린 카드 */
 [data-module=diary], .hand { --display: var(--hand); } [data-module=diary] .month h1 { font-size: 84px; line-height: .95; } [data-module=diary] .month h1 small { font-size: 28px; }
-.week-head { display: flex; justify-content: space-between; align-items: center; margin-inline: -10px; } .week-head h2 { text-align: center; font-size: 32px; } .week-head small { display: block; font: 19px/1.2 var(--hand); margin-top: 3px; }
+.week-head { display: flex; justify-content: center; gap: 10px; align-items: center; margin-inline: -10px; } .week-head h2 { text-align: center; font-size: 32px; } .week-head small { display: block; font: 19px/1.2 var(--hand); margin-top: 3px; }
 .week { position: relative; display: grid; gap: 26px; } .week::before { content: ''; position: absolute; left: 21px; top: 20px; bottom: 20px; border-inline-start: 2px dotted var(--line); }
 .one-day { position: relative; display: grid; grid-template-columns: 44px 1fr; gap: 12px; } .one-day h3 { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); align-self: start; display: grid; justify-items: center; background: var(--paper); padding: 4px 0 8px; } .one-day h3 b { font: 400 38px/.95 var(--hand); } .one-day h3 span { font: 400 17px/1.1 var(--hand); color: var(--quiet); }
 .one-day.picked h3 b { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--field); color: var(--on); font-size: 31px; }
@@ -120,7 +123,7 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 .txt { display: grid; gap: 3px; } .txt b { font: 400 23px/1.2 var(--display); }
 .stars { color: light-dark(#a8661a, #ffce5c); letter-spacing: 1px; } .stars i { font-style: normal; color: var(--line); }
 
-.area + .area { margin-top: 12px; } .area header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--ink); padding-bottom: 8px; } .area h2 { font-size: 30px; }
+.area + .area { margin-top: 12px; } .area header .btn { flex: none; } .area header { gap: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--ink); padding-bottom: 8px; } .area h2 { font-size: 30px; }
 .places button { display: flex; justify-content: space-between; gap: 14px; width: 100%; } .places .txt { padding: 14px 0 14px 16px; align-content: center; } .places img { width: 122px; min-height: 122px; flex: none; }
 .area .places { margin-top: 14px; }
 .menu { color: light-dark(#b3200e, #ff9b8c); font-weight: 600; font-size: 15px; }
@@ -149,7 +152,7 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 .photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-top: 16px; } .photos img, .photos video { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; }
 .lesson-view { gap: 0; padding-top: 0; } .lesson-view .scene { width: calc(100% + 2 * var(--side)); margin-inline: calc(var(--side) * -1); } .lesson-view .lesson-text { padding: 20px 0 28px; } .lesson-view .log { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 8px; }
 .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px 16px; border-top: 1px solid var(--line); }
-.tally { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .tally b { font: 400 34px/1 var(--display); } .tally b small { font: 600 15px/1 var(--display); margin-inline-start: 3px; color: inherit; } .tally span { font-size: 14px; color: var(--quiet); }
+.tally { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .tally b { font: 400 34px/1 var(--display); } .tally b small { font: 400 16px/1 var(--display); margin-inline-start: 3px; color: inherit; } .tally span { font-size: 14px; color: var(--quiet); }
 .trail { display: flex; gap: 4px; margin-top: 10px; } .trail i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); } .trail .on { background: var(--field); }
 .feel { display: grid; gap: 8px; width: 100%; font-size: 15px; }
 .btn.did { background: none; border: 1.5px solid var(--field); }
@@ -161,14 +164,14 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 .line { flex: 1; display: grid; gap: 2px; padding: 9px 0; } .line b { font-size: 18px; }
 
 /* 이룬 위시: 사진 위에 도장이 찍힌 축하 카드 */
-.stamp { display: block; overflow: visible; } .stamp text { font-family: var(--hand); } .stamp .plain { font: 700 12px -apple-system, sans-serif; }
+.stamp { display: block; overflow: visible; } .stamp text { font-family: "Hahmlet", serif; }
 .trophies { margin-top: 14px; } .won { display: block; position: relative; } .won > img { width: 100%; aspect-ratio: 4/3; } .won .stamp { position: absolute; right: 10px; bottom: -22px; width: min(47%, 210px); transform: rotate(-11deg); }
 .won-text { display: block; padding: 28px 18px 18px; } .won-text .txt { gap: 5px; } .won-text b { font-size: 29px; } .won-text small { font-size: 15px; } .won-text .memo { font: 400 22px/1.4 var(--hand); }
 .inner:has(.stamp) { position: relative; } .inner .stamp { width: 130px; margin: -74px 8px -40px auto; position: relative; transform: rotate(-11deg); } .inner:has(.stamp) .txt { padding-top: 44px; }
 .party { width: 100%; max-width: none; height: 100dvh; max-height: none; background: #1D3045; color: #fff; overflow: hidden; } .party[open] { display: grid; place-items: center; }
 .party-in { position: relative; width: min(100%, 440px); padding: calc(20px + env(safe-area-inset-top, 0px)) 26px calc(24px + var(--bottom)); display: grid; gap: 18px; justify-items: center; } .party-pic { position: relative; width: 100%; margin-bottom: 58px; } .party-pic > img, .party-pic > .scene { width: 100%; border-radius: 6px; border: 10px solid #FFF9F2; box-sizing: border-box; } .party-pic > img { aspect-ratio: 4/3; }
 .party .stamp { position: absolute; right: -14px; bottom: -66px; width: 230px; transform: rotate(-11deg); animation: slam .5s cubic-bezier(.2, .9, .3, 1.1) .5s backwards; } @keyframes slam { from { transform: rotate(9deg) scale(3); opacity: 0; } 60% { transform: rotate(-13deg) scale(.92); opacity: 1; } }
-.party-say { text-align: center; display: grid; gap: 6px; } .party-say h2 { font: 400 40px/1.15 var(--hand); text-wrap: balance; } .party-say p { font: 400 22px/1.3 var(--hand); } .party .btn { min-width: 160px; }
+.party-say { text-align: center; display: grid; gap: 6px; } .party-say h2 { font: 400 34px/1.25 var(--display); text-wrap: balance; } .party-say p { font-size: 17px; color: #C9D4DF; } .party .btn { min-width: 160px; }
 .confetti { position: absolute; inset: 0; overflow: hidden; } .confetti i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: fall 3s linear both; } @keyframes fall { from { transform: translateY(0) rotate(0); } to { transform: translateY(110dvh) rotate(640deg); } }
 
 dialog { color: var(--ink); background: var(--paper); border: 0; padding: 0; } dialog::backdrop { background: rgb(0 0 0 / .5); }

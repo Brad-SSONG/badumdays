@@ -1,7 +1,7 @@
 import { h, button, iconButton, icon, sheet, attempt, toast } from '../core/ui.js';
 import { ymd, monthDays, monthOf, addMonths, koDate, koMonth, toDate, shortDate, weekOf, addDays } from '../core/dates.js';
 import { chooseVideo } from './diary-video.js';
-import { inScope, folders, span } from './diary-scope.js';
+import { inScope, folders, shortlist, span } from './diary-scope.js';
 import { dayMap, dayCards, dayRow, dayCell, kindsOf, diaryCard } from './day.js';
 
 let month = monthOf(ymd()), picked = ymd(), folder = '', only = '';
@@ -48,12 +48,24 @@ export default {
   view(ctx) {
     const names = folders(ctx.records);
     if (!names.includes(folder)) folder = '';
-    const chips = h('div', { class: 'chips scroll', role: 'group', 'aria-label': '폴더' },
-      names.length > 0 && ['', ...names].map(f => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(f === folder), onclick: () => { folder = f; ctx.refresh(); } }, f || '전체')),
-      button('새 폴더', () => newFolder(ctx), 'chip', 'plus'));
+    const near = shortlist(names, folder);
+    const chips = h('div', { class: 'chips folders', role: 'group', 'aria-label': '폴더' },
+      names.length > 0 && ['', ...near].map(f => h('button', { type: 'button', class: `btn chip ${f ? 'name' : ''}`, 'aria-pressed': String(f === folder), 'aria-label': f || null, onclick: () => { folder = f; ctx.refresh(); } }, h('span', {}, f ? f.replace(/\s*\([^)]*\)\s*$/, '') || f : '전체'))),
+      names.length > near.length ? h('button', { type: 'button', class: 'btn chip', 'aria-label': `폴더 ${names.length}개 모두 보기`, onclick: () => allFolders(ctx, names) }, `더 보기 ${names.length - near.length}`) : button('새 폴더', () => newFolder(ctx), 'chip', 'plus'));
     return folder ? folderView(ctx, chips) : monthView(ctx, chips);
   },
 };
+
+/** 폴더가 많을 때: 표지 사진, 기간, 기록 수로 고른다. */
+function allFolders(ctx, names) {
+  const s = sheet('폴더', { color });
+  s.body.append(h('ul', { class: 'folder-list' }, names.map(f => {
+    const list = inScope(ctx.records, { folder: f }), { from, to } = span(list), photo = list.flatMap(r => r.photos ?? [])[0];
+    return h('li', {}, h('button', { type: 'button', 'aria-current': f === folder ? 'true' : null, onclick: () => { s.close(); folder = f; ctx.refresh(); window.scrollTo(0, 0); } },
+      photo ? ctx.photo(photo, '') : h('span', { class: 'blank' }, [...f][0]), h('span', { class: 'txt' }, h('b', {}, f), h('small', {}, `${shortDate(from)}${from === to ? '' : ` ~ ${shortDate(to)}`}`), h('small', {}, `기록 ${list.length}개`))));
+  })));
+  s.foot.append(button('새 폴더', () => { s.close(); newFolder(ctx); }, 'main', 'plus'));
+}
 
 function newFolder(ctx) {
   const input = h('input', { type: 'text', id: 'folder-name', maxLength: 20, placeholder: '홍콩 여행' });
@@ -130,7 +142,7 @@ function monthView(ctx, chips) {
       h('div', { class: 'cal life' }, [...'일월화수목금토'].map(d => h('b', { 'aria-hidden': 'true' }, d)),
         days.map((d, i) => {
           const had = shown.get(d), names = had && kindsOf(had, d).map(k => k.light ? k.m.lightName : k.m.name).join(', ');
-          return h('button', { type: 'button', class: `day ${had ? 'has' : ''} ${d === today ? 'today' : ''} ${week.includes(d) ? 'in-week' : ''} ${d === picked ? 'picked' : ''}`, disabled: d > today && !had,
+          return h('button', { type: 'button', class: `day ${had ? 'has' : ''} ${d === today ? 'today' : ''} ${week.includes(d) ? `in-week ${d === week[0] || i === 0 ? 'first' : ''} ${d === week[6] || i === days.length - 1 ? 'last' : ''}` : ''} ${d === picked ? 'picked' : ''}`, disabled: d > today && !had,
             'aria-label': `${koDate(d)}${had ? `, ${names} 기록 있음` : ''}`, 'aria-current': d === picked ? 'date' : null, style: i === 0 && { 'grid-column': String(toDate(d).getDay() + 1) },
             onclick: () => pickDay(ctx, d) }, had && dayCell(ctx, had, d), h('span', {}, String(Number(d.slice(8)))));
         })),
