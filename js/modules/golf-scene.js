@@ -7,7 +7,7 @@ const GLOOM = ['#99A3B4', '#D5D4DA'];
 const BALLS = 10;
 let made = 0;
 
-/** 레슨 카드 그림. 골퍼의 자세는 클럽, 깃발의 번호는 몇 번째 레슨인지, 그린 위의 공은 연습한 횟수(10개까지). */
+/** 레슨 카드 그림. 고양이의 자세는 클럽, 깃발의 번호는 몇 번째 레슨인지, 그린 위의 공은 연습한 횟수(10개까지). */
 export function scene({ number, practices, club, squat, mood, gloomy = false }) {
   const [top, low] = gloomy ? GLOOM : SKIES[(number - 1) % SKIES.length], id = `sky-${++made}`;
   const flag = s('text', { x: 308, y: 53, 'text-anchor': 'middle', fill: '#fff', class: 'flag' });
@@ -27,5 +27,5 @@ export function scene({ number, practices, club, squat, mood, gloomy = false }) 
       const x = 262 - i * 12.5, y = 144 + (i % 2) * 9;
       return s('g', {}, s('ellipse', { cx: x, cy: y + 5, rx: 5.5, ry: 1.8, fill: '#2C4634', opacity: .35 }), s('circle', { cx: x, cy: y, r: 5.2, fill: '#fff' }));
     }),
-    s('g', { transform: 'translate(74 158) scale(1.3)' }, figure(s, { club, squat, mood })));
+    s('g', { transform: 'translate(80 160) scale(1.45)' }, figure(s, { club, squat, mood })));
 }

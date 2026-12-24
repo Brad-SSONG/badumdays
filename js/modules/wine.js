@@ -49,7 +49,7 @@ export default {
       body: list.length ? [
         h('ul', { class: 'wines' }, list.map(r => h('li', {}, h('button', { type: 'button', onclick: () => ctx.open(r) },
           r.photos?.[0] ? ctx.photo(r.photos[0], '') : h('span', { class: 'blank' }, r.kind || '와인'),
-          h('span', { class: 'txt' }, h('b', {}, r.name), h('small', {}, facts(r)), starRow(r.rating), r.comment && h('span', { class: 'clip' }, r.comment)))))),
+          h('span', { class: 'txt' }, h('b', {}, r.name), h('small', {}, facts(r)), starRow(r.rating), (r.comment || r.taste) && h('span', { class: 'clip' }, r.comment || r.taste.split('\n')[0])))))),
         button('여러 병 골라서 공유', () => pick({ title: '공유할 와인', color, items: list, label: r => r.name, sub: facts, action: '카드 만들기', onPick: l => share(ctx, l) }), 'wide', 'share'),
       ] : ctx.empty('마음에 든 와인을 적어 두세요', '라벨 사진을 찍어 두면 지인에게 카드 한 장으로 보낼 수 있어요.'),
     };

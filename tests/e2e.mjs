@@ -110,7 +110,7 @@ await step('백업하고 다른 폰에서 불러오기', async () => {
   await q.getByText('2개의 기록을 불러왔어요.').waitFor();
   await b(q, '완료').click(); await tab(q, '와인');
   await q.waitForFunction(() => document.querySelector('.wines img')?.naturalWidth > 0);
-  await tab(q, '하루'); await q.locator('.entry').click(); await q.waitForFunction(() => document.querySelector('.strip video')?.videoWidth > 0);
+  await tab(q, '하루'); await q.locator('.entry').click(); await q.waitForFunction(() => document.querySelector('.strip video')?.videoWidth > 0); assert.ok(await q.evaluate(() => document.querySelector('.strip').clientHeight >= document.querySelector('.strip video').offsetHeight), '상세 화면의 사진이 잘리지 않는다');
   await q.context().close();
 });
 await step('기록 지우기', async () => {
