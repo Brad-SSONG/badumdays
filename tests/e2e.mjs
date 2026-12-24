@@ -170,6 +170,15 @@ await step('인터넷 없이 열린다', async () => {
   await s.evaluate(() => navigator.serviceWorker.ready); await s.waitForTimeout(500);
   await s.context().setOffline(true); await s.reload(); await s.locator('.entry').first().waitFor(); await s.context().setOffline(false);
 });
+await step('아이폰 Safari로 처음 열면 설치 안내가 먼저 나오고, 설치한 앱에서는 나오지 않는다', async () => {
+  const userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+  const c = await browser.newContext({ ...phone, userAgent }), q = await c.newPage();
+  await q.goto(url); await q.getByRole('heading', { name: '먼저 홈 화면에 추가해 주세요' }).waitFor(); await shot(q, '15-install');
+  await b(q, '설치하지 않고 둘러보기').click(); await q.getByRole('heading', { name: '무엇을 기록할까요?' }).waitFor(); await c.close();
+  const c2 = await browser.newContext({ ...phone, userAgent }), r = await c2.newPage();
+  await r.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  await r.goto(url); await r.getByRole('heading', { name: '무엇을 기록할까요?' }).waitFor(); await c2.close();
+});
 await step('첫 버전에서 쓴 기록이 업데이트 뒤에도 그대로 열린다', async () => {
   // 폴더 기능이 없던 첫 버전이 저장한 모양 그대로 넣는다. 저장 형식을 바꾸면 이 시험이 먼저 실패해야 한다.
   const c = await browser.newContext(phone), q = await c.newPage();

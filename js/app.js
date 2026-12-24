@@ -6,7 +6,7 @@ import { photoURL, stillURL, forget } from './core/photos.js';
 import { shortDate, toDate, ymd } from './core/dates.js';
 import { readSettings, writeSettings, openSettings, welcome } from './core/settings.js';
 import { offerDiary } from './core/to-diary.js';
-import { installNotice } from './core/install.js';
+import { installNotice, guideInstall } from './core/install.js';
 
 let records = [], settings = readSettings();
 const root = document.getElementById('app');
@@ -147,6 +147,6 @@ function render() {
 }
 
 await app.reload();
-if (!settings.started) welcome(app);
+if (!settings.started && !guideInstall(() => welcome(app))) welcome(app);
 if ('serviceWorker' in navigator && self === top) navigator.serviceWorker.register('sw.js').catch(e => console.warn('오프라인 준비 실패', e));
 window.addEventListener('unhandledrejection', e => { if (e.reason?.message && e.reason.name !== 'AbortError') toast('잘 되지 않았어요. 앱을 닫았다가 다시 열어 주세요.'); });
