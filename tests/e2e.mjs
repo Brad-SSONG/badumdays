@@ -160,8 +160,8 @@ await step('골프 연습을 날짜별로 쌓고 횟수를 센다', async () => 
   const until = async want => { for (let i = 0; i < 40 && await count() !== want; i++) await s.waitForTimeout(50); assert.equal(await count(), want); };
   const n = await count(); await card.locator('.card-main').click(); assert.equal(await s.locator('.sheet .steps-view li').count(), 3); assert.equal(await s.locator('.sheet .chain li').count(), 3); await b(s, '닫기').click(); await card.getByText('아직 등록 전이에요').waitFor(); assert.equal(await card.locator('.feel [aria-pressed=true]').count(), 0);
   const mood = want => card.locator(`.scene[aria-label$="${want}"]`).waitFor(), bad = card.getByRole('button', { name: '안 됨' });
-  await bad.click(); await until(n + 1); await card.getByText('오늘 연습을 등록했어요').waitFor(); await mood('무릎'); await s.reload(); await mood('무릎'); await s.screenshot({ path: 'out/golf-bad.png', fullPage: true }); await card.getByRole('button', { name: '잘 됨' }).click(); await mood('만세');
-  await card.getByRole('button', { name: '등록 취소' }).click(); await s.locator('.ask').getByText('느낌(잘 됨)까지 삭제').waitFor(); await b(s, '그대로 두기').click(); await until(n + 1);
+  assert.equal(await card.locator('.jot').count(), 0); await bad.click(); await until(n + 1); await card.getByText('오늘 연습을 등록했어요').waitFor(); await mood('무릎'); await s.reload(); await mood('무릎'); await card.locator('.jot').pressSequentially('7번은 잘 맞고', { delay: 5 }); await card.locator('.jot').press('Enter'); await card.locator('.jot').pressSequentially('드라이버는 밀림', { delay: 5 }); assert.ok(await card.locator('.jot').evaluate(e => e === document.activeElement && e.clientHeight >= 60)); await s.waitForTimeout(200); await s.reload(); await mood('무릎'); assert.equal(await card.locator('.jot').inputValue(), '7번은 잘 맞고\n드라이버는 밀림'); await s.screenshot({ path: 'out/golf-bad.png', fullPage: true }); await card.getByRole('button', { name: '잘 됨' }).click(); await mood('만세');
+  await card.getByRole('button', { name: '등록 취소' }).click(); await s.locator('.ask').getByText('느낌(잘 됨)과 적어 둔 글까지 삭제').waitFor(); await b(s, '그대로 두기').click(); await until(n + 1);
   await card.getByRole('button', { name: '등록 취소' }).click(); await b(s, '지우기').click(); await until(n);
   await card.locator('.card-main').click(); await b(s, '이전 달').click(); await s.locator('.log .day').nth(4).click(); await s.locator('.log .day.has').waitFor(); await s.locator('.log .feel.done').getByRole('button', { name: '잘 됨' }).click(); await s.locator('.log .feel.done [aria-pressed=true]').waitFor(); await s.locator('.log .day.has').click(); await shot(s, '16-golf-log'); await s.locator('.log .feel.done').getByRole('button', { name: '등록 취소' }).click(); await b(s, '그대로 두기').click(); assert.equal(await s.locator('.log .day.has').count(), 1);
   await b(s, '닫기').click(); await until(n + 1); await s.reload(); await card.waitFor(); await until(n + 1);
@@ -302,6 +302,51 @@ await step('폴더에 사진 136장을 넣으면 진행이 보이고, 찍은 날
   await b(q, '가족 여행 영상 만들기').click(); await q.getByText('비슷한 사진은 가장 또렷한 한 장만').waitFor(); assert.equal(await b(q, '스크랩북').getAttribute('aria-pressed'), 'true'); await b(q, '빠른 컷').click(); await q.getByText('사진이 반 초마다 바뀌어요.', { exact: false }).waitFor(); await shot(q, '39-styles'); await b(q, '영상 만들기').click(); await q.locator('.preview video').waitFor({ timeout: 60000 });
   assert.deepEqual(await q.locator('.preview video').evaluate(async v => { if (v.readyState < 1) await new Promise(r => { v.onloadedmetadata = r; }); return [v.videoWidth, v.videoHeight, v.duration <= 30]; }), [1080, 1920, true]); await shot(q, '37-reel'); await q.getByText('사진 135장에서 비슷한 사진은 빼고 4장을 골라 담았어요.').waitFor({ timeout: 60000 }); await c.close();
 });
+/** 앱의 영상 만들기를 바로 부른다. trouble은 이 폰의 인코더가 겪는 일: 'fail' 중간에 오류로 닫힘, 'stall' 중간에 아무 답이 없음, 'broken' 늘 오류 */
+const film = (q, trouble) => q.evaluate(async trouble => {
+  const Real = window.VideoEncoder; let made = 0, live = 0, peak = 0; const sizes = new Map(), P = HTMLCanvasElement.prototype, get = P.getContext;
+  const sync = (c, d = c.width * c.height * 4) => { live += d - (sizes.get(c) ?? 0); sizes.set(c, d); peak = Math.max(peak, live); };      // 돌려주지 않은 캔버스의 메모리
+  P.getContext = function (...a) { sync(this); return get.apply(this, a); };
+  const w = Object.getOwnPropertyDescriptor(P, 'width'); Object.defineProperty(P, 'width', { ...w, set(v) { w.set.call(this, v); if (sizes.has(this)) sync(this); } });
+  window.VideoEncoder = class {
+    static isConfigSupported = c => Real.isConfigSupported(c);
+    constructor({ output, error }) { this.n = 0; this.nth = ++made; this.error = error; this.real = new Real({ output, error }); }
+    get bad() { return trouble === 'broken' || this.nth === 1; }
+    get state() { return this.real.state; } get encodeQueueSize() { return this.stuck ? 9 : this.real.encodeQueueSize; }
+    configure(c) { this.real.configure(c); }
+    encode(f, o) {
+      this.n++;
+      if (this.stuck) return;
+      if (this.bad && this.n === 40 && trouble === 'stall') { this.stuck = true; return; }
+      if (this.bad && this.n === (trouble === 'broken' ? 1 : 40)) { this.real.close(); this.error(new DOMException('Encoding task failed', 'EncodingError')); return; }
+      this.real.encode(f, o);
+    }
+    flush() { return this.real.flush(); } close() { this.real.close(); }
+  };
+  try {
+    const { loadImage, canvas, toBlob } = await import('/js/render/canvas.js'), { makeVideo } = await import('/js/render/video.js');
+    const [c, x] = canvas(1600, 1200); x.fillStyle = '#2a7'; x.fillRect(0, 0, 1600, 1200); const pic = await toBlob(c); live = peak = 0; sizes.clear();
+    const blob = await makeVideo({ title: { big: '여름', small: '8월' }, entries: [{ date: '2026-08-01', text: '바다', photos: ['a', 'b', 'c', 'd', 'e', 'f'] }], loadPhoto: () => loadImage(pic), color: { field: '#E3A893', on: '#34180F' } });
+    const v = document.createElement('video'); v.src = URL.createObjectURL(blob); await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = () => no(Error('재생 안 됨')); });
+    v.currentTime = v.duration - 0.1; await new Promise(ok => { v.onseeked = ok; });
+    return { made, seconds: Math.round(v.duration * 10) / 10, peak: Math.round(peak / 1048576), left: Math.round(live / 1048576) };
+  } catch (e) { return { made, message: e.message }; }
+}, trouble);
+await step('하루 첫 화면: 폰 크기와 달의 줄 수가 달라도 글자가 꺾이거나 줄이 걸쳐 보이지 않는다', async () => {
+  for (const [width, height, day] of [[320, 693, '2026-08-28'], [375, 667, '2026-12-25'], [375, 667, '2026-08-28'], [360, 780, '2026-08-28'], [402, 778, '2026-12-25'], [440, 860, '2026-08-28']]) {
+    const c = await browser.newContext({ ...phone, viewport: { width, height } }), q = await c.newPage(); q.setDefaultTimeout(8000); await q.clock.setSystemTime(new Date(`${day}T08:34:00+09:00`)); await q.goto(url); await b(q, '시작하기').click();
+    await q.evaluate(day => new Promise(ok => { indexedDB.open('ilsang').onsuccess = e => { const t = e.target.result.transaction('records', 'readwrite'); for (let i = 1; i < 5; i++) t.objectStore('records').put({ id: `d${i}`, module: 'diary', date: `${day.slice(0, 8)}${Number(day.slice(8)) - i}`, text: '산책하고 케이크를 먹었다', createdAt: i, updatedAt: i }); t.oncomplete = ok; }; }), day);
+    await q.reload(); await q.locator('.day-line').first().waitFor(); await q.waitForTimeout(300);
+    const seen = await q.evaluate(() => { const top = s => document.querySelector(s).getBoundingClientRect().top, rows = [...document.querySelectorAll('.day-line')].map(e => e.getBoundingClientRect()); return { whole: rows.filter(r => r.bottom <= top('.tabs [aria-current]')).length, cut: rows.filter(r => r.top < top('.tabs button:not([aria-current])') && r.bottom > top('.tabs [aria-current]')).length, invite: document.querySelector('.invite').getBoundingClientRect().height, wide: document.documentElement.scrollWidth <= innerWidth }; });
+    assert.ok(seen.whole >= 1 && !seen.cut && seen.invite < 40 && seen.wide, `${width}x${height} ${day} ${JSON.stringify(seen)}`); await c.close();
+  }
+});
+await step('영상 만들기: 인코더가 도중에 멎어도 이어서 끝내고, 메모리를 바로 돌려준다', async () => {
+  const c = await browser.newContext(phone), pages = await Promise.all([1, 2, 3].map(() => c.newPage())); await Promise.all(pages.map(q => q.goto(url)));
+  const [failed, stalled, broken] = await Promise.all([film(pages[0], 'fail'), film(pages[1], 'stall'), film(pages[2], 'broken')]);
+  assert.deepEqual([failed.made, failed.seconds], [2, 13.2], JSON.stringify(failed)); assert.deepEqual([stalled.made, stalled.seconds], [2, 13.2], JSON.stringify(stalled));
+  assert.ok(failed.peak < 32 && failed.left === 0, JSON.stringify(failed)); assert.match(broken.message, /^영상을 만들다가 \d+%에서 멈췄어요.*EncodingError/); await c.close();
+});
 await step('파일에 저장한 앨범 폴더를 통째로 넣는다', async () => {
   const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message));
   rmSync('out/album', { recursive: true, force: true }); mkdirSync('out/album'); execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=teal:size=400x300', '-frames:v', '1', 'out/album/1.jpg']); const pic = readFileSync('out/album/1.jpg');
@@ -338,7 +383,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.8, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.9, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();

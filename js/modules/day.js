@@ -99,9 +99,9 @@ export function dayLine(ctx, date, day, onclick) {
   };
   return h('button', { type: 'button', class: `day-line ${day.length ? '' : 'none'}`, 'data-date': date, onclick },
     h('span', { class: 'when' }, h('b', {}, String(d.getDate())), h('small', {}, date === ymd() ? '오늘' : '일월화수목금토'[d.getDay()])),
-    h('span', { class: 'lines' }, seen.length ? seen.slice(0, LINES).map(e => { const line = say(e); line.firstChild.style.cssText = `background:${e.m.color.field};color:${e.m.color.on}`; return line; }) : h('span', { class: 'tell hand' }, '오늘을 남겨 보세요'),
+    h('span', { class: 'tells' }, seen.length ? seen.slice(0, LINES).map(e => { const line = say(e); line.firstChild.style.cssText = `background:${e.m.color.field};color:${e.m.color.on}`; return line; }) : h('span', { class: 'invite' }, '오늘을 남겨 보세요'),
       more > 0 && h('small', {}, `${more}개 더`)),
-    photo ? ctx.photo(photo, '') : !day.length && icon('plus'));
+    photo && ctx.photo(photo, ''));
 }
 
 /** 그날 보여 줄 것들. 다른 기록에서 베껴 온 내용뿐인 하루 기록은 뺀다. */

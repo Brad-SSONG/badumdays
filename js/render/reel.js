@@ -1,5 +1,5 @@
 /** 릴스용 영상의 장면을 그린다. 1080×1920을 기준으로 그리고, 글은 인스타그램 단추에 가리지 않는 자리에만 둔다. */
-import { canvas, fontsReady, HAND, SERIF, BODY } from './canvas.js';
+import { canvas, borrowed, fontsReady, HAND, SERIF, BODY } from './canvas.js';
 import { record, seek } from './encode.js';
 import { planReel } from './reel-plan.js';
 import { W, H, LEFT, SAFE, clamp, out, both, dims, fill, rise, even, titleRows, stamp } from './reel-draw.js';
@@ -139,13 +139,14 @@ const small = img => { const [iw, ih] = dims(img), s = Math.min(1, 720 / Math.mi
 export async function makeReel({ title, entries, style = 'magazine', loadPhoto, color, onProgress, signal }) {
   await fontsReady();
   const scenes = STYLES[style] ?? SCENES, plan = planReel(entries, style), kept = new Map();
+  const twice = new Set(plan.shots.filter(s => s.kind === 'open' || s.kind === 'end').flatMap(s => s.photos));      // 처음과 끝에서 여러 장을 함께 보여 줄 사진만 작게 줄여 들고 있는다
   const media = async (shot, keep) => {
     const list = [];
     for (const id of shot.photos) {
       if (keep && kept.has(id)) { list.push(kept.get(id)); continue; }
       const got = await loadPhoto(id);
       if (!got) continue;
-      if (!kept.has(id)) kept.set(id, small(got));
+      if (twice.has(id) && !kept.has(id)) kept.set(id, small(got));
       if (keep) { got.release?.(); list.push(kept.get(id)); } else list.push(got);
     }
     return list;
@@ -154,8 +155,8 @@ export async function makeReel({ title, entries, style = 'magazine', loadPhoto, 
   const prepare = async shot => {
     let list = await media(shot, shot.kind === 'open' || shot.kind === 'end'), kind = shot.kind;
     if (kind !== 'open' && kind !== 'end' && kind !== 'words' && list.length < shot.photos.length) kind = !list.length ? 'words' : scenes === SCENES ? 'full' : kind;
-    const make = scenes[kind]({ shot, media: list, title, color, count });
-    return { shot, draw: async (ctx, t) => { for (const x of list) await still(x, t, shot.length); ctx.save(); make(ctx)(t); ctx.restore(); }, release: () => list.forEach(x => x.release?.()) };
+    const [make, free] = borrowed(() => scenes[kind]({ shot, media: list, title, color, count }));
+    return { shot, draw: async (ctx, t) => { for (const x of list) await still(x, t, shot.length); ctx.save(); make(ctx)(t); ctx.restore(); }, release() { free(); list.forEach(x => x.release?.()); } };
   };
   let index = 0, now = await prepare(plan.shots[0]), before = null;
   try {
@@ -168,5 +169,5 @@ export async function makeReel({ title, entries, style = 'magazine', loadPhoto, 
       else if (before && shot.into !== 'cut' && t < TURN) await turn(ctx, shot.into, t / TURN, last, next, color);
       else await next();
     } });
-  } finally { before?.release(); now?.release(); }
+  } finally { before?.release(); now?.release(); for (const c of kept.values()) c.width = c.height = 0; }
 }

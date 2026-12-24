@@ -12,8 +12,10 @@ const within = (promise, ms) => { let t; return Promise.race([promise, new Promi
 
 /** 사진을 넣는 동안 화면이 꺼지지 않게 한다. 안 되는 폰에서는 그냥 지나간다. 돌려주는 함수를 부르면 풀린다. */
 export function stayAwake() {
-  const lock = navigator.wakeLock?.request('screen').catch(() => null);
-  return () => lock?.then(l => l?.release());
+  let lock;
+  const hold = () => { if (document.visibilityState === 'visible') lock = navigator.wakeLock?.request('screen').catch(() => null); };      // 다른 앱에 다녀오면 풀리므로 다시 건다
+  hold(); document.addEventListener('visibilitychange', hold);
+  return () => { document.removeEventListener('visibilitychange', hold); lock?.then(l => l?.release()); };
 }
 
 const still = id => isClip(id) ? `${id}:poster` : id;
@@ -70,4 +72,10 @@ export const stillURL = id => photoURL(still(id));
 export async function photoImage(id) {
   const blob = id && await photoBlob(still(id));
   return blob ? loadImage(blob).catch(() => null) : null;
+}
+/** 영상에 쓸 사진. 다 쓰고 release()를 부르면 메모리를 바로 돌려준다. */
+export async function photoFrame(id) {
+  const blob = id && await photoBlob(still(id));
+  if (!blob) return null;
+  try { const b = await createImageBitmap(blob); b.release = () => b.close(); return b; } catch { return loadImage(blob).catch(() => null); }
 }

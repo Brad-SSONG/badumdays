@@ -116,6 +116,12 @@ function context(m) {
       return true;
     },
     patch: (r, changes) => store({ ...latest(r), ...changes, updatedAt: Date.now() }),
+    /** 화면을 다시 그리지 않고 저장한다. 글을 적는 중에 자판이 닫히지 않게 한다. */
+    async jot(r, changes) {
+      const next = { ...latest(r), ...changes, updatedAt: Date.now() };
+      records = records.map(x => x.id === r.id ? next : x);
+      await db.save([next]);
+    },
     /** 하루와 연동했는지. 하루 화면은 연동한 기록만 보여 준다. */
     linked: r => isLinked(m, r, diaryOf()),
     folderOf: r => folderOf(m, r, diaryOf()),
@@ -242,6 +248,7 @@ function render() {
   page.scrollTop = y;
 }
 document.fonts.ready.then(() => fitFirstScreen(page, over));
+document.fonts.addEventListener?.('loadingdone', () => { if (page.scrollTop <= 8) fitFirstScreen(page, over); });      // 손글씨가 늦게 오면 줄의 키가 달라진다
 let refit = 0;   // 사진이 늦게 뜨면 카드 키가 달라지므로 한 번 더 맞춘다
 root.addEventListener('load', () => { if (page.scrollTop > 8) return; cancelAnimationFrame(refit); refit = requestAnimationFrame(() => fitFirstScreen(page, over)); }, true);
 let width = innerWidth, height = innerHeight;

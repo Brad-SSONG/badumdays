@@ -92,3 +92,7 @@ test('릴스는 30초 안에서 박자에 맞춰 끊기고, 되도록 많은 날
   const trip = planReel([day(1, 34), day(2, 34), day(3, 34), day(4, 34)]); assert.equal(trip.days, 4); assert.ok(trip.photos >= 20, String(trip.photos));
   assert.ok(new Set(trip.shots.map(s => s.kind)).size >= 5); assert.equal(planReel([]).days, 0);
 });
+test('영상 크기에 맞는 H.264 등급만 고른다', async () => {
+  const { codecsFor } = await import('../js/render/encode.js');
+  assert.ok(codecsFor(1080, 1920).every(c => parseInt(c.slice(-2), 16) >= 40)); assert.ok(codecsFor(720, 1280).every(c => parseInt(c.slice(-2), 16) >= 31));
+});

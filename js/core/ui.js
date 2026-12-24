@@ -63,7 +63,7 @@ export function toast(message) {
   const t = h('div', { class: 'toast', role: 'status' }, message);
   (([...document.querySelectorAll('dialog[open]')].at(-1)) ?? document.body).append(t);
   clearTimeout(timer);
-  timer = setTimeout(() => t.remove(), 4000);
+  timer = setTimeout(() => t.remove(), Math.max(4000, message.length * 110));
 }
 /** 실패하면 이유를 보여 주는 실행기 */
 export const attempt = fn => async (...a) => {

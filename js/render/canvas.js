@@ -9,8 +9,15 @@ export const BODY = '-apple-system, "Apple SD Gothic Neo", "NanumGothic", sans-s
 export async function fontsReady() {
   await Promise.all(['Gamja Flower', 'Hahmlet'].flatMap(f => ['가', 'A1'].map(t => document.fonts.load(`40px "${f}"`, t)))).catch(() => {});
 }
+let bin = null;
+/** make()가 만든 캔버스를 모아 [결과, 돌려주는 함수]를 준다. 아이폰은 다 쓴 캔버스를 늦게 치워서, 장면이 많으면 메모리가 모자란다. */
+export function borrowed(make) {
+  const mine = bin = [];
+  try { return [make(), () => { for (const c of mine) c.width = c.height = 0; }]; } finally { bin = null; }
+}
 export function canvas(w, h) {
   const c = document.createElement('canvas');
+  bin?.push(c);
   c.width = w; c.height = h;
   const ctx = c.getContext('2d');
   ctx.textBaseline = 'alphabetic';

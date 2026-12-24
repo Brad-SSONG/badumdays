@@ -1,5 +1,5 @@
 import { buildTimeline } from './timeline.js';
-import { canvas, block, fontsReady, HAND } from './canvas.js';
+import { canvas, borrowed, block, fontsReady, HAND } from './canvas.js';
 import { record, seek } from './encode.js';
 import { wrap } from './text.js';
 import { koDate } from '../core/dates.js';
@@ -53,7 +53,7 @@ function prepareScene(scene, img, title, color) {
     bc.fillStyle = 'rgba(0,0,0,.28)'; bc.fillRect(0, 0, W, H);
     backdrop = b;
   }
-  return { release: () => img.release?.(), async draw(ctx, p) {
+  return { async draw(ctx, p) {
     if (clip) {
       // 장면이 동영상보다 길면 천천히, 짧으면 앞부분만 보여 준다
       const t = p * Math.min(scene.length, img.duration);
@@ -74,12 +74,15 @@ function prepareScene(scene, img, title, color) {
 export async function makeVideo({ title, entries, loadPhoto, color, onProgress, signal }) {
   await fontsReady();
   const { scenes, total } = buildTimeline(entries);
-  const prepare = async s => prepareScene(s, s.photo ? await loadPhoto(s.photo) : null, title, color);
+  const prepare = async s => {
+    const img = s.photo ? await loadPhoto(s.photo) : null, [scene, free] = borrowed(() => prepareScene(s, img, title, color));
+    return { draw: scene.draw, release() { free(); img?.release?.(); } };
+  };
   let index = 0, now = await prepare(scenes[0]), before = null;
   try {
     return await record({ sizes: [[W, H, 3_500_000]], total, onProgress, signal, async draw(ctx, t) {
       while (index < scenes.length - 1 && t >= scenes[index + 1].start) {
-        before?.release?.();
+        before?.release();
         before = now;
         now = await prepare(scenes[++index]);
       }
@@ -91,5 +94,5 @@ export async function makeVideo({ title, entries, loadPhoto, color, onProgress, 
       }
       await now.draw(ctx, into / s.length);
     } });
-  } finally { before?.release?.(); now?.release?.(); }
+  } finally { before?.release(); now?.release(); }
 }

@@ -137,6 +137,7 @@ function goWeek(ctx, date) { picked = ''; anchor = date; month = monthOf(date); 
 /** 고른 날을 다시 누르면 한 주로 돌아간다. */
 function pickDay(ctx, date) { picked = picked === date ? '' : date; anchor = date; month = monthOf(date); ctx.refresh(); }
 
+const spanOf = w => `${day(w[0])} ~ ${w[0].slice(0, 7) === w[6].slice(0, 7) ? `${Number(w[6].slice(8))}일` : day(w[6])}`;
 const day = date => { const [, m, d] = date.split('-').map(Number); return `${m}월 ${d}일`; };
 function calendarView(ctx) {
   const today = ymd(), now = monthOf(today), all = monthDays(month), groups = groupsOf(ctx), shown = dayMap(groups, all[0], all.at(-1));
@@ -172,7 +173,7 @@ function weekBody(ctx, groups, today, later) {
   const next = addDays(week[6], 1), rows = week.filter(d => told.has(d) || d === today).reverse(), lastCount = days(ctx).filter(r => monthOf(r.date) === last).length;
   return [
     h('div', { class: 'week-head' }, iconButton('지난주', 'left', () => goWeek(ctx, addDays(anchor, -7))),
-      h('h2', {}, mine ? '이번 주' : `${day(week[0])} ~ ${day(week[6])}`, mine && h('small', {}, `${day(week[0])} ~ ${day(week[6])}`)),
+      h('h2', {}, mine ? '이번 주' : spanOf(week), mine && h('small', {}, spanOf(week))),
       h('button', { type: 'button', class: 'icon-btn', 'aria-label': '다음 주', disabled: next > today && !later(next), onclick: () => goWeek(ctx, addDays(anchor, 7)) }, icon('right'))),
     rows.length ? h('ul', { class: 'days-of-week' }, rows.map(d => h('li', {}, dayLine(ctx, d, told.get(d) ?? [], () => told.has(d) ? pickDay(ctx, d) : ctx.add({ date: d }))))) : h('p', { class: 'hint' }, '이 주에는 남긴 하루가 없어요.'),
     month === monthOf(today) && lastCount > 0 && !ctx.settings.seenVideo?.includes(last) && h('div', { class: 'callout' },

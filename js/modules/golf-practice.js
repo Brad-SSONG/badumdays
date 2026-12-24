@@ -6,9 +6,16 @@ export const practiceDays = r => r.practices ?? (r.practiced ? [r.practiced] : [
 export function toggleDay(r, day) {
   const days = practiceDays(r);
   if (!days.includes(day)) return { practices: [...days, day].sort() };
-  const { [day]: gone, ...feels } = r.feels ?? {};      // 연습을 지우면 그날 고른 느낌도 지운다
-  return { practices: days.filter(d => d !== day), ...(gone && { feels }) };
+  const { [day]: gone, ...feels } = r.feels ?? {}, { [day]: said, ...notes } = r.notes ?? {};      // 연습을 지우면 그날 고른 느낌과 적은 글도 지운다
+  return { practices: days.filter(d => d !== day), ...(gone && { feels }), ...(said && { notes }) };
 }
+/** 그날 연습에 적은 글: notes = { 날짜: '글' }. 비우면 없앤다. */
+export function setNote(r, day, text) {
+  const { [day]: _, ...notes } = r.notes ?? {};
+  return { notes: text.trim() ? { ...notes, [day]: text.trim() } : notes };
+}
+/** 글을 적어 둔 날들, 가까운 날부터 */
+export const notedDays = r => practiceDays(r).filter(d => r.notes?.[d]).reverse();
 export const daysBetween = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
 export function ago(day, today) {
   const n = daysBetween(day, today);

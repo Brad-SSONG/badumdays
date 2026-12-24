@@ -1,7 +1,7 @@
 import { h, button, sheet, attempt, toast } from '../core/ui.js';
 import { monthOf, monthDays, koMonth, shortDate } from '../core/dates.js';
 import { preview } from '../core/share.js';
-import { photoImage, stayAwake } from '../core/photos.js';
+import { photoFrame, stayAwake } from '../core/photos.js';
 import { isClip, photoBlob, photoIds } from '../core/db.js';
 import { openVideo } from '../render/encode.js';
 import { buildTimeline } from '../render/timeline.js';
@@ -83,7 +83,7 @@ export function chooseVideo(ctx, color, start) {
 /** 동영상을 열 수 없으면 대표 사진으로 대신한다. */
 async function loadMedia(id) {
   const blob = isClip(id) && await photoBlob(id);
-  return blob ? openVideo(blob).catch(() => photoImage(id)) : photoImage(id);
+  return blob ? openVideo(blob).catch(() => photoFrame(id)) : photoFrame(id);
 }
 
 /** 기록마다 비슷한 사진을 뺀다. 저장된 기록은 건드리지 않는다. */
@@ -94,8 +94,8 @@ async function pickPhotos(entries, signal, say) {
   for (const [i, id] of all.entries()) {
     if (signal.aborted) throw new DOMException('취소', 'AbortError');
     say(i, all.length);
-    const img = await photoImage(id);
-    if (img) looks.set(id, lookOf(img));
+    const img = await photoFrame(id);
+    if (img) { looks.set(id, lookOf(img)); img.release?.(); }
     if (i % 4 === 0) await new Promise(r => setTimeout(r));
   }
   return entries.map(r => r.photos?.length > 1 ? { ...r, photos: distinct(r.photos, looks) } : r);
@@ -108,13 +108,15 @@ async function make(ctx, color, entries, big, reel, style) {
   const what = h('p', { class: 'hint', role: 'status' }, '끝날 때까지 이 화면을 켜 두세요.'), count = list => list.reduce((n, r) => n + (r.photos?.length ?? 0), 0);
   s.body.append(h('div', { class: 'making' }, h('p', { class: 'big' }, '영상을 만들고 있어요'), bar, what));
   s.foot.append(button('그만두기', s.close, 'quiet'));
+  const release = stayAwake();
   try {
     const build = reel ? (await import('../render/reel.js')).makeReel : (await import('../render/video.js')).makeVideo;
-    const release = stayAwake(), picked = await pickPhotos(entries, stop.signal, (i, n) => { bar.value = i / n; what.textContent = `사진 ${n}장 중 ${i + 1}장째, 비슷한 사진을 고르고 있어요.`; }).finally(() => release());
-    what.textContent = `기록 ${entries.length}개를 이어 붙이는 중이에요. 끝날 때까지 이 화면을 켜 두세요.`;
+    const picked = await pickPhotos(entries, stop.signal, (i, n) => { bar.value = i / n; what.textContent = `사진 ${n}장 중 ${i + 1}장째, 비슷한 사진을 고르고 있어요.`; });
+    const tell = p => { bar.value = p; what.textContent = `기록 ${entries.length}개를 이어 붙이는 중이에요. ${Math.floor(p * 100)}% 됐어요. 끝날 때까지 이 화면을 켜 두세요.`; };
+    tell(0);
     const blob = await build({
       title: { big, small: [range(span(entries)), ctx.settings.owner].filter(Boolean).join('\n') },
-      entries: picked, style, loadPhoto: loadMedia, color, signal: stop.signal, onProgress: p => { bar.value = p; },
+      entries: picked, style, loadPhoto: loadMedia, color, signal: stop.signal, onProgress: tell,
     });
     s.close();
     preview({ title: big, color, blobs: [blob], name: `${big.replace(/[\\/:*?"<>|]/g, ' ')}-영상` });
@@ -124,5 +126,5 @@ async function make(ctx, color, entries, big, reel, style) {
     if (e.name === 'AbortError') return toast('영상 만들기를 그만뒀어요.');
     s.close();
     throw e;
-  }
+  } finally { release(); }
 }

@@ -30,13 +30,15 @@ export function shareRoom({ room, weeks, rows, low = 42, high = 64, gap = 8, eas
   const row = Math.min(high, Math.max(low, (room - used) / weeks)), left = Math.max(0, room - used - row * weeks);
   return { row, gap: n && n < rows.length ? gap + left / n : gap };
 }
-function fitDay(root, nav, fab) {
+/** nav: 메뉴 칸. raised: 고른 메뉴의 칸. 조금 더 올라와 있어서, 온전히 보일 줄은 이 위에서 끝나야 한다. */
+function fitDay(root, nav, raised, fab) {
   const life = root.querySelector('.life'), list = root.querySelector('.days-of-week, .that-day'), head = root.querySelector('.week-head, .day-head'), week = list?.matches('.days-of-week');
   const box = e => e.getBoundingClientRect(), first = week ? null : list?.querySelector('.day-card'), art = first?.querySelector('.gallery, .scene');
   life.style.removeProperty('--row'); list?.style.removeProperty('--gap');
+  for (const e of list?.children ?? []) e.style.removeProperty('margin-top');
   for (const e of root.querySelectorAll('.by-fab, .fit')) { e.classList.remove('by-fab', 'fit'); e.style.removeProperty('--art'); }
   first?.classList.add('by-fab');      // 글이 버튼을 비켜 갈 때의 키로 잰다
-  const fold = box(nav).top, top = box(life.children[7]), weeks = new Set([...life.children].slice(7).map(e => e.offsetTop)).size, between = 4 * (weeks - 1);
+  const fold = box(raised).top, top = box(life.children[7]), weeks = new Set([...life.children].slice(7).map(e => e.offsetTop)).size, between = 4 * (weeks - 1);
   const fixed = (list ? box(list).top : box(head).bottom) - top.top - top.height * weeks - between, room = fold - top.top - between - fixed;      // fixed: 달력과 아래 줄 사이에 늘 있는 것들
   const heights = art ? [Math.min(box(first).height, box(first).height - box(art).height + ART)] : list ? [...list.children].map(e => box(e).height) : [];
   const { row, gap } = shareRoom({ room, weeks, rows: heights });
@@ -45,14 +47,16 @@ function fitDay(root, nav, fab) {
   if (week) list.style.setProperty('--gap', `${gap}px`);
   const y = box(list ?? head).top, tall = box(first || head).height;
   if (art && y + tall > fold - GAP) { art.style.setProperty('--art', `${Math.min(box(art).height, Math.max(ART, box(art).height - (y + tall - fold + GAP)))}px`); art.classList.add('fit'); }
-  const near = fab && [...(list?.querySelectorAll('.day-line, .day-card') ?? [])].find(e => box(e).top < box(fab).bottom - GAP && box(e).bottom > box(fab).top + GAP && box(e).bottom <= fold);
+  const near = fab && [...(week ? [head] : []), ...(list?.querySelectorAll('.day-line, .day-card') ?? [])].find(e => box(e).top < box(fab).bottom - GAP && box(e).bottom > box(fab).top + GAP && box(e).bottom <= fold);
   if (first !== near) first?.classList.remove('by-fab');
   near?.classList.add('by-fab');
+  const edge = box(nav).top, next = [...(list?.children ?? [])].find(e => box(e).bottom > fold), peek = next ? edge - box(next).top : 0;
+  if (peek > 0 && (week || peek < 40)) next.style.marginTop = `${Math.ceil(peek) + 2}px`;      // 반쯤 걸친 줄은 다음 화면에서 시작한다
 }
 
 export function fitFirstScreen(root, over) {
   const other = over.querySelector('.tabs button:not([aria-current])');
-  if (other && innerHeight && root.querySelector('.life')) return fitDay(root, other, over.querySelector('.fab'));
+  if (other && innerHeight && root.querySelector('.life')) return fitDay(root, other, over.querySelector('.tabs [aria-current]') ?? other, over.querySelector('.fab'));
   const nav = over.querySelector('.tabs button:not([aria-current])');
   const rest = [...root.querySelectorAll('.plan-rest, .plan-rest + .link-day')];      // 시간표 아래의 것들은 반쯤 걸치면 다음 화면으로 내린다
   if (rest.length && other) {

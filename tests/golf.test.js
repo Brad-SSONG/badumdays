@@ -82,3 +82,11 @@ test('느낌을 고르면 오늘 연습이 등록되고, 등록 전에는 지난
   assert.deepEqual({ ...after, ...setFeel(after, '잘 됨', today) }, { practices: ['2026-12-22', today], feels: { '2026-12-22': '그럭저럭' } });
   assert.deepEqual(setFeel(after, '안 됨', '2026-12-22'), { feels: { '2026-12-22': '안 됨', [today]: '잘 됨' } });
 });
+test('연습마다 글을 적고, 비우거나 연습을 지우면 그날 글만 사라진다', async () => {
+  const { setNote, notedDays } = await import('../js/modules/golf-practice.js');
+  let r = { practices: ['2026-12-01', '2026-12-10'] };
+  r = { ...r, ...setNote(r, '2026-12-01', ' 7번이 잘 맞음 ') }; r = { ...r, ...setNote(r, '2026-12-10', '밀림') };
+  assert.deepEqual([r.notes, notedDays(r)], [{ '2026-12-01': '7번이 잘 맞음', '2026-12-10': '밀림' }, ['2026-12-10', '2026-12-01']]);
+  assert.deepEqual(toggleDay(r, '2026-12-01'), { practices: ['2026-12-10'], notes: { '2026-12-10': '밀림' } });
+  assert.deepEqual(setNote(r, '2026-12-10', ' ').notes, { '2026-12-01': '7번이 잘 맞음' });
+});
