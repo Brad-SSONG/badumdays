@@ -152,12 +152,11 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 .steps-view, .chain { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .steps-view { counter-reset: n; } .steps-view li { counter-increment: n; display: grid; padding-inline-start: 44px; position: relative; min-height: 30px; align-content: center; }
 .steps-view li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: light-dark(#2F6146, #A9D3B5); color: light-dark(#fff, #0F2016); font: 19px/1 var(--display); }
-.steps-view b { font-size: 17px; font-weight: 700; }
+.part :is(p, li) { font-size: 17px; font-weight: 400; line-height: 1.5; }      /* 적은 글은 모두 같은 굵기로. 굵은 것은 제목뿐이다 */
 .chain { gap: 8px; } .chain li { position: relative; padding: 9px 14px; border-radius: 8px; background: light-dark(#F7E1DA, #40292A); }
 .chain li + li { margin-inline-start: 24px; } .chain li + li::before { content: ''; position: absolute; left: -16px; top: -8px; width: 11px; height: calc(50% + 8px); border: solid light-dark(#C4523B, #F0A58F); border-width: 0 0 2px 2px; border-end-start-radius: 7px; }
 .chain li + li:not(:last-child)::after { content: ''; position: absolute; left: -16px; top: 0; bottom: -8px; border-inline-start: 2px solid light-dark(#C4523B, #F0A58F); }
-.chain li:last-child { font-weight: 700; }
-.part.key { background: color-mix(in srgb, var(--field) 26%, transparent); border-radius: 10px; padding: 14px 16px 16px; margin-inline: -4px; } .part.key h4 { color: inherit; } .part.key > p { font-weight: 600; }
+.part.key { background: color-mix(in srgb, var(--field) 26%, transparent); border-radius: 10px; padding: 14px 16px 16px; margin-inline: -4px; } .part.key h4 { color: inherit; }
 .photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-top: 16px; } .photos img, .photos video { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; }
 /* 아이폰 Safari는 격자 안에서 너비를 %로 준 SVG의 높이를 0으로 계산해 다음 글을 그림 위에 올린다. 그래서 차례로 쌓기만 한다. */
 .sheet-body.lesson-view { display: block; padding-top: 0; } .lesson-view .scene { width: calc(100% + 2 * var(--side)); margin-inline: calc(var(--side) * -1); } .lesson-view .lesson-text { padding: 20px 0 28px; } .lesson-view .log { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 8px; }

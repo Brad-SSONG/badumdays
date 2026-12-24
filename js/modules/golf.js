@@ -12,7 +12,7 @@ let show = '';
 
 function shape(text) {
   const t = structure(text);
-  if (t.kind === 'steps') return [t.intro && h('p', {}, t.intro), h('ol', { class: 'steps-view' }, t.items.map(i => h('li', {}, i.lead && h('span', {}, i.lead), h('b', {}, i.key))))];
+  if (t.kind === 'steps') return [t.intro && h('p', {}, t.intro), h('ol', { class: 'steps-view' }, t.items.map(i => h('li', {}, i)))];
   if (t.kind === 'chain') return h('ol', { class: 'chain' }, t.items.map(i => h('li', {}, i)));
   return h('p', { class: 'prose' }, t.text);
 }
@@ -24,7 +24,7 @@ const lesson = r => [h('b', { class: 'name' }, r.topic), h('small', {}, [koDate(
 function gist(r) {
   const [label, text] = r.practice ? ['연습할 것', r.practice] : r.learned ? ['배운 점', r.learned] : ['고칠 점', r.fix], t = structure(text);
   if (!t) return false;
-  return h('p', { class: 'gist' }, h('b', {}, label), h('span', { class: 'clip' }, t.kind === 'steps' ? t.items.map(i => i.key).join(', ') : t.kind === 'chain' ? t.items.join(' > ') : t.text));
+  return h('p', { class: 'gist' }, h('b', {}, label), h('span', { class: 'clip' }, t.kind === 'steps' ? t.items.join(', ') : t.kind === 'chain' ? t.items.join(' > ') : t.text));
 }
 const picture = (records, r) => scene({ number: numberOf(records, r), practices: practiceDays(r).length, club: clubOf(r), mood: moodOf(r), gloomy: latestFeel(r) === '안 됨', squat: /라이|읽/.test(r.topic) || numberOf(records, r) % 2 === 0 });
 /** 날짜 순서로 몇 번째 레슨인지 */

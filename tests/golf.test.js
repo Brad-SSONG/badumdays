@@ -25,11 +25,10 @@ test('한 번도 안 했거나 일주일 넘게 쉰 것을 오래된 순서로 �
 });
 test('한 달 동안의 연습 횟수', () => assert.equal(countIn([{ practices: ['2026-12-01', '2026-11-30'] }, { practices: ['2026-12-01'] }], '2026-12'), 2));
 import { structure } from '../js/modules/golf-text.js';
-test('번호를 붙여 쓴 글은 단계로 나누고, 할 일을 따로 뽑는다', () => {
-  assert.deepEqual(structure('1) 발을 모으고 서면, 체중을 왼쪽에 두기 2) 팔이 내려오기 시작하면 손목을 그대로 두기 3) 공이 뜨도록 억지로 퍼 올리지 말 것'), { kind: 'steps', items: [
-    { lead: '발을 모으고 서면', key: '체중을 왼쪽에 두기' }, { lead: '팔이 내려오기 시작하면', key: '손목을 그대로 두기' }, { lead: '공이 뜨도록', key: '억지로 퍼 올리지 말 것' }] });
+test('번호를 붙여 쓴 글은 단계로 나누고, 단계마다 쓴 그대로 둔다', () => {
+  assert.deepEqual(structure('1) 발을 모으고 서면, 체중을 왼쪽에 두기 2) 팔이 내려오기 시작하면 손목을 그대로 두기 3) 공이 뜨도록 억지로 퍼 올리지 말 것'), { kind: 'steps', items: ['발을 모으고 서면, 체중을 왼쪽에 두기', '팔이 내려오기 시작하면 손목을 그대로 두기', '공이 뜨도록 억지로 퍼 올리지 말 것'] });
   assert.equal(structure('1. 하나\n2. 둘').items.length, 2);
-  assert.deepEqual(structure('- 어드레스\n- 그립').items.map(i => i.key), ['어드레스', '그립']);
+  assert.deepEqual(structure('- 어드레스\n- 그립').items, ['어드레스', '그립']);
 });
 test('> 로 이어 쓴 글은 원인 흐름으로 나눈다', () => {
   assert.deepEqual(structure('공을 퍼 올림 > 낮게 깔림 → 거리가 안 맞음'), { kind: 'chain', items: ['공을 퍼 올림', '낮게 깔림', '거리가 안 맞음'] });
@@ -38,7 +37,7 @@ test('평범한 글은 쓴 그대로 둔다', () => {
   for (const t of ['지면 반력을 쓰기', '공을 30) 야드 보내기', '7번 아이언으로 1.5배 멀리', '왼팔보다 어깨 먼저\n천천히', '5번 중 3) 만']) assert.deepEqual(structure(t), { kind: 'plain', text: t });
   assert.equal(structure(''), null); assert.equal(structure(undefined), null);
 });
-test('단계 앞에 쓴 말도 잃지 않는다', () => assert.deepEqual(structure('핵심: 1) 가 2) 나'), { kind: 'steps', intro: '핵심:', items: [{ lead: '', key: '가' }, { lead: '', key: '나' }] }));
+test('단계 앞에 쓴 말도 잃지 않는다', () => assert.deepEqual(structure('핵심: 1) 가 2) 나'), { kind: 'steps', intro: '핵심:', items: ['가', '나'] }));
 import { clubOf } from '../js/modules/golf-club.js';
 test('적은 내용에서 클럽을 알아본다. 직접 고른 것이 먼저다', () => {
   const c = topic => clubOf({ topic });
