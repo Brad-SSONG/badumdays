@@ -26,7 +26,7 @@ function choose(ctx, name, items) {
 }
 
 export default {
-  id: 'food', name: '맛집', noun: '맛집', color, icon: 'M7 4v7M5 4v4a2 2 0 004 0V4M7 11v9M17 4c-2 1-3 4-3 8h3zM17 4v16',
+  id: 'food', name: '맛집', noun: '맛집', about: '다시 가고 싶은 집을 동네별로 모아요', color, icon: 'M7 4v7M5 4v4a2 2 0 004 0V4M7 11v9M17 4c-2 1-3 4-3 8h3zM17 4v16',
   fields: [
     { key: 'photos', label: '사진', type: 'photos' },
     { key: 'name', label: '가게 이름', type: 'text', required: true },

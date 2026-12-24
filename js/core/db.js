@@ -31,7 +31,7 @@ async function run(stores, mode, work) {
     out = work(Object.fromEntries(stores.map(s => [s, wrap(s)])));
     tx.oncomplete = () => ok(out instanceof IDBRequest ? out.result : out);
     tx.onabort = tx.onerror = () => no(tx.error?.name === 'QuotaExceededError'
-      ? new Error('아이폰 저장 공간이 부족해서 저장하지 못했어요. 공간을 비운 뒤 다시 저장해 주세요.')
+      ? new Error('폰 저장 공간이 부족해서 저장하지 못했어요. 공간을 비운 뒤 다시 저장해 주세요.')
       : new Error('저장하지 못했어요. 앱을 닫았다가 다시 시도해 주세요.', { cause: tx.error }));
   });
 }

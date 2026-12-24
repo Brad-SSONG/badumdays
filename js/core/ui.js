@@ -15,7 +15,7 @@ export function h(tag, props = {}, ...kids) {
 
 const PATHS = {
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
-  left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14',
+  down: 'M5 9l7 7 7-7', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14',
   check: 'M5 12.5l4.5 4.5L19 7.5', film: 'M4 6h16v12H4zM10 9.5v5l4-2.5z', share: 'M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1',
 };
 export function icon(name) {

@@ -22,7 +22,7 @@ async function share(ctx, list) {
 }
 
 export default {
-  id: 'wine', name: '와인', noun: '와인', color, icon: 'M8 4h8c.6 5-1 8-4 8s-4.600-3-4-8zM12 12v7M8.500 20h7',
+  id: 'wine', name: '와인', noun: '와인', about: '마음에 든 와인을 모으고 나눠요', color, icon: 'M8 4h8c.6 5-1 8-4 8s-4.600-3-4-8zM12 12v7M8.500 20h7',
   fields: [
     { key: 'photos', label: '사진', type: 'photos' },
     { key: 'name', label: '이름', type: 'text', required: true, placeholder: '라벨에 적힌 이름 그대로' },

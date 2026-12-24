@@ -147,7 +147,7 @@ await step('위시 달성', async () => {
 await step('골프 연습을 날짜별로 쌓고 횟수를 센다', async () => {
   await tab(s, '골프'); const card = s.locator('.lesson').first(), count = async () => Number.parseInt(await card.locator('.tally b').innerText());
   const until = async want => { for (let i = 0; i < 40 && await count() !== want; i++) await s.waitForTimeout(50); assert.equal(await count(), want); };
-  const n = await count(); assert.equal(await card.locator('.steps-view li').count(), 3); assert.equal(await card.locator('.chain li').count(), 3); await card.getByRole('button', { name: '오늘 연습했어요' }).click(); await until(n + 1);
+  const n = await count(); await card.locator('.card-main').click(); assert.equal(await s.locator('.sheet .steps-view li').count(), 3); assert.equal(await s.locator('.sheet .chain li').count(), 3); await b(s, '닫기').click(); await card.getByRole('button', { name: '오늘 연습했어요' }).click(); await until(n + 1);
   const mood = want => card.locator(`.scene[aria-label$="${want}"]`).waitFor(), bad = card.getByRole('button', { name: '안 됨' });
   await bad.click(); await mood('무릎'); await s.reload(); await mood('무릎'); await s.screenshot({ path: 'out/golf-bad.png', fullPage: true }); await card.getByRole('button', { name: '잘 됨' }).click(); await mood('만세');
   await card.getByRole('button', { name: '오늘 연습함' }).click(); await s.locator('.ask').getByText('느낌(잘 됨)까지 삭제').waitFor(); await b(s, '그대로 두기').click(); await until(n + 1);
@@ -213,6 +213,26 @@ await step('아이폰 Safari로 처음 열면 설치 안내가 먼저 나오고,
   const c2 = await browser.newContext({ ...phone, userAgent }), r = await c2.newPage();
   await r.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
   await r.goto(url); await r.getByRole('heading', { name: '무엇을 기록할까요?' }).waitFor(); await c2.close();
+});
+await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 안에서는 Chrome으로 보낸다', async () => {
+  const ua = 'Mozilla/5.0 (Linux; Android 16; SM-S931N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36';
+  const c = await browser.newContext({ ...phone, userAgent: ua }), q = await c.newPage();
+  await q.goto(url); await b(q, '시작하기').click(); await q.getByText('홈 화면에 추가해 주세요.').waitFor();
+  await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
+  await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
+  const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5, 화면 \d+×\d+/).waitFor(); await k.close();
+});
+await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
+  const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();
+  await q.goto(url); await b(q, '시작하기').click(); await q.getByText('사진과 몇 글자로 하루를 남겨요').waitFor();
+  await b(q, '하루 기록 적기').click(); await q.getByLabel('오늘의 몇 글자').fill('첫 화면'); await b(q, '저장').click(); await q.locator('.entry').waitFor(); await q.evaluate(() => scrollTo(0, 0));
+  for (const size of [{ width: 375, height: 667 }, { width: 393, height: 852 }, { width: 440, height: 956 }]) {
+    await q.setViewportSize(size);
+    const [top, week, menu] = await q.evaluate(() => [document.querySelector('.top').getBoundingClientRect().bottom, document.querySelector('.week-head').getBoundingClientRect().top, document.querySelector('.tabs button:not([aria-current])').getBoundingClientRect().top]);
+    assert.ok(Math.abs(top - menu) <= 2 && week >= menu - 2, `${size.width}: ${top}, ${week}, ${menu}`);
+  }
+  await c.close();
 });
 await step('업데이트하면 새 화면으로 바뀌고 기록은 남는다', async () => {
   const c = await browser.newContext(phone), q = await c.newPage();

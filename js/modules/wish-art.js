@@ -17,7 +17,7 @@ export function stamp(date) {
 
 /** 사진이 없을 때 쓰는 그림: 밤하늘 색 위의 별 하나 */
 export function starScene() {
-  return s('svg', { viewBox: '0 0 360 200', class: 'scene', 'aria-hidden': 'true' }, s('rect', { width: 360, height: 200, fill: '#22374C' }),
+  return s('svg', { viewBox: '0 0 360 200', preserveAspectRatio: 'xMidYMid slice', class: 'scene', 'aria-hidden': 'true' }, s('rect', { width: 360, height: 200, fill: '#22374C' }),
     ...[52, 84, 118, 154].map((r, i) => s('circle', { cx: 126, cy: 100, r, fill: 'none', stroke: '#DFC27A', 'stroke-width': 1, opacity: .5 - i * .11 })),
     s('path', { d: 'M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.7-5 2.7 1.1-5.5L4 9.7 9.6 9z', transform: 'translate(126 102) scale(3.4) translate(-12 -12)', fill: '#DFC27A' }));
 }

@@ -44,3 +44,14 @@ test('같은 날이라도 폴더가 다르면 따로 불러온다', () => {
   const d = (id, folder) => ({ id, module: 'diary', date: '2026-12-01', updatedAt: 1, ...(folder && { folder }) });
   assert.deepEqual(mergeRecords([d('a')], [d('b', '홍콩 여행'), d('c')]).map(r => r.id), ['b']);
 });
+
+import { plan } from '../js/core/fit.js';
+test('첫 화면에서 잘리는 카드는 다음 화면으로 넘기고, 앞 카드들이 빈자리를 나눠 채운다', () => {
+  const card = (top, height) => ({ top, height }), head = (top, height) => ({ top, height, head: true });
+  assert.deepEqual(plan([card(200, 150), card(364, 150), card(528, 150)], 600), { grow: 36, rest: 0, at: 2 });
+  assert.equal(plan([card(200, 150)], 600), null);
+  assert.equal(plan([card(200, 150), head(380, 40), card(430, 150)], 520).at, 1);           // 제목만 덩그러니 남기지 않는다
+  assert.deepEqual(plan([card(300, 700)], 750, 400), { shrink: 442 }); assert.equal(plan([card(300, 700)], 650, 400), null);
+  assert.ok(plan([card(200, 100), card(314, 400)], 700).rest > 0);
+  assert.equal(plan([{ ...card(200, 150), max: 160 }, card(364, 400)], 600).grow, 10);     // 그림이 잘릴 만큼은 늘리지 않는다
+});

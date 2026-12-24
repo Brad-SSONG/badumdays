@@ -27,7 +27,7 @@ function album(ctx, start) {
 }
 
 export default {
-  id: 'diary', name: '하루', noun: '하루 기록', color, icon: 'M5 6h14v13H5zM5 10h14M9 4v4M15 4v4',
+  id: 'diary', name: '하루', noun: '하루 기록', about: '사진과 몇 글자로 하루를 남겨요', color, icon: 'M5 6h14v13H5zM5 10h14M9 4v4M15 4v4',
   fields: [
     { key: 'photos', label: '사진과 3초 동영상', type: 'photos', clips: true },
     { key: 'text', label: '오늘의 몇 글자', type: 'textarea', placeholder: '무슨 일이 있었나요?' },
@@ -117,11 +117,11 @@ function goMonth(ctx, groups, n) {
   ctx.refresh();
 }
 
+const glide = el => el?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 function pickDay(ctx, date) {
   picked = date; month = monthOf(date);
   ctx.refresh();
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.querySelector(`.week [data-date="${date}"]`)?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+  glide(document.querySelector(date === weekOf(date)[0] ? '.week-head' : `.week [data-date="${date}"]`));
 }
 
 function monthView(ctx, chips) {
@@ -135,7 +135,6 @@ function monthView(ctx, chips) {
   const lastCount = ctx.records.filter(r => monthOf(r.date) === last).length;
   const day = date => { const [, m, d] = date.split('-').map(Number); return `${m}월 ${d}일`; };
   return {
-    contentFirst: true,   // 백업 안내보다 이번 주 기록이 먼저 보이게
     head: [
       h('div', { class: 'month' }, h('h1', {}, koMonth(month), h('small', {}, `${month.slice(0, 4)}년`)),
         h('div', { class: 'row' }, iconButton('이전 달', 'left', () => goMonth(ctx, groups, -1)), h('button', { type: 'button', class: 'icon-btn', 'aria-label': '다음 달', disabled: month >= now && !later(`${addMonths(month, 1)}-01`), onclick: () => goMonth(ctx, groups, 1) }, icon('right')))),
@@ -149,6 +148,7 @@ function monthView(ctx, chips) {
       kinds.length > 1 && h('div', { class: 'kinds', role: 'group', 'aria-label': '종류' }, kinds.map(m => h('button', { type: 'button', 'aria-pressed': String(only === m.id), 'aria-label': `${m.name}만 보기`, class: only && only !== m.id ? 'off' : '',
         style: { '--tab': m.color.field, '--tab-on': m.color.on }, onclick: () => { only = only === m.id ? '' : m.id; ctx.refresh(); } }, icon(m.icon), `${m.name} ${[...full.values()].filter(e => e.some(x => x.m === m)).length}`))),
       chips,
+      h('button', { type: 'button', class: 'peek', onclick: () => glide(document.querySelector('.week-head')) }, icon('down'), h('span', {}, h('b', {}, week.includes(today) ? '이번 주 일기' : `${day(week[0])} ~ ${day(week[6])}`), h('small', {}, told.size ? `${told.size}일을 남겼어요` : '남긴 날이 없어요'))),
     ],
     body: [
       h('div', { class: 'week-head' }, iconButton('지난주', 'left', () => pickDay(ctx, addDays(picked, -7))),

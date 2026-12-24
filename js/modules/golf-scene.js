@@ -16,7 +16,7 @@ export function scene({ number, practices, club, squat, mood, gloomy = false, la
   const [top, low] = gloomy ? GLOOM : SKIES[(number - 1) % SKIES.length], id = `sky-${++made}`;
   const flag = s('text', { x: 308, y: 53, 'text-anchor': 'middle', fill: '#fff', class: 'flag' });
   flag.textContent = number;
-  return s('svg', { viewBox: '0 0 360 178', class: 'scene', role: 'img', 'aria-label': `${label ?? `${number}번째 레슨${club ? `, ${club}` : ''}, 연습 ${practices}회`}${mood ? `, ${mood}` : ''}` },
+  return s('svg', { viewBox: '0 0 360 178', preserveAspectRatio: 'xMidYMid slice', class: 'scene', role: 'img', 'aria-label': `${label ?? `${number}번째 레슨${club ? `, ${club}` : ''}, 연습 ${practices}회`}${mood ? `, ${mood}` : ''}` },
     s('defs', {}, s('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, s('stop', { offset: 0, 'stop-color': top }), s('stop', { offset: 1, 'stop-color': low }))),
     s('rect', { width: 360, height: 178, fill: `url(#${id})` }),
     s('circle', { cx: 205, cy: 46, r: 19, fill: '#FFF8E6' }),

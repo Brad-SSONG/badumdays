@@ -100,5 +100,5 @@ export function dayCell(ctx, day, date) {
   const others = day.filter(e => e.m.id !== 'diary'), diary = day.filter(e => e.m.id === 'diary');
   const photo = [...diary.map(e => e.r), ...others.map(e => e.r)].flatMap(r => [...(r.donePhotos ?? []), ...(r.photos ?? [])])[0];
   const kinds = kindsOf(day, date);
-  return [photo && ctx.photo(photo, ''), h('i', { class: `marks ${kinds.length > 2 ? 'many' : ''}` }, kinds.map(({ m, light }) => h('i', { class: light ? 'light' : '', style: paint(m) }, icon(m.icon))))];
+  return [photo && ctx.photo(photo, ''), h('i', { class: `marks ${kinds.length > 2 ? 'many' : ''}` }, kinds.map(({ m, light }) => h('i', { class: light ? 'light' : '', style: paint(m) }, icon(m.icon))), kinds.length > 3 && h('b', { class: 'rest' }, `+${kinds.length - 2}`))];
 }

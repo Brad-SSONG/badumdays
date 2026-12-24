@@ -12,7 +12,7 @@ const finish = (ctx, r) => ctx.form({ title: r.name, fields: DONE, record: r, sa
 const pictures = r => r.donePhotos?.length ? r.donePhotos : r.photos ?? [];
 
 export default {
-  id: 'wish', name: '위시', noun: '위시', color, icon: 'M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.700-5 2.700 1.100-5.500L4 9.700 9.600 9z',
+  id: 'wish', name: '위시', noun: '위시', about: '하고 싶은 일을 하나씩 이뤄요', color, icon: 'M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.700-5 2.700 1.100-5.500L4 9.700 9.600 9z',
   fields: [
     { key: 'name', label: '하고 싶은 일', type: 'text', required: true, placeholder: '한라산 정상에서 일출 보기' },
     { key: 'note', label: '메모', type: 'textarea', placeholder: '왜 하고 싶은지, 무엇이 필요한지' },

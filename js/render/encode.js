@@ -9,7 +9,7 @@ export async function pickConfig(options) {
   }
   return null;
 }
-export const needUpdate = () => new Error('이 기기에서는 동영상을 다룰 수 없어요. 아이폰 설정에서 iOS를 16.4 이상으로 업데이트해 주세요.');
+export const needUpdate = () => new Error('이 기기에서는 동영상을 다룰 수 없어요. 아이폰은 iOS를 16.4 이상으로, 안드로이드는 Chrome을 최신으로 업데이트해 주세요.');
 
 /** 소리 없이 재생할 준비가 된 video 요소. 다 쓰면 release()를 부른다. */
 export async function openVideo(blob) {

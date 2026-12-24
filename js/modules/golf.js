@@ -20,6 +20,12 @@ const part = (label, text, cls = '') => structure(text) && h('section', { class:
 /** 카드와 상세 화면이 함께 쓰는 레슨 내용 */
 const lesson = r => [h('b', { class: 'name' }, r.topic), h('small', {}, [koDate(r.date), r.coach].filter(Boolean).join(', ')),
   h('div', { class: 'parts' }, part('고칠 점', r.fix, 'fix'), part('배운 점', r.learned), part('연습할 것', r.practice, 'key'))];
+/** 목록 카드에는 한 가지만 짧게. 나머지는 카드를 열면 나온다. */
+function gist(r) {
+  const [label, text] = r.practice ? ['연습할 것', r.practice] : r.learned ? ['배운 점', r.learned] : ['고칠 점', r.fix], t = structure(text);
+  if (!t) return false;
+  return h('p', { class: 'gist' }, h('b', {}, label), h('span', { class: 'clip' }, t.kind === 'steps' ? t.items.map(i => i.key).join(', ') : t.kind === 'chain' ? t.items.join(' > ') : t.text));
+}
 const picture = (records, r) => scene({ number: numberOf(records, r), practices: practiceDays(r).length, club: clubOf(r), mood: moodOf(r), gloomy: latestFeel(r) === '안 됨', squat: /라이|읽/.test(r.topic) || numberOf(records, r) % 2 === 0 });
 /** 날짜 순서로 몇 번째 레슨인지 */
 const numberOf = (records, r) => records.filter(x => !isRound(x)).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt).findIndex(x => x.id === r.id) + 1;
@@ -79,7 +85,7 @@ function open(ctx, start) {
 }
 
 export default {
-  id: 'golf', name: '골프', noun: '골프 기록', color, icon: 'M8 20V4l9 4-9 4M5 20h9',
+  id: 'golf', name: '골프', noun: '골프 기록', about: '레슨, 연습, 라운딩을 한곳에 남겨요', color, icon: 'M8 20V4l9 4-9 4M5 20h9',
   /** 더하기를 누르면 무엇을 적을지 먼저 고른다. type이 없는 기록은 레슨이다. */
   variants: [{ type: '', noun: '레슨 노트', hint: '배운 점과 연습할 것', icon: 'M6 4h12v16H6zM9 9h6M9 13h6' }, { type: 'round', noun: '라운딩', hint: '사진, 함께 간 사람, 그날의 노트', icon: 'M8 20V4l9 4-9 4M5 20h9', fields: roundFields }],
   fields: [
@@ -117,7 +123,7 @@ export default {
         mixed && h('div', { class: 'chips scroll' }, [['', '전체'], ['lesson', `레슨 ${lessons.length}`], ['round', `라운딩 ${rounds.length}`]].map(([id, name]) => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(show === id), onclick: () => { show = id; ctx.refresh(); } }, name)))],
       body: list.length ? h('ul', { class: 'cards' }, seen.map(r => isRound(r) ? roundCard(ctx, r, () => open(ctx, r)) : h('li', { class: 'card lesson' },
         h('button', { type: 'button', class: 'card-main', onclick: () => open(ctx, r) },
-          picture(list, r), h('div', { class: 'lesson-text' }, lesson(r), r.photos?.length > 0 && h('div', { class: 'photos' }, r.photos.slice(0, 3).map(p => ctx.photo(p, ''))))),
+          picture(list, r), h('div', { class: 'lesson-text' }, h('b', { class: 'name' }, r.topic), h('small', {}, [koDate(r.date), r.coach].filter(Boolean).join(', ')), gist(r))),
         h('div', { class: 'card-foot' }, h('div', {}, summary(r), trail(r)), todayButton(ctx, r), feelPicker(r, change => ctx.patch(r, change))))))
         : ctx.empty('첫 골프 기록을 적어 보세요', '레슨에서 배운 점이나 라운딩에서 함께한 사람과 사진을 남겨 두세요.'),
     };

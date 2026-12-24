@@ -7,7 +7,8 @@ import { shortDate, toDate, ymd } from './core/dates.js';
 import { readSettings, writeSettings, openSettings, welcome } from './core/settings.js';
 import { offerDiary } from './core/to-diary.js';
 import { watchUpdates } from './core/update.js';
-import { installNotice, guideInstall } from './core/install.js';
+import { fitFirstScreen } from './core/fit.js';
+import { installNotice, guideInstall, whenInstallable } from './core/install.js';
 
 let useUpdate = null;
 let records = [], settings = readSettings();
@@ -151,15 +152,21 @@ function render() {
   document.querySelector('meta[name=theme-color]').content = m.color.field;
   root.dataset.module = m.id;
   root.replaceChildren(
-    h('header', { class: 'top' }, h('div', { class: 'bar' }, h('span', {}, settings.owner ? `${settings.owner}의 ${APP_NAME.replace(/^My /, '')}` : APP_NAME), iconButton('설정', 'gear', () => openSettings(app))), v.head),
-    h('main', {}, useUpdate && h('div', { class: 'callout' }, h('p', {}, '새 버전이 준비됐어요. 기록은 그대로 남아요.'), button('지금 바꾸기', () => useUpdate(), 'main')), installNotice(db.temporary) ?? (v.contentFirst ? null : backupNotice()), v.body, v.contentFirst && !installNotice(db.temporary) && backupNotice()),
+    h('header', { class: 'top' }, h('div', { class: 'bar' }, h('div', { class: 'brand' }, h('b', {}, settings.owner ? `${settings.owner}의 ${APP_NAME.replace(/^My /, '')}` : APP_NAME), m.about && h('small', {}, m.about)), iconButton('설정', 'gear', () => openSettings(app))), v.head),
+    h('main', {}, useUpdate && h('div', { class: 'callout' }, h('p', {}, '새 버전이 준비됐어요. 기록은 그대로 남아요.'), button('지금 바꾸기', () => useUpdate(), 'main')), installNotice(db.temporary) ?? null, v.body, !installNotice(db.temporary) && backupNotice()),
     h('button', { type: 'button', class: 'fab', 'aria-label': `${m.noun} 적기`, onclick: () => ctx.add() }, icon('plus')),
     h('nav', { class: 'tabs', 'aria-label': '기록 종류' }, enabled().map(x => h('button', {
       type: 'button', 'aria-current': x === m ? 'page' : null, style: { '--tab': x.color.field, '--tab-on': x.color.on },
       onclick: () => { if (x === current) return window.scrollTo(0, 0); current = x; settings.tab = x.id; writeSettings(settings); render(); window.scrollTo(0, 0); },
     }, icon(x.icon), x.name))));
   root.querySelectorAll('.scroll').forEach((e, i) => { e.scrollLeft = scrolls[i] ?? 0; });
+  fitFirstScreen(root);
 }
+document.fonts.ready.then(() => fitFirstScreen(root));
+let refit = 0;   // 사진이 늦게 뜨면 카드 키가 달라지므로 한 번 더 맞춘다
+root.addEventListener('load', () => { if (window.scrollY > 8) return; cancelAnimationFrame(refit); refit = requestAnimationFrame(() => fitFirstScreen(root)); }, true);
+let width = innerWidth, height = innerHeight;
+window.addEventListener('resize', () => { if (innerWidth === width && Math.abs(innerHeight - height) < 40) return; width = innerWidth; height = innerHeight; fitFirstScreen(root); });
 
 /** 아래로 읽는 동안에는 더하기 버튼이 글을 가리지 않게 비키고, 위로 올리면 다시 나온다. */
 let lastY = 0;
@@ -172,5 +179,6 @@ window.addEventListener('scroll', () => {
 
 await app.reload();
 if (!settings.started && !guideInstall(() => welcome(app))) welcome(app);
+whenInstallable(() => render());
 watchUpdates(use => { useUpdate = use; render(); });
 window.addEventListener('unhandledrejection', e => { if (e.reason?.message && e.reason.name !== 'AbortError') toast('잘 되지 않았어요. 앱을 닫았다가 다시 열어 주세요.'); });
