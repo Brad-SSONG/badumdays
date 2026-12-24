@@ -74,6 +74,14 @@ test('비슷한 사진은 가장 또렷한 한 장만, 원래 순서로 남긴�
 });
 
 import { planReel, REEL_MAX, BEAT } from '../js/render/reel-plan.js';
+test('릴스 스타일마다 30초 안에서 박자에 맞고, 여러 날과 글만 있는 날을 담는다', () => {
+  for (const style of ['magazine', 'quick', 'digicam', 'scrapbook']) for (const list of [[], [day(1, 0)], [day(1, 1)], [day(1, 34), day(2, 34), day(3, 34), day(4, 34)], Array.from({ length: 31 }, (_, i) => ({ ...day(i + 1, 5), text: '글'.repeat(60) }))]) {
+    const { shots, total, days } = planReel(list, style);
+    assert.ok(total <= REEL_MAX); assert.ok(days >= Math.min(list.length, 4), `${style} ${days}`); let at = 0; for (const s of shots) { assert.equal(s.start, at); at += s.length; } assert.equal(at, total);
+    for (const s of shots) if (s.kind === 'page') assert.ok(s.photos.length >= 1 && s.photos.length <= 3);
+  }
+  assert.ok(planReel([day(1, 34), day(2, 34)], 'quick').photos >= 25);
+});
 test('릴스는 30초 안에서 박자에 맞춰 끊기고, 되도록 많은 날을 담는다', () => {
   for (const list of [[day(1)], [day(1, 0)], [day(1, 34), day(2, 34), day(3, 34), day(4, 34)], Array.from({ length: 31 }, (_, i) => ({ ...day(i + 1, 5), text: '글'.repeat(60) }))]) {
     const { shots, total, days } = planReel(list);

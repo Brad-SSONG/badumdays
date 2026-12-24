@@ -9,6 +9,13 @@ import { distinct, lookOf } from '../render/similar.js';
 import { planReel } from '../render/reel-plan.js';
 import { inScope, folders, span } from './diary-scope.js';
 
+/** 릴스의 모양. 값은 render/reel-plan.js의 PLANS와 같다. */
+const STYLES = [
+  ['scrapbook', '스크랩북', '종이에 사진을 한 장씩 붙이고 공책처럼 넘겨요.'],
+  ['quick', '빠른 컷', '사진이 반 초마다 바뀌어요. 제목에 "별일 없는 줄 알았는데" 같은 한마디를 적으면 잘 어울려요.'],
+  ['digicam', '디카 감성', '플래시가 터지고, 사진마다 옛날 디카처럼 주황색 날짜가 찍혀요.'],
+  ['magazine', '매거진', '큰 날짜와 제목으로 잡지처럼 차분하게 보여 줘요.'],
+];
 const range = ({ from, to }) => from === to ? shortDate(from) : `${shortDate(from)} ~ ${shortDate(to)}`;
 
 function defaultTitle({ folder, from, to }) {
@@ -27,7 +34,8 @@ export function chooseVideo(ctx, color, start) {
   const title = h('input', { type: 'text', id: 'v-title', maxLength: 24, oninput: () => { named = true; } });
   const info = h('p', { class: 'note', role: 'status' });
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': '폴더' });
-  let named = false, reel = ctx.settings.videoKind !== 'long';
+  let named = false, reel = ctx.settings.videoKind !== 'long', style = STYLES.find(x => x[0] === ctx.settings.reelStyle)?.[0] ?? STYLES[0][0];
+  const looks = h('div', { class: 'chips', role: 'group', 'aria-label': '릴스 스타일' }), about = h('p', { class: 'hint', role: 'status' }), looksField = h('div', { class: 'field' }, h('span', { class: 'label' }, '스타일'), looks, about);
   const kind = (value, name, text) => h('label', { class: 'pick' }, h('input', { type: 'radio', name: 'video-kind', checked: reel === value, onchange: () => { reel = value; ctx.set({ videoKind: value ? 'reel' : 'long' }); paint(); } }), h('span', {}, h('b', {}, name), h('small', {}, text)));
 
   const choose = folder => {
@@ -39,6 +47,8 @@ export function chooseVideo(ctx, color, start) {
     paint();
   };
   const paint = () => {
+    looksField.hidden = !reel; about.textContent = STYLES.find(x => x[0] === style)[2];
+    looks.replaceChildren(...STYLES.map(([value, name]) => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(value === style), onclick: () => { style = value; ctx.set({ reelStyle: value }); paint(); } }, name)));
     from.value = state.from ?? ''; to.value = state.to ?? '';
     if (!named) title.value = defaultTitle(state);
     chips.replaceChildren(...['', ...folders(ctx.records)].map(f => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(f === state.folder), onclick: () => choose(f) }, f || '전체')));
@@ -47,7 +57,7 @@ export function chooseVideo(ctx, color, start) {
     if (backwards) info.textContent = '종료일이 시작일보다 빨라요. 날짜를 다시 골라 주세요.';
     else if (!list.length) info.textContent = '이 기간에는 기록이 없어요.';
     else if (reel) {
-      const t = planReel(list), many = list.some(r => r.photos?.length > 1);
+      const t = planReel(list, style), many = list.some(r => r.photos?.length > 1);
       info.textContent = `기록 ${list.length}개 가운데 ${t.days}일을 담아 ${many ? '길어야' : '약'} ${Math.round(t.total)}초 영상이 돼요.${many ? ' 비슷한 사진은 가장 또렷한 한 장만 담아요.' : ''} 소리는 없으니 인스타그램에서 음악을 골라 얹으세요. 1분에 120박쯤 되는 곡이면 장면이 박자에 맞아요.`;
     } else {
       const t = buildTimeline(list), sec = Math.round(t.total);
@@ -60,9 +70,9 @@ export function chooseVideo(ctx, color, start) {
     const list = inScope(ctx.records, state);
     const big = title.value.trim() || defaultTitle(state);
     s.close();
-    await make(ctx, color, list, big, reel);
+    await make(ctx, color, list, big, reel, style);
   }), 'main', 'film');
-  s.body.append(h('div', { class: 'picks', role: 'radiogroup', 'aria-label': '영상 모양' }, kind(true, '릴스용', '30초 안쪽. 사진이 박자에 맞춰 빠르게 바뀌어요.'), kind(false, '모아 보기', '최대 2분. 하루하루를 천천히 넘겨 봐요.')),
+  s.body.append(h('div', { class: 'picks', role: 'radiogroup', 'aria-label': '영상 모양' }, kind(true, '릴스용', '30초 안쪽. 네 가지 스타일 가운데 골라요.'), kind(false, '모아 보기', '최대 2분. 하루하루를 천천히 넘겨 봐요.')), looksField,
     h('div', { class: 'field' }, h('span', { class: 'label' }, '폴더'), chips),
     h('div', { class: 'pair' }, field('v-from', '시작일', from), field('v-to', '종료일', to)),
     field('v-title', '영상 제목', title), info);
@@ -91,7 +101,7 @@ async function pickPhotos(entries, signal, say) {
   return entries.map(r => r.photos?.length > 1 ? { ...r, photos: distinct(r.photos, looks) } : r);
 }
 
-async function make(ctx, color, entries, big, reel) {
+async function make(ctx, color, entries, big, reel, style) {
   const stop = new AbortController();
   const bar = h('progress', { max: 1, value: 0, 'aria-label': '영상 만드는 중' });
   const s = sheet(big, { color, onclose: () => stop.abort() });
@@ -104,11 +114,11 @@ async function make(ctx, color, entries, big, reel) {
     what.textContent = `기록 ${entries.length}개를 이어 붙이는 중이에요. 끝날 때까지 이 화면을 켜 두세요.`;
     const blob = await build({
       title: { big, small: [range(span(entries)), ctx.settings.owner].filter(Boolean).join('\n') },
-      entries: picked, loadPhoto: loadMedia, color, signal: stop.signal, onProgress: p => { bar.value = p; },
+      entries: picked, style, loadPhoto: loadMedia, color, signal: stop.signal, onProgress: p => { bar.value = p; },
     });
     s.close();
     preview({ title: big, color, blobs: [blob], name: `${big.replace(/[\\/:*?"<>|]/g, ' ')}-영상` });
-    const before = count(entries), shown = reel ? planReel(picked).photos : buildTimeline(picked).scenes.filter(x => x.photo).length;
+    const before = count(entries), shown = reel ? planReel(picked, style).photos : buildTimeline(picked).scenes.filter(x => x.photo).length;
     if (shown < before) toast(`사진 ${before}장에서 비슷한 사진은 빼고 ${shown}장을 골라 담았어요.`);
   } catch (e) {
     if (e.name === 'AbortError') return toast('영상 만들기를 그만뒀어요.');

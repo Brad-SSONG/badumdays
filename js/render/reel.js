@@ -1,48 +1,11 @@
 /** 릴스용 영상의 장면을 그린다. 1080×1920을 기준으로 그리고, 글은 인스타그램 단추에 가리지 않는 자리에만 둔다. */
 import { canvas, fontsReady, HAND, SERIF, BODY } from './canvas.js';
 import { record, seek } from './encode.js';
-import { wrap } from './text.js';
 import { planReel } from './reel-plan.js';
-import { toDate } from '../core/dates.js';
+import { W, H, LEFT, SAFE, clamp, out, both, dims, fill, rise, even, titleRows, stamp } from './reel-draw.js';
+import { STYLES } from './reel-styles.js';
 
-const W = 1080, H = 1920, LEFT = 84, SAFE = 1540;      // 아래쪽 380과 오른쪽 가장자리는 인스타그램이 쓴다
 const TURN = 0.4;                                       // 장면이 바뀌는 데 걸리는 시간
-const clamp = x => Math.max(0, Math.min(1, x));
-const out = x => 1 - (1 - clamp(x)) ** 4;               // 빠르게 들어와 부드럽게 멈춘다
-const both = x => { x = clamp(x); return x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2; };
-const dims = i => [i.videoWidth || i.naturalWidth || i.width, i.videoHeight || i.naturalHeight || i.height];
-const WEEK = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
-
-/** 상자를 꽉 채워 그린다. at은 가로로(-1~1) 어디를 보일지. */
-function fill(ctx, img, x, y, w, h, zoom = 1, at = 0) {
-  const [iw, ih] = dims(img), s = Math.max(w / iw, h / ih) * zoom, room = Math.max(0, iw * s - w) / 2;
-  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-  ctx.drawImage(img, x + (w - iw * s) / 2 - room * at, y + (h - ih * s) / 2, iw * s, ih * s);
-  ctx.restore();
-}
-/** 줄마다 아래에서 밀려 올라오는 글. 마지막 줄 아래 y를 돌려준다. */
-function rise(ctx, rows, x, y, size, leading, t) {
-  rows.forEach((row, i) => {
-    const top = y + i * size * leading, e = out((t - i * 0.09) / 0.55);
-    if (e <= 0) return;
-    ctx.save(); ctx.beginPath(); ctx.rect(0, top - size * 0.1, W, size * 1.32); ctx.clip();
-    ctx.fillText(row, x, top + size * 0.9 + (1 - e) * size * 1.3); ctx.restore();
-  });
-  return y + rows.length * size * leading;
-}
-const lines = (ctx, font, size, text, width, most) => { ctx.font = `${size}px ${font}`; return wrap(s => ctx.measureText(s).width, text, width, most); };
-/** 줄 수는 그대로 두고 줄 길이를 비슷하게 맞춘다. 마지막 줄에 낱말 하나만 남지 않는다. */
-function even(ctx, font, size, text, width, most) {
-  const rows = lines(ctx, font, size, text, width, most);
-  let best = rows;
-  for (let w = width - 40; w > width * 0.4; w -= 40) { const next = lines(ctx, font, size, text, w, most + 1); if (next.length > rows.length) break; best = next; }
-  return best.at(-1).endsWith('…') ? rows : best;
-}
-/** 제목이 길수록 글자를 줄인다. */
-function titleRows(ctx, text) {
-  for (const size of [230, 190, 156, 128]) { const rows = lines(ctx, SERIF, size, text, W - LEFT * 2, 3); if (rows.length <= (size > 156 ? 2 : 3) && !rows.at(-1).endsWith('…')) return { size, rows }; }
-  return { size: 112, rows: lines(ctx, SERIF, 112, text, W - LEFT * 2, 4) };
-}
 
 /** 글 뒤만 어둡게 하는 그늘 */
 function shade(strong = 0.72) {
@@ -51,7 +14,6 @@ function shade(strong = 0.72) {
   x.fillStyle = g; x.fillRect(0, 0, 1, 480);
   return c;
 }
-const stamp = date => { const d = toDate(date); return { day: `${d.getMonth() + 1}.${d.getDate()}`, week: WEEK[d.getDay()] }; };
 
 async function still(img, t, length) {
   if (!(img?.videoWidth > 0)) return;
@@ -148,7 +110,15 @@ function print({ shot, img, color, day, week, rows }) {
 
 /** 앞 장면에서 다음 장면으로 넘어가는 모양 */
 async function turn(ctx, into, p, before, now, color) {
-  if (into === 'push') {
+  if (into === 'flash') {                                // 플래시가 터지며 다음 사진이 찍힌다
+    await (p < 0.2 ? before : now)();
+    ctx.fillStyle = `rgba(255,252,244,${p < 0.2 ? p * 5 : (1 - (p - 0.2) / 0.8) ** 2})`; ctx.fillRect(0, 0, W, H);
+  } else if (into === 'flip') {                          // 스프링 공책처럼 앞장을 위로 넘긴다
+    await now();
+    const e = both(p), tall = Math.cos(e * Math.PI / 2);
+    ctx.fillStyle = `rgba(40,28,20,${0.3 * (1 - e)})`; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.transform(1, 0, 0, tall, 0, 0); await before(); ctx.fillStyle = `rgba(40,28,20,${0.35 * e})`; ctx.fillRect(0, 0, W, H); ctx.restore();
+  } else if (into === 'push') {
     const e = both(p);
     ctx.save(); ctx.translate(0, -H * 0.35 * e); await before(); ctx.restore();
     ctx.save(); ctx.beginPath(); ctx.rect(0, H * (1 - e), W, H); ctx.clip(); ctx.translate(0, H * (1 - e)); await now(); ctx.restore();
@@ -166,9 +136,9 @@ async function turn(ctx, into, p, before, now, color) {
 
 const small = img => { const [iw, ih] = dims(img), s = Math.min(1, 720 / Math.min(iw, ih)), [c, x] = canvas(Math.round(iw * s), Math.round(ih * s)); x.drawImage(img, 0, 0, c.width, c.height); return c; };
 
-export async function makeReel({ title, entries, loadPhoto, color, onProgress, signal }) {
+export async function makeReel({ title, entries, style = 'magazine', loadPhoto, color, onProgress, signal }) {
   await fontsReady();
-  const plan = planReel(entries), kept = new Map();
+  const scenes = STYLES[style] ?? SCENES, plan = planReel(entries, style), kept = new Map();
   const media = async (shot, keep) => {
     const list = [];
     for (const id of shot.photos) {
@@ -183,9 +153,9 @@ export async function makeReel({ title, entries, loadPhoto, color, onProgress, s
   const count = `${plan.days}일, 사진 ${plan.photos}장`;
   const prepare = async shot => {
     let list = await media(shot, shot.kind === 'open' || shot.kind === 'end'), kind = shot.kind;
-    if (kind !== 'open' && kind !== 'end' && kind !== 'words' && list.length < shot.photos.length) kind = list.length ? 'full' : 'words';
-    const make = SCENES[kind]({ shot, media: list, title, color, count });
-    return { shot, draw: async (ctx, t) => { for (const x of list) await still(x, t, shot.length); make(ctx)(t); }, release: () => list.forEach(x => x.release?.()) };
+    if (kind !== 'open' && kind !== 'end' && kind !== 'words' && list.length < shot.photos.length) kind = !list.length ? 'words' : scenes === SCENES ? 'full' : kind;
+    const make = scenes[kind]({ shot, media: list, title, color, count });
+    return { shot, draw: async (ctx, t) => { for (const x of list) await still(x, t, shot.length); ctx.save(); make(ctx)(t); ctx.restore(); }, release: () => list.forEach(x => x.release?.()) };
   };
   let index = 0, now = await prepare(plan.shots[0]), before = null;
   try {
