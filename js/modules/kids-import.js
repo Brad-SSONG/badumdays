@@ -2,7 +2,7 @@
 import { h, button, iconButton, icon, sheet, attempt, toast, ask } from '../core/ui.js';
 import { ymd, shortDate } from '../core/dates.js';
 import { importPhoto, smallURL, stayAwake } from '../core/photos.js';
-import { albumButton, MOST } from '../core/album.js';
+import { albumButton, MOST, watchCancel } from '../core/album.js';
 import { takenOn } from '../core/taken.js';
 import { newId } from '../core/db.js';
 import { color } from './kids-color.js';
@@ -31,6 +31,7 @@ export function importButton(ctx, kid, label, cls = 'main') {
     input.value = '';
     if (files.length) await review(ctx, kid, files);
   }) });
+  watchCancel(input, text => text && toast(text));
   return h('label', { class: `btn ${cls}`, for: 'old-photos' }, icon('plus'), label, input);
 }
 

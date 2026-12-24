@@ -266,7 +266,10 @@ await step('파일에 저장한 앨범 폴더를 통째로 넣는다', async () 
   const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message));
   rmSync('out/album', { recursive: true, force: true }); mkdirSync('out/album'); execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=teal:size=400x300', '-frames:v', '1', 'out/album/1.jpg']); const pic = readFileSync('out/album/1.jpg');
   for (let i = 1; i < 6; i++) writeFileSync(`out/album/${i}.jpg`, withTaken(pic, `2026:08:0${1 + i % 2} 10:00:00`)); writeFileSync('out/album/메모.txt', 'x');
-  await q.goto(url); await b(q, '시작하기').click(); await q.locator('.fab').click(); await b(q, '사진을 많이 넣으려면').click(); await shot(q, '31-album'); assert.equal(await q.locator('#whole-folder').evaluate(e => { const had = e.webkitdirectory; e.webkitdirectory = false; return had; }), true);      // 화면 없는 Chrome은 폴더 고르기에 답하지 않아, 그 폴더의 파일을 바로 넣는다
+  await q.goto(url); await b(q, '시작하기').click(); await q.locator('.fab').click();
+  await q.locator('#f-photos').evaluate(e => { const now = Date.now, open = x => { x.preventDefault(); }; e.addEventListener('click', open); e.click(); e.removeEventListener('click', open); Date.now = () => now() + 60000; e.dispatchEvent(new Event('cancel')); Date.now = now; });
+  await q.getByText('들어온 사진이 없어요').waitFor(); await shot(q, '33-cancel');
+  await b(q, '30장 넘게 넣기').click(); await shot(q, '31-album'); assert.equal(await q.locator('#whole-folder').evaluate(e => { const had = e.webkitdirectory; e.webkitdirectory = false; return had; }), true);      // 화면 없는 Chrome은 폴더 고르기에 답하지 않아, 그 폴더의 파일을 바로 넣는다
   await q.locator('#whole-folder').setInputFiles([...[1, 2, 3, 4, 5].map(i => `out/album/${i}.jpg`), 'out/album/메모.txt']);
   await q.getByText('5장을 모두 넣었어요').waitFor(); await q.getByText('사진을 찍은 2일에').waitFor(); assert.equal(await q.locator('.thumb').count(), 5); await shot(q, '32-album-form'); await c.close();
 });
@@ -277,7 +280,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.7\.2, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.7\.3, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();

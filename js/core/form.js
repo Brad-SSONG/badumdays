@@ -1,6 +1,6 @@
 import { h, sheet, button, icon, iconButton, ask, attempt, toast } from './ui.js';
 import { importPhoto, stillURL, smallURL, stayAwake } from './photos.js';
-import { albumButton, MOST } from './album.js';
+import { albumButton, MOST, WAIT, watchCancel } from './album.js';
 import { takenOn } from './taken.js';
 import { isClip } from './db.js';
 import { ymd } from './dates.js';
@@ -104,8 +104,9 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
       const row = h('div', { class: 'photo-row' }), status = h('div', { class: 'loading-photos', role: 'status' }), days = h('div');
       const say = (text, share) => status.replaceChildren(...(text ? [h('p', {}, text), share === undefined ? '' : h('div', { class: 'meter' }, h('i', { style: { width: `${share * 100}%` } }))] : []));
       const input = h('input', { type: 'file', accept: f.clips ? 'image/*,video/*' : 'image/*', multiple: true, id: `f-${f.key}`, class: 'file',
-        onclick: () => say('사진을 고르고 나면 폰이 준비하는 동안 잠시 걸려요. 장수가 많으면 몇 분 걸릴 수 있어요.'), oncancel: () => say(''),
+        onclick: () => say('고른 사진을 폰이 준비하고 있어요. 멈춘 게 아니니 그대로 기다려 주세요.'),
         onchange: () => { const files = [...input.files]; input.value = ''; take(files); } });
+      watchCancel(input, say);
       const take = attempt(async picked => {
         const files = picked.slice(0, MOST), over = picked.length > MOST ? ` 한 번에 ${MOST}장까지라 앞의 ${MOST}장만 읽었어요.` : '';
         if (!files.length) return say('');
@@ -153,7 +154,7 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
       };
       row.append(...state[f.key].map(thumb), h('label', { class: 'add-photo', for: `f-${f.key}` }, icon('plus'), f.clips ? '사진, 동영상' : '사진 추가', input));
       s.foot.before(status);                                               // 사진이 많아도 늘 보이게 저장 단추 바로 위에 둔다
-      return [days, row, f.byDay ? albumButton(color, take) : ''];
+      return [days, row, f.byDay ? h('p', { class: 'hint' }, WAIT) : '', f.byDay ? albumButton(color, take) : ''];
     },
   };
 

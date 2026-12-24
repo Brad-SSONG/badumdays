@@ -5,6 +5,7 @@ import { photoImage } from '../core/photos.js';
 import { preview } from '../core/share.js';
 import { ageLabel, yearsAt, daysOld, children, isChild, momentsOf, byAge, shots, firstPair, nearest, gap, bucketName, labelOf, ideas, sortDay } from './kids-age.js';
 import { color } from './kids-color.js';
+import { WAIT } from '../core/album.js';
 import { importButton, wholeAlbum } from './kids-import.js';
 
 const KID = [
@@ -53,7 +54,7 @@ function compare(ctx, kid, all) {
   if (!pair) return h('section', { class: 'duo wait' },
     h('div', { class: 'frames' }, h('span', { class: 'frame blank' }, '그때'), all.length ? h('span', { class: 'frame' }, ctx.photo(all.at(-1).photo, '')) : h('span', { class: 'frame blank' }, '지금')),
     h('h2', {}, '그때와 지금을 나란히'), h('p', {}, all.length ? '더 어릴 때 사진을 넣으면 얼마나 자랐는지 바로 비교해 볼 수 있어요.' : '사진첩에서 예전 사진을 여러 장 고르면, 찍은 날짜를 읽어 나이별로 나눠 드려요.'),
-    importButton(ctx, kid, '예전 사진 넣기'));
+    importButton(ctx, kid, '예전 사진 넣기'), h('small', {}, WAIT));
   const names = ages(kid, pair), between = pair.then.day < pair.now.day ? gap(pair.then.day, pair.now.day) : '', title = between ? `${between} 사이 이만큼 자랐어요` : '그때와 지금';
   const years = [...new Set(all.filter(x => x.year < pair.now.year).map(x => x.year))];
   const frame = (side, i) => { const x = pair[side]; return h('button', { type: 'button', 'aria-label': `${side === 'then' ? '그때' : '지금'} 사진 바꾸기, ${names[i]}`, onclick: () => choose(ctx, kid, all, side) },
@@ -138,7 +139,7 @@ export default {
         compare(ctx, kid, all),
         said.length > 0 && h('section', { class: 'sayings' }, h('h2', {}, '아이가 한 말'), h('ul', {}, said.map(r => h('li', {}, h('button', { type: 'button', onclick: () => open(ctx, r) }, h('blockquote', {}, r.said), h('small', {}, labelOf(kid, r))))))),
         ...byAge(kid, mine).map(([n, list]) => ageSection(ctx, kid, n, list)),
-        h('div', { class: 'stack' }, firstPair(all) && importButton(ctx, kid, '예전 사진 더 넣기', 'wide'), wholeAlbum(ctx, kid, 'wide'), button('아이 정보 고치기', () => editKid(ctx, kid), 'wide'), button('아이 더하기', () => editKid(ctx), 'wide')),
+        h('div', { class: 'stack' }, firstPair(all) && importButton(ctx, kid, '예전 사진 더 넣기', 'wide'), firstPair(all) && h('p', { class: 'hint' }, WAIT), wholeAlbum(ctx, kid, 'wide'), button('아이 정보 고치기', () => editKid(ctx, kid), 'wide'), button('아이 더하기', () => editKid(ctx), 'wide')),
       ],
     };
   },
