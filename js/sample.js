@@ -44,8 +44,8 @@ export async function addSamples() {
   await add('food', { name: '낮은커피', area: '성수동', category: '카페', menu: '크림 라떼', comment: '2층 창가 자리', rating: 4 }, [['coffee', 0, false]]);
   await f('별채 이자카야', '성수동', '술집', '모둠 꼬치', '예약 필수', 4, null);
   await f('바다식당', '제주 애월', '한식', '갈치조림', '부모님 모시고 가기 좋다', 5, 2);
-  await add('golf', { date: today, topic: '아이언 백스윙', coach: '김 프로', learned: '왼팔을 펴는 것보다 어깨가 도는 느낌이 먼저', fix: '백스윙 때 오른 무릎이 펴진다', practice: '하프 스윙으로 7번 아이언 50개' }, [['green', 0, false]]);
-  await add('golf', { date: `${prev}-20`, topic: '벙커 샷', coach: '김 프로', learned: '공 뒤 5cm 모래를 친다', fix: '끝까지 휘두르기', practice: '벙커 20개', practiced: `${prev}-25` });
+  await add('golf', { date: today, practices: [day - 1, day - 4, day - 6].filter(d => d > 0).reverse().map(d => `${monthOf(today)}-${String(d).padStart(2, '0')}`), topic: '아이언 백스윙', coach: '김 프로', learned: '1) 발을 모으고 서서, 공을 가운데 두기 2) 팔이 8시까지 가면, 잠깐 멈추기 3) 배꼽을 목표로 돌리기', fix: '공을 퍼 올린다 > 낮게 깔려 간다 > 거리가 들쭉날쭉하다', practice: '하프 스윙으로 7번 아이언 50개' });
+  await add('golf', { date: `${prev}-20`, topic: '벙커 샷', coach: '김 프로', learned: '공 뒤 5cm 모래를 친다', fix: '끝까지 휘두르기', practice: '벙커 20개', practices: [`${prev}-22`, `${prev}-25`] });
   await add('wish', { name: '한라산 정상에서 일출 보기', note: '겨울엔 아이젠 챙기기' });
   await add('wish', { name: '싱글 스코어 기록하기' });
   await add('wish', { name: '부모님과 온천 여행', doneDate: `${prev}-16`, doneText: '두 분이 정말 좋아하셨다', donePhotos: [] }, [['sunset', 1, false]]);

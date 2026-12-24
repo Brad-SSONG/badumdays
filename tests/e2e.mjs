@@ -125,7 +125,7 @@ const s = await open();
 await step('예시로 둘러보기', async () => { await s.getByLabel('내 이름').fill('하나'); await b(s, '예시로 둘러보기').click(); await s.locator('.entry').first().waitFor(); });
 for (const [t, n] of [['하루', '02-diary'], ['와인', '03-wine'], ['맛집', '04-food'], ['골프', '05-golf'], ['위시', '06-wish']])
   await step(`${t} 화면이 옆으로 넘치지 않는다`, async () => {
-    await tab(s, t); await shot(s, n);
+    await tab(s, t); await shot(s, n); if (t === '골프') { assert.match(await s.locator('.scene').first().getAttribute('aria-label'), /아이언/); await s.emulateMedia({ colorScheme: 'dark' }); await s.screenshot({ path: 'out/golf-full.png', fullPage: true }); await s.emulateMedia({ colorScheme: 'light' }); }
     assert.ok(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   });
 await step('맛집 전단지', async () => {
@@ -143,7 +143,16 @@ await step('와인 카드 여러 장', async () => {
 await step('위시 달성', async () => {
   await tab(s, '위시'); await b(s, '싱글 스코어 기록하기 달성').click(); await b(s, '달성!').click(); await s.getByText('3개 중 2개를 이뤘어요').waitFor();
 });
-await step('골프 연습 완료', async () => { await tab(s, '골프'); await b(s, '아이언 백스윙 연습 완료').click(); await s.getByText('연습할 것을 모두 끝냈어요.').waitFor(); });
+await step('골프 연습을 날짜별로 쌓고 횟수를 센다', async () => {
+  await tab(s, '골프'); const card = s.locator('.lesson').first(), count = async () => Number.parseInt(await card.locator('.tally b').innerText());
+  const until = async want => { for (let i = 0; i < 40 && await count() !== want; i++) await s.waitForTimeout(50); assert.equal(await count(), want); };
+  const n = await count(); assert.equal(await card.locator('.steps-view li').count(), 3); assert.equal(await card.locator('.chain li').count(), 3); await card.getByRole('button', { name: '오늘 연습했어요' }).click(); await until(n + 1);
+  const mood = want => card.locator(`.scene[aria-label$="${want}"]`).waitFor(), bad = card.getByRole('button', { name: '안 됨' });
+  await bad.click(); await mood('무릎'); await s.reload(); await mood('무릎'); await s.screenshot({ path: 'out/golf-bad.png', fullPage: true }); await card.getByRole('button', { name: '잘 됨' }).click(); await mood('만세');
+  await card.getByRole('button', { name: '오늘 연습함' }).click(); await until(n);
+  await card.locator('.card-main').click(); await b(s, '이전 달').click(); await s.locator('.log .day').nth(4).click(); await s.locator('.log .day.has').waitFor(); await shot(s, '16-golf-log');
+  await b(s, '닫기').click(); await until(n + 1); await s.reload(); await card.waitFor(); await until(n + 1);
+});
 await step('사진첩 넘기기', async () => { await tab(s, '하루'); await s.locator('.entry').first().click(); await b(s, '이전 기록').click(); await shot(s, '09-album'); await b(s, '닫기').click(); });
 const video = async file => {
   await b(s, '영상 만들기').click(); await s.locator('.preview video').waitFor({ timeout: 240000 });
@@ -207,12 +216,14 @@ await step('첫 버전에서 쓴 기록이 업데이트 뒤에도 그대로 열�
       const d = new Date(), date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
       const t = o.result.transaction(['records', 'photos'], 'readwrite');
       t.objectStore('photos').put({ id: 'p1', type: 'image/png', buf });
+      t.objectStore('records').put({ id: 'g1', module: 'golf', date, topic: '첫 버전의 레슨', learned: '1) 하나\n2) 둘', practice: '연습', practiced: date, createdAt: 1, updatedAt: 1 });
       t.objectStore('records').put({ id: 'r1', module: 'diary', date, text: '첫 버전의 기록', photos: ['p1'], createdAt: 1, updatedAt: 1 });
       t.oncomplete = () => { o.result.close(); localStorage.setItem('ilsang:settings', JSON.stringify({ owner: '하나', off: [], started: true })); ok(); }; t.onerror = no;
     };
   }));
   await q.goto(url); await q.locator('.entry').getByText('첫 버전의 기록').waitFor();
   await q.waitForFunction(() => document.querySelector('.entry img')?.naturalWidth === 180);
+  await tab(q, '골프'); await q.getByText('첫 버전의 레슨').waitFor(); assert.equal(Number.parseInt(await q.locator('.tally b').innerText()), 1);
   await c.close();
 });
 assert.deepEqual(errors.filter(e => !/백업 파일이 아니에요|칸을/.test(e)), []);

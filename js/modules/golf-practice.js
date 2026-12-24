@@ -1,0 +1,34 @@
+import { toDate } from '../core/dates.js';
+
+/** 연습한 날들. 예전 버전은 마지막 하루만 practiced에 적었다. */
+export const practiceDays = r => r.practices ?? (r.practiced ? [r.practiced] : []);
+/** 그날의 연습을 더하거나 뺀 변경 내용. 하루에 한 번으로 센다. */
+export function toggleDay(r, day) {
+  const days = practiceDays(r);
+  return { practices: days.includes(day) ? days.filter(d => d !== day) : [...days, day].sort() };
+}
+export const daysBetween = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
+export function ago(day, today) {
+  const n = daysBetween(day, today);
+  return n <= 0 ? '오늘' : n === 1 ? '어제' : `${n}일 전`;
+}
+const last = r => practiceDays(r).at(-1) ?? '';
+export const suggest = (records, today) => records
+  .filter(r => !last(r) || daysBetween(last(r), today) >= 7)
+  .sort((a, b) => last(a).localeCompare(last(b)));
+export const countIn = (records, month) => records.reduce((n, r) => n + practiceDays(r).filter(d => d.startsWith(month)).length, 0);
+
+/** 연습이 어땠는지: feels = { 날짜: '안 됨' }. 카드에는 가장 최근 연습의 느낌을 보여 준다. */
+export const FEELS = ['잘 됨', '그럭저럭', '안 됨'];
+export const latestFeel = r => r.feels?.[last(r)];
+export function setFeel(r, feel) {
+  const feels = { ...r.feels, [last(r)]: feel };
+  if (latestFeel(r) === feel) delete feels[last(r)];
+  return { feels };
+}
+const SCENES = { '잘 됨': ['만세', '엄지척', '어깨 으쓱', '코 으쓱'], '안 됨': ['무릎', '통곡', '부러뜨리기'] };
+/** 카드 그림의 장면. 같은 느낌의 날이 쌓일 때마다 다음 장면으로 넘어간다. */
+export function moodOf(r) {
+  const feel = latestFeel(r), scenes = SCENES[feel];
+  return scenes ? scenes[(practiceDays(r).filter(d => r.feels[d] === feel).length - 1) % scenes.length] : '';
+}

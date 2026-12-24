@@ -1,36 +1,99 @@
-import { h, icon, attempt } from '../core/ui.js';
-import { koDate, ymd } from '../core/dates.js';
+import { h, icon, button, iconButton, sheet, attempt } from '../core/ui.js';
+import { koDate, koMonth, ymd, toDate, monthOf, monthDays, addMonths } from '../core/dates.js';
+import { structure } from './golf-text.js';
+import { scene } from './golf-scene.js';
+import { CLUBS, clubOf } from './golf-club.js';
+import { practiceDays, toggleDay, ago, suggest, countIn, FEELS, latestFeel, setFeel, moodOf } from './golf-practice.js';
 
 const color = { field: '#6F9079', on: '#0F2016' };
+const RECENT = 14;
+
+function shape(text) {
+  const t = structure(text);
+  if (t.kind === 'steps') return [t.intro && h('p', {}, t.intro), h('ol', { class: 'steps-view' }, t.items.map(i => h('li', {}, i.lead && h('span', {}, i.lead), h('b', {}, i.key))))];
+  if (t.kind === 'chain') return h('ol', { class: 'chain' }, t.items.map(i => h('li', {}, i)));
+  return h('p', { class: 'prose' }, t.text);
+}
+const part = (label, text, cls = '') => structure(text) && h('section', { class: `part ${cls}` }, h('h4', {}, label), shape(text));
+/** 카드와 상세 화면이 함께 쓰는 레슨 내용 */
+const lesson = r => [h('b', { class: 'name' }, r.topic), h('small', {}, [koDate(r.date), r.coach].filter(Boolean).join(', ')),
+  h('div', { class: 'parts' }, part('고칠 점', r.fix, 'fix'), part('배운 점', r.learned), part('연습할 것', r.practice, 'key'))];
+const picture = (records, r) => scene({ number: numberOf(records, r), practices: practiceDays(r).length, club: clubOf(r), mood: moodOf(r), gloomy: latestFeel(r) === '안 됨', squat: /라이|읽/.test(r.topic) || numberOf(records, r) % 2 === 0 });
+/** 날짜 순서로 몇 번째 레슨인지 */
+const numberOf = (records, r) => [...records].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt).findIndex(x => x.id === r.id) + 1;
+const summary = r => {
+  const days = practiceDays(r);
+  return h('div', { class: 'tally' }, h('b', {}, String(days.length), h('small', {}, '회 연습')), h('span', {}, days.length ? `마지막 연습 ${ago(days.at(-1), ymd())}` : '아직 연습 전이에요'));
+};
+/** 최근 2주를 점으로. 오른쪽 끝이 오늘. */
+function trail(r) {
+  const days = new Set(practiceDays(r)), d = new Date();
+  d.setDate(d.getDate() - RECENT);
+  return h('div', { class: 'trail', role: 'img', 'aria-label': '최근 2주 연습' }, Array.from({ length: RECENT }, () => { d.setDate(d.getDate() + 1); return h('i', { class: days.has(ymd(d)) ? 'on' : '' }); }));
+}
+function todayButton(ctx, r) {
+  const did = practiceDays(r).includes(ymd());
+  return h('button', { type: 'button', class: `btn ${did ? 'did' : 'main'}`, 'aria-pressed': String(did), onclick: attempt(() => ctx.patch(r, toggleDay(r, ymd()))) }, icon('check'), did ? '오늘 연습함' : '오늘 연습했어요');
+}
+
+/** 가장 최근 연습이 어땠는지 고르기. 고른 것에 따라 카드 그림이 바뀐다. */
+function feelPicker(r, save) {
+  const day = practiceDays(r).at(-1);
+  return day && h('div', { class: 'feel' }, h('span', {}, `${day === ymd() ? '오늘' : koDate(day)} 연습은 어땠어요?`),
+    h('div', { class: 'chips' }, FEELS.map(f => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(latestFeel(r) === f), onclick: attempt(() => save(setFeel(r, f))) }, f))));
+}
+
+function open(ctx, start) {
+  let r = start, month = monthOf(ymd());
+  const s = sheet('레슨 카드', { color });
+  const log = h('section', { class: 'log' });
+  const save = async change => { await ctx.patch(r, change); r = { ...r, ...change }; s.body.querySelector('.scene').replaceWith(picture(ctx.records, r)); paint(); };
+  const paint = () => {
+    const today = ymd(), days = new Set(practiceDays(r));
+    const go = n => { month = addMonths(month, n); paint(); };
+    log.replaceChildren(h('h3', {}, '연습 기록'), summary(r), feelPicker(r, save) || '',
+      h('div', { class: 'month' }, h('b', {}, `${month.slice(0, 4)}년 ${koMonth(month)}, ${countIn([r], month)}회`), h('div', { class: 'row' }, iconButton('이전 달', 'left', () => go(-1)),
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': '다음 달', disabled: month >= monthOf(today), onclick: () => go(1) }, icon('right')))),
+      h('div', { class: 'cal' }, [...'일월화수목금토'].map(d => h('b', { 'aria-hidden': 'true' }, d)), monthDays(month).map((d, i) => h('button', {
+        type: 'button', class: `day ${days.has(d) ? 'has' : ''} ${d === today ? 'today' : ''}`, disabled: d > today, 'aria-pressed': String(days.has(d)), 'aria-label': `${koDate(d)} 연습`,
+        style: i === 0 && { 'grid-column': String(toDate(d).getDay() + 1) },
+        onclick: attempt(() => save(toggleDay(r, d))) }, h('span', {}, String(Number(d.slice(8))))))),
+      h('p', { class: 'hint' }, '연습한 날을 누르면 더해지고, 다시 누르면 빠져요.'));
+  };
+  paint();
+  s.body.classList.add('lesson-view');
+  s.body.append(picture(ctx.records, r), h('div', { class: 'lesson-text' }, lesson(r)),
+    ...(r.photos?.length ? [h('div', { class: 'photos' }, r.photos.map(p => ctx.media(p, r.topic)))] : []), log);
+  s.foot.append(button('고치기', () => { s.close(); ctx.edit(r); }, 'quiet'));
+}
 
 export default {
   id: 'golf', name: '골프', noun: '레슨 노트', color, icon: 'M8 20V4l9 4-9 4M5 20h9',
   fields: [
     { key: 'date', label: '레슨 날짜', type: 'date', required: true, today: true },
     { key: 'topic', label: '주제', type: 'text', required: true, suggest: true, placeholder: '아이언 백스윙' },
+    { key: 'club', label: '클럽 (비워 두면 주제를 보고 골라요)', type: 'choice', options: CLUBS },
     { key: 'learned', label: '배운 점', type: 'textarea' },
     { key: 'fix', label: '고칠 점', type: 'textarea' },
-    { key: 'practice', label: '다음 연습', type: 'textarea', placeholder: '다음 레슨 전까지 연습할 것' },
+    { key: 'practice', label: '연습할 것', type: 'textarea', placeholder: '하프 스윙으로 7번 아이언 50개' },
     { key: 'coach', label: '코치', type: 'text', suggest: true },
     { key: 'photos', label: '사진', type: 'photos' },
   ],
   title: r => r.topic,
   toDiary: r => ({ date: r.date, text: [`골프 레슨: ${r.topic}`, r.learned].filter(Boolean).join('\n') }),
+  open,
   view(ctx) {
-    const list = [...ctx.records].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
-    const todo = list.filter(r => r.practice && !r.practiced);
-    const done = r => attempt(() => ctx.patch(r, { practiced: r.practiced ? '' : ymd() }));
+    const today = ymd(), month = monthOf(today), list = [...ctx.records].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+    const next = suggest(list, today).slice(0, 2);
     return {
-      head: [h('h1', {}, '지금 연습할 것'), todo.length
-        ? h('ul', { class: 'todo' }, todo.map(r => h('li', {}, h('button', { type: 'button', class: 'tick', 'aria-label': `${r.topic} 연습 완료`, onclick: done(r) }), h('span', {}, h('b', {}, r.practice), h('small', {}, `${r.topic}, ${koDate(r.date)}`)))))
-        : h('p', { class: 'lead' }, list.length ? '연습할 것을 모두 끝냈어요.' : '레슨 노트에 "다음 연습"을 적으면 여기에 모여요.')],
-      body: list.length ? h('ul', { class: 'lessons' }, list.map(r => h('li', {}, h('button', { type: 'button', onclick: () => ctx.open(r) },
-        h('small', {}, koDate(r.date), r.coach && `, ${r.coach}`), h('b', {}, r.topic),
-        r.learned && h('span', {}, h('em', {}, '배운 점'), h('span', { class: 'clip' }, r.learned)),
-        r.fix && h('span', {}, h('em', {}, '고칠 점'), h('span', { class: 'clip' }, r.fix)),
-        r.practiced && h('span', { class: 'did' }, icon('check'), '연습 완료')))))
+      head: [h('h1', {}, '골프 노트'), list.length > 0 && h('p', { class: 'lead' }, `${koMonth(month)}에 ${countIn(list, month)}번 연습했어요`),
+        next.length > 0 && h('div', { class: 'next' }, h('b', {}, '이번에 연습해 볼 것'), next.map(r => h('button', { type: 'button', onclick: () => open(ctx, r) },
+          h('span', {}, r.practice || r.topic), h('small', {}, practiceDays(r).length ? `${ago(practiceDays(r).at(-1), today)}에 마지막으로 연습` : '아직 연습 전'))))],
+      body: list.length ? h('ul', { class: 'cards' }, list.map(r => h('li', { class: 'card lesson' },
+        h('button', { type: 'button', class: 'card-main', onclick: () => open(ctx, r) },
+          picture(list, r), h('div', { class: 'lesson-text' }, lesson(r), r.photos?.length > 0 && h('div', { class: 'photos' }, r.photos.slice(0, 3).map(p => ctx.photo(p, ''))))),
+        h('div', { class: 'card-foot' }, h('div', {}, summary(r), trail(r)), todayButton(ctx, r), feelPicker(r, change => ctx.patch(r, change))))))
         : ctx.empty('첫 레슨을 적어 보세요', '레슨이 끝나고 잊기 전에 배운 점과 고칠 점을 남겨 두세요.'),
     };
   },
-  actions: (ctx, r) => r.practice ? [{ label: r.practiced ? '연습 다시 하기' : '연습 완료로 표시', run: () => ctx.patch(r, { practiced: r.practiced ? '' : ymd() }) }] : [],
 };
