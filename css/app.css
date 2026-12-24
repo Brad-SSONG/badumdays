@@ -140,7 +140,7 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 .cards, .wines, .places, .wishes { display: grid; gap: 14px; }
 .card, .wines li, .places li, .wishes li { background: var(--card); border-radius: 12px; overflow: hidden; }
 .card-main { display: block; width: 100%; }
-.scene { display: block; width: 100%; height: auto; } .scene .flag { font: 25px var(--display); }
+.scene { display: block; width: 100%; height: auto; aspect-ratio: 360 / 178; } .scene .flag { font: 25px var(--display); }
 @media (prefers-reduced-motion: no-preference) { .jump { animation: jump .42s cubic-bezier(.3, 0, .4, 1) 8 alternate; } }
 @keyframes jump { from { transform: translateY(0); } to { transform: translateY(13px); } }
 .cards > li { display: flex; flex-direction: column; } .cards > li > .card-main { flex: 1; min-height: 0; display: flex; flex-direction: column; } .cards .scene { flex: 1 1 auto; min-height: 0; } .cards > li[style*="height"] .scene { height: 0; } .cards .won, .cards .gallery { flex: 1 1 auto; min-height: 0; } .cards > li[style*="height"] :is(.won > img, .won > .scene) { height: 100%; aspect-ratio: auto; } .cards > li[style*="height"] .gallery { aspect-ratio: auto; } .cards .lesson-text, .cards .won-text { flex: none; }
@@ -159,7 +159,8 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 .chain li:last-child { font-weight: 700; }
 .part.key { background: color-mix(in srgb, var(--field) 26%, transparent); border-radius: 10px; padding: 14px 16px 16px; margin-inline: -4px; } .part.key h4 { color: inherit; } .part.key > p { font-weight: 600; }
 .photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-top: 16px; } .photos img, .photos video { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; }
-.lesson-view { gap: 0; padding-top: 0; } .lesson-view .scene { width: calc(100% + 2 * var(--side)); margin-inline: calc(var(--side) * -1); } .lesson-view .lesson-text { padding: 20px 0 28px; } .lesson-view .log { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 8px; }
+/* 아이폰 Safari는 격자 안에서 너비를 %로 준 SVG의 높이를 0으로 계산해 다음 글을 그림 위에 올린다. 그래서 차례로 쌓기만 한다. */
+.sheet-body.lesson-view { display: block; padding-top: 0; } .lesson-view .scene { width: calc(100% + 2 * var(--side)); margin-inline: calc(var(--side) * -1); } .lesson-view .lesson-text { padding: 20px 0 28px; } .lesson-view .log { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 8px; }
 .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px 16px; border-top: 1px solid var(--line); }
 .tally { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .tally b { font: 400 34px/1 var(--display); } .tally b small { font: 400 16px/1 var(--display); margin-inline-start: 3px; color: inherit; } .tally span { font-size: 14px; color: var(--quiet); }
 .trail:not(:has(.on)) { display: none; } .trail { display: flex; gap: 4px; margin-top: 10px; } .trail i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); } .trail .on { background: var(--field); }
