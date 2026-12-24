@@ -36,6 +36,9 @@ export async function importPhoto(file) {
   return photo;
 }
 
+/** 사진을 뺀 백업을 새 폰에서 불러왔을 때처럼, 기록에는 있지만 폰에 없는 사진의 자리 */
+export const EMPTY = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="#d9d4d6"/><g fill="none" stroke="#8d8589" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><rect x="140" y="150" width="120" height="100" rx="10"/><path d="M140 232l36-34 28 26 20-18 36 32M130 140l140 120"/></g></svg>')}`;
+
 const urls = new Map();
 export function photoURL(id) {
   if (!urls.has(id)) urls.set(id, photoBlob(id).then(b => b && URL.createObjectURL(b)));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ymd, monthDays, addMonths, koDate } from '../js/core/dates.js';
-import { pack, unpack, mergeRecords } from '../js/core/backup.js';
+import { pack, unpack, mergeRecords, missingPhotos } from '../js/core/backup.js';
 
 test('날짜는 현지 기준으로 적는다', () => {
   assert.equal(ymd(new Date(2026, 0, 1, 0, 5)), '2026-01-01');
@@ -18,20 +18,28 @@ test('달 계산', () => {
 test('백업은 글과 사진을 그대로 되돌린다', async () => {
   const records = [{ id: 'a', module: 'wine', name: '샤또 "테스트"', updatedAt: 1, photos: ['p1', 'p2'] }];
   const photos = [
-    { id: 'p1', type: 'image/jpeg', buf: new Uint8Array([1, 2, 3]).buffer },
-    { id: 'p2', type: 'image/png', buf: new Uint8Array([9]).buffer },
+    { id: 'p1', type: 'image/jpeg', blob: new Blob([new Uint8Array([1, 2, 3])]) },
+    { id: 'p2', type: 'image/png', blob: new Blob([new Uint8Array([9])]) },
   ];
   const got = await unpack(pack(records, photos, { owner: '브래드' }));
   assert.deepEqual(got.records, records);
   assert.deepEqual(got.settings, { owner: '브래드' });
-  assert.deepEqual([...new Uint8Array(got.photos[0].buf)], [1, 2, 3]);
-  assert.deepEqual([...new Uint8Array(got.photos[1].buf)], [9]);
+  assert.deepEqual([...new Uint8Array((await got.photos[0].load()).buf)], [1, 2, 3]);
+  assert.deepEqual([...new Uint8Array((await got.photos[1].load()).buf)], [9]);
   assert.equal(got.photos[1].type, 'image/png');
+});
+test('사진을 뺀 백업은 폰의 사진과 다시 이어지고, 사진까지 담은 백업이 빈자리를 채운다', async () => {
+  const records = [{ id: 'a', photos: ['p1', 'p2'] }], photo = id => ({ id, type: 'image/jpeg', blob: new Blob([id]) }), media = r => r.photos ?? [];
+  const light = await unpack(pack(records, [], {}, false)); assert.equal(light.full, false); assert.deepEqual(light.records, records);
+  assert.deepEqual(missingPhotos([], records, ['p1', 'p2'], light.photos, media), { fill: [], lack: [] });
+  assert.deepEqual(missingPhotos([], records, ['p1'], light.photos, media).lack, ['p2']);
+  const whole = await unpack(pack(records, [photo('p1'), photo('p2'), photo('다른 사진')], {})); assert.equal(whole.full, true);
+  assert.deepEqual(missingPhotos(records, [], ['p1'], whole.photos, media).fill.map(p => p.id), ['p2'], '이미 있는 기록의 빈 사진만 채운다');
 });
 test('다른 파일이나 잘린 백업은 거절한다', async () => {
   await assert.rejects(unpack(new Blob(['안녕하세요 이건 그냥 글입니다'])), /백업 파일이 아니에요/);
   await assert.rejects(unpack(new Blob([])), /백업 파일이 아니에요/);
-  const whole = pack([], [{ id: 'p', type: 'image/jpeg', buf: new Uint8Array(100).buffer }], {});
+  const whole = pack([], [{ id: 'p', type: 'image/jpeg', blob: new Blob([new Uint8Array(100)]) }], {});
   await assert.rejects(unpack(whole.slice(0, whole.size - 10)), /파일이 온전하지 않아요/);
 });
 test('되돌릴 때는 더 최근에 고친 쪽을 남긴다', () => {

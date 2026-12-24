@@ -21,13 +21,13 @@ function open() {
 async function run(stores, mode, work) {
   const db = await open();
   if (!db) return work(Object.fromEntries(stores.map(s => [s, {
-    get: k => memory[s].get(k), all: () => [...memory[s].values()],
+    get: k => memory[s].get(k), all: () => [...memory[s].values()], keys: () => [...memory[s].keys()],
     put: v => { memory[s].set(v.id, v); }, delete: k => { memory[s].delete(k); }, clear: () => memory[s].clear(),
   }])));
   return new Promise((ok, no) => {
     const tx = db.transaction(stores, mode);
     let out;
-    const wrap = s => { const o = tx.objectStore(s); return { get: k => o.get(k), all: () => o.getAll(), put: v => { o.put(v); }, delete: k => { o.delete(k); }, clear: () => { o.clear(); } }; };
+    const wrap = s => { const o = tx.objectStore(s); return { get: k => o.get(k), all: () => o.getAll(), keys: () => o.getAllKeys(), put: v => { o.put(v); }, delete: k => { o.delete(k); }, clear: () => { o.clear(); } }; };
     out = work(Object.fromEntries(stores.map(s => [s, wrap(s)])));
     tx.oncomplete = () => ok(out instanceof IDBRequest ? out.result : out);
     tx.onabort = tx.onerror = () => no(tx.error?.name === 'QuotaExceededError'
@@ -43,6 +43,7 @@ export const mediaOf = r => withPosters([...(r.photos ?? []), ...(r.donePhotos ?
 export const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 export const allRecords = () => run(['records'], 'readonly', s => s.records.all());
 export const allPhotos = () => run(['photos'], 'readonly', s => s.photos.all());
+export const photoIds = () => run(['photos'], 'readonly', s => s.photos.keys());
 export async function photoBlob(id) {
   const p = await run(['photos'], 'readonly', s => s.photos.get(id));
   return p ? new Blob([p.buf], { type: p.type }) : null;

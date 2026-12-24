@@ -2,7 +2,7 @@ import { h, button, sheet, attempt, toast } from '../core/ui.js';
 import { monthOf, monthDays, koMonth, shortDate } from '../core/dates.js';
 import { preview } from '../core/share.js';
 import { photoImage, stayAwake } from '../core/photos.js';
-import { isClip, photoBlob } from '../core/db.js';
+import { isClip, photoBlob, photoIds } from '../core/db.js';
 import { openVideo } from '../render/encode.js';
 import { buildTimeline } from '../render/timeline.js';
 import { distinct, lookOf } from '../render/similar.js';
@@ -72,6 +72,8 @@ async function loadMedia(id) {
 
 /** 기록마다 비슷한 사진을 뺀다. 저장된 기록은 건드리지 않는다. */
 async function pickPhotos(entries, signal, say) {
+  const have = new Set(await photoIds());
+  entries = entries.map(r => r.photos?.length ? { ...r, photos: r.photos.filter(id => have.has(id)) } : r);      // 폰에 없는 사진은 뺀다
   const all = entries.filter(r => r.photos?.length > 1).flatMap(r => r.photos).filter(id => !isClip(id)), looks = new Map();
   for (const [i, id] of all.entries()) {
     if (signal.aborted) throw new DOMException('취소', 'AbortError');

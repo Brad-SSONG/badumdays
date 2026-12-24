@@ -1,5 +1,5 @@
 import { h, sheet, button, icon, iconButton, ask, attempt, toast } from './ui.js';
-import { importPhoto, stillURL, smallURL, stayAwake } from './photos.js';
+import { importPhoto, stillURL, smallURL, stayAwake, EMPTY } from './photos.js';
 import { albumButton, MOST, WAIT, watchCancel } from './album.js';
 import { takenOn } from './taken.js';
 import { isClip } from './db.js';
@@ -143,7 +143,7 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
       const thumb = id => {
         const img = h('img', { alt: '고른 사진', loading: 'lazy', decoding: 'async' }), mine = added.get(isClip(id) ? `${id}:poster` : id);
         if (mine) { img.src = smallURL(mine); img.onload = () => URL.revokeObjectURL(img.src); }
-        else stillURL(id).then(u => { if (u) img.src = u; });
+        else stillURL(id).then(u => { img.src = u || EMPTY; });
         const box = h('div', { class: `thumb ${isClip(id) ? 'clip-mark' : ''}` }, img, iconButton('사진 빼기', 'close', () => {
           state[f.key] = state[f.key].filter(x => x !== id);
           added.delete(`${id}:poster`); taken.delete(id);

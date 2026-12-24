@@ -2,10 +2,11 @@ import { APP_NAME, MODULES } from './config.js';
 import * as db from './core/db.js';
 import { h, button, icon, iconButton, sheet, ask, toast, attempt, starRow } from './core/ui.js';
 import { openForm } from './core/form.js';
-import { photoURL, stillURL, forget } from './core/photos.js';
+import { EMPTY, photoURL, stillURL, forget } from './core/photos.js';
 import { shortDate, toDate, ymd } from './core/dates.js';
 import { readSettings, writeSettings, openSettings, welcome } from './core/settings.js';
 import { offerDiary } from './core/to-diary.js';
+import { fullBackupDay } from './core/backup-sheet.js';
 import { watchUpdates } from './core/update.js';
 import { fitFirstScreen } from './core/fit.js';
 import { arrange, split } from './core/menus.js';
@@ -62,7 +63,7 @@ function context(m) {
     modules: enabled(), of: x => x === m ? ctx : context(x),
     photo(id, alt) {
       const img = h('img', { alt, decoding: 'async' });
-      stillURL(id).then(u => { if (u) img.src = u; });
+      stillURL(id).then(u => { if (u) img.src = u; else { img.src = EMPTY; img.alt = '이 폰에 없는 사진'; } });
       return img;
     },
     /** 크게 볼 때 쓴다. 동영상이면 소리 없이 되풀이해 재생한다. */
@@ -182,8 +183,10 @@ function detail(ctx, m, r) {
 function backupNotice() {
   const last = settings.backedUp > settings.backupAsked ? settings.backedUp : settings.backupAsked;
   const count = records.filter(r => !r.sample && !isMenu(r)).length;
-  if (count < 10 || (last && Date.now() - toDate(last) < 30 * 864e5)) return null;
-  return h('div', { class: 'callout' }, h('p', {}, `기록이 ${count}개 모였어요. 잃어버리지 않게 백업 파일을 만들어 두세요.`),
+  const within = (day, days) => day && Date.now() - toDate(day) < days * 864e5, full = fullBackupDay(settings);
+  const bare = settings.backedUp && !within(full, 90) && records.some(r => !r.sample && db.mediaOf(r).length);      // 글만 백업해 온 지 오래됐을 때
+  if (count < 10 || within(settings.backupAsked, 30) || (within(last, 30) && !bare)) return null;
+  return h('div', { class: 'callout' }, h('p', {}, bare ? '사진까지 담은 백업을 한 지 오래됐어요. 사진도 잃어버리지 않게 한 번 만들어 두세요.' : `기록이 ${count}개 모였어요. 잃어버리지 않게 백업 파일을 만들어 두세요.`),
     h('div', { class: 'row' }, button('나중에', () => app.set({ backupAsked: ymd() }), 'quiet'), button('백업하러 가기', () => openSettings(app), 'main')));
 }
 
