@@ -1,22 +1,32 @@
-/* 인터넷이 되면 새 파일을, 안 되거나 느리면 저장해 둔 파일을 쓴다. 파일을 더하면 FILES에도 적는다. */
-const CACHE = 'ilsang-files';
+/*
+ * 앱 파일을 버전 단위로 통째로 받아 두고 연다. 그래서 인터넷이 없어도 열리고, 새 파일과 옛 파일이 섞이지 않는다.
+ * 파일을 더하면 FILES에 적고, 올리기 전에 npm run release로 VERSION을 바꾼다.
+ * 여기서 지우는 것은 앱 파일 묶음뿐이다. 사용자의 기록(IndexedDB)은 건드리지 않는다.
+ */
+const VERSION = '09cfdd7a9e';
+const PREFIX = 'ilsang-files', CACHE = `${PREFIX}-${VERSION}`;
 const FILES = ['./', 'css/app.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png',
   'fonts/do-hyeon-korean-400-normal.woff2', 'fonts/do-hyeon-latin-400-normal.woff2', 'vendor/mp4-muxer.mjs',
   'js/app.js', 'js/config.js', 'js/sample.js',
-  ...['backup', 'dates', 'db', 'form', 'clips', 'install', 'to-diary', 'photos', 'picker', 'settings', 'share', 'ui'].map(f => `js/core/${f}.js`),
+  ...['backup', 'dates', 'db', 'form', 'clips', 'install', 'to-diary', 'update', 'photos', 'picker', 'settings', 'share', 'ui'].map(f => `js/core/${f}.js`),
   ...['diary', 'diary-scope', 'diary-video', 'food', 'golf', 'wine', 'wish'].map(f => `js/modules/${f}.js`),
   'js/data/grapes.js', ...['canvas', 'encode', 'flyer', 'text', 'timeline', 'video', 'wine-card'].map(f => `js/render/${f}.js`)];
 
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('install', e => e.waitUntil((async () => {
+  await (await caches.open(CACHE)).addAll(FILES.map(f => new Request(f, { cache: 'reload' })));
+  if (await caches.has(PREFIX)) self.skipWaiting();      // 버전 구분이 없던 첫 배포에서는 바꾸기 버튼이 없으므로 바로 넘어온다
+})()));
+self.addEventListener('message', e => { if (e.data === 'use-new-version') self.skipWaiting(); });
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const name of await caches.keys()) if (name.startsWith(PREFIX) && name !== CACHE) await caches.delete(name);
+  await self.clients.claim();
+})()));
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const saved = await cache.match(e.request, { ignoreSearch: true });
-    const fresh = fetch(e.request).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; });
-    if (!saved) return fresh;
-    const slow = new Promise(r => setTimeout(() => r(saved), 2500));
-    return Promise.race([fresh.catch(() => saved), slow]);
+    const key = e.request.mode === 'navigate' ? './' : e.request;
+    return await cache.match(key, { ignoreSearch: true }) ?? fetch(e.request);
   })());
 });

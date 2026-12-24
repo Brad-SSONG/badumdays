@@ -18,6 +18,7 @@
 
 ## 고칠 때 지킬 것
 - 사용자의 기록을 지우지 않습니다. `js/core/db.js`의 데이터베이스 이름 `ilsang`과 저장 형식을 바꾸지 마세요. 새 항목은 없을 수도 있다고 보고 다룹니다.
+- 올리기 전에 `npm run release`로 버전을 바꿉니다. 바꾸지 않으면 설치된 앱이 새 파일을 받지 않습니다 (`npm test`가 확인합니다).
 - `npm install`, `npm test`, `npm run e2e`(크롬과 ffmpeg 필요). 개발 서버는 `npm start`.
 
 ## 가져다 쓴 것

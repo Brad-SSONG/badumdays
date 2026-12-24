@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { server } from './serve.mjs';
+import { server, patches } from './serve.mjs';
 
 mkdirSync('out', { recursive: true });
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=30:duration=6', '-f', 'lavfi', '-i', 'sine=duration=6', '-pix_fmt', 'yuv420p', 'out/source.mp4']);
@@ -178,6 +178,22 @@ await step('아이폰 Safari로 처음 열면 설치 안내가 먼저 나오고,
   const c2 = await browser.newContext({ ...phone, userAgent }), r = await c2.newPage();
   await r.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
   await r.goto(url); await r.getByRole('heading', { name: '무엇을 기록할까요?' }).waitFor(); await c2.close();
+});
+await step('업데이트하면 새 화면으로 바뀌고 기록은 남는다', async () => {
+  const c = await browser.newContext(phone), q = await c.newPage();
+  await q.goto(url); await b(q, '시작하기').click();
+  await b(q, '하루 기록 적기').click(); await q.getByLabel('오늘의 몇 글자').fill('업데이트 전 기록'); await b(q, '저장').click(); await q.locator('.entry').waitFor();
+  await q.evaluate(() => navigator.serviceWorker.ready); await q.reload(); await q.locator('.entry').waitFor();
+  await q.waitForTimeout(4100);
+  patches.set('/js/config.js', t => t.replace('My Ba-Dum Days', 'New Version'));
+  patches.set('/sw.js', t => t.replace(/VERSION = '\w+'/, "VERSION = 'next'"));
+  await q.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await b(q, '지금 바꾸기').click();
+  await q.getByText('New Version').waitFor(); await q.locator('.entry').getByText('업데이트 전 기록').waitFor();
+  patches.set('/js/config.js', t => t.replace('My Ba-Dum Days', 'Third Version'));
+  patches.set('/sw.js', t => t.replace(/VERSION = '\w+'/, "VERSION = 'third'"));
+  await q.reload(); await q.getByText('Third Version').waitFor(); await q.locator('.entry').getByText('업데이트 전 기록').waitFor();   // 다시 열 때는 묻지 않고 바뀐다
+  patches.clear(); await c.close();
 });
 await step('첫 버전에서 쓴 기록이 업데이트 뒤에도 그대로 열린다', async () => {
   // 폴더 기능이 없던 첫 버전이 저장한 모양 그대로 넣는다. 저장 형식을 바꾸면 이 시험이 먼저 실패해야 한다.

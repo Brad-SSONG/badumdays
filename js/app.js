@@ -6,8 +6,10 @@ import { photoURL, stillURL, forget } from './core/photos.js';
 import { shortDate, toDate, ymd } from './core/dates.js';
 import { readSettings, writeSettings, openSettings, welcome } from './core/settings.js';
 import { offerDiary } from './core/to-diary.js';
+import { watchUpdates } from './core/update.js';
 import { installNotice, guideInstall } from './core/install.js';
 
+let useUpdate = null;
 let records = [], settings = readSettings();
 const root = document.getElementById('app');
 const enabled = () => MODULES.filter(m => !settings.off.includes(m.id));
@@ -137,7 +139,7 @@ function render() {
   root.dataset.module = m.id;
   root.replaceChildren(
     h('header', { class: 'top' }, h('div', { class: 'bar' }, h('span', {}, settings.owner ? `${settings.owner}의 ${APP_NAME.replace(/^My /, '')}` : APP_NAME), iconButton('설정', 'gear', () => openSettings(app))), v.head),
-    h('main', {}, installNotice(db.temporary) ?? backupNotice(), v.body),
+    h('main', {}, useUpdate && h('div', { class: 'callout' }, h('p', {}, '새 버전이 준비됐어요. 기록은 그대로 남아요.'), button('지금 바꾸기', () => useUpdate(), 'main')), installNotice(db.temporary) ?? backupNotice(), v.body),
     h('button', { type: 'button', class: 'fab', 'aria-label': `${m.noun} 적기`, onclick: () => ctx.add() }, icon('plus')),
     h('nav', { class: 'tabs', 'aria-label': '기록 종류' }, enabled().map(x => h('button', {
       type: 'button', 'aria-current': x === m ? 'page' : null, style: { '--tab': x.color.field, '--tab-on': x.color.on },
@@ -148,5 +150,5 @@ function render() {
 
 await app.reload();
 if (!settings.started && !guideInstall(() => welcome(app))) welcome(app);
-if ('serviceWorker' in navigator && self === top) navigator.serviceWorker.register('sw.js').catch(e => console.warn('오프라인 준비 실패', e));
+watchUpdates(use => { useUpdate = use; render(); });
 window.addEventListener('unhandledrejection', e => { if (e.reason?.message && e.reason.name !== 'AbortError') toast('잘 되지 않았어요. 앱을 닫았다가 다시 열어 주세요.'); });
