@@ -263,6 +263,11 @@ await step('육아: 시간표를 만들어 날짜마다 표시하고, 방학 시
   await b(q, '학기와 방학 시간표').click(); await b(q, '새 시간표').click(); await b(q, '겨울방학').click(); await q.getByLabel('시작하는 날').fill('2026-12-21'); await q.getByLabel('끝나는 날', { exact: false }).fill('2026-12-01'); await b(q, '시간표 만들기').click(); await q.getByText('끝나는 날이 시작하는 날보다 빨라요').waitFor(); await q.getByLabel('끝나는 날', { exact: false }).fill('2027-01-31'); await b(q, '시간표 만들기').click();
   await q.getByText('겨울방학, 12월 21일 ~ 1월 31일').waitFor(); await cell('12월 24일 목요일 피아노, 했어요').waitFor(); assert.equal(await q.locator('.lesson-cell').count(), 2, '새 시간표는 비었고, 표시해 둔 두 칸만 남는다');
   await b(q, '지난주').click(); await q.getByText('2학기, 8월 24일부터').waitFor(); assert.equal(await q.locator('.lesson-cell').count(), 5); await b(q, '이번 주').click(); await q.getByText('겨울방학, 12월 21일').waitFor();
+  for (const height of [667, 844, 956]) {
+    await q.setViewportSize({ width: 390, height }); await q.waitForTimeout(200);
+    const [fold, boxes] = await q.evaluate(() => [document.querySelector('.tabs button:not([aria-current])').getBoundingClientRect().top, [...document.querySelectorAll('.plan-rest, .link-day')].map(e => { const x = e.getBoundingClientRect(); return [x.top, x.bottom]; })]);
+    for (const [top, bottom] of boxes) assert.ok(bottom <= fold || top >= fold, `${height}: 메뉴에 걸린 것 ${top}~${bottom}, 메뉴 ${fold}`);
+  }
   await b(q, '다음 주').click(); await b(q, '이번 주').waitFor(); await b(q, '순간').click(); await q.getByRole('heading', { name: '그때와 지금을 나란히' }).waitFor(); await c.close();
 });
 await step('메뉴의 순서와 색을 바꾸고, 내 메뉴를 만들어 쓰고, 백업으로 옮긴다', async () => {
