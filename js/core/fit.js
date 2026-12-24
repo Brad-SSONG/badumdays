@@ -56,6 +56,12 @@ export function fitFirstScreen(root, over) {
   const nav = over.querySelector('.tabs button:not([aria-current])');
   const rest = [...root.querySelectorAll('.plan-rest, .plan-rest + .link-day')];      // 시간표 아래의 것들은 반쯤 걸치면 다음 화면으로 내린다
   if (rest.length && other) {
+    const table = root.querySelector('.plan-table'), days = table?.querySelector('.plan-day');
+    if (days) {                                       // 시간표가 첫 화면에 딱 들어오게 한 시간의 키를 정한다
+      table.style.removeProperty('--hour');
+      const y = days.getBoundingClientRect(), n = Number(table.style.getPropertyValue('--hours'));
+      table.style.setProperty('--hour', `${Math.min(64, Math.max(40, (other.getBoundingClientRect().top - y.top - GAP - 2) / n))}px`);
+    }
     for (const e of rest) e.style.removeProperty('margin-top');
     const fold = other.getBoundingClientRect().top + root.scrollTop, box = e => { const { top, bottom } = e.getBoundingClientRect(); return [top + root.scrollTop, bottom + root.scrollTop]; };
     const cut = rest.find(e => box(e)[0] < fold && box(e)[1] > fold - GAP);

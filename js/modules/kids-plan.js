@@ -40,3 +40,31 @@ export function nameFor(date) {
   return m === 1 || (m === 2) || (m === 12 && d >= 20) ? '겨울방학' : m < 7 || (m === 7 && d < 20) ? '1학기' : m === 7 || (m === 8 && d < 20) ? '여름방학' : '2학기';
 }
 export const clock = t => t ? t.replace(/^0/, '') : '';
+
+const minutes = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+/** 시작 시간이 있는 수업의 [시작, 끝] 분. 끝을 적지 않았으면 한 시간으로 본다. */
+const spanOf = l => { const from = minutes(l.start), to = l.end ? minutes(l.end) : 0; return [from, to > from ? to : Math.min(from + 60, 1440)]; };
+/** 표의 세로 범위(시). 그 주 수업이 모두 들어가는 정각에서 정각까지. 짧아도 여섯 시간은 보인다. */
+export function hoursOf(lessons) {
+  const spans = lessons.filter(l => l.start).map(spanOf);
+  if (!spans.length) return [9, 18];
+  const from = Math.floor(Math.min(...spans.map(s => s[0])) / 60), to = Math.ceil(Math.max(...spans.map(s => s[1])) / 60), end = Math.min(24, Math.max(to, from + 6));
+  return [Math.min(from, end - 6), end];
+}
+/** 하루의 수업을 시간에 맞춰 놓는다. top과 height는 시간 단위이고, 겹치는 수업은 나란히(lane / lanes) 놓는다. */
+export function placeDay(lessons, first) {
+  const out = [];
+  let group = [], until = -1;
+  const close = () => { const lanes = Math.max(0, ...group.map(x => x.lane)) + 1; for (const x of group) x.lanes = lanes; group = []; };
+  for (const l of lessons.filter(x => x.start).sort((a, b) => spanOf(a)[0] - spanOf(b)[0])) {
+    const [from, to] = spanOf(l);
+    if (from >= until) close();
+    const busy = new Set(group.filter(x => x.to > from).map(x => x.lane)), lane = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].find(n => !busy.has(n)) ?? 0, x = { l, lane, to, top: from / 60 - first, height: (to - from) / 60 };
+    group.push(x); out.push(x); until = Math.max(until, to);
+  }
+  close();
+  return out.map(({ to, ...x }) => x);
+}
+/** 같은 이름의 수업은 요일이 달라도 같은 색 */
+export const HUES = ['sky', 'mustard', 'apricot', 'forest', 'lilac', 'olive', 'sand'];
+export function huesOf(names) { const all = [...new Set(names)]; return new Map(all.map((n, i) => [n, HUES[i % HUES.length]])); }

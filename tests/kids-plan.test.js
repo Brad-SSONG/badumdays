@@ -22,3 +22,12 @@ test('누를 때마다 했음, 안 했음, 빈 칸으로 돌아가고, 빈 칸�
   assert.deepEqual(doneIn({ marks: { ...withMark({}, piano, 'done'), ...withMark({}, school, 'done'), c: { state: 'missed', name: '수영' } } }), ['학교', '피아노']); assert.deepEqual(doneIn(undefined), []);
 });
 test('새 시간표 이름은 그 무렵에 맞게 권한다', () => assert.deepEqual(['2026-12-24', '2027-02-10', '2026-03-02', '2026-07-25', '2026-09-01'].map(nameFor), ['겨울방학', '겨울방학', '1학기', '여름방학', '2학기']));
+import { hoursOf, placeDay, huesOf } from '../js/modules/kids-plan.js';
+test('표의 시간은 그 주 수업에 맞춰 정각부터 정각까지다', () => {
+  assert.deepEqual(hoursOf([{ start: '08:50', end: '14:30' }, { start: '17:00', end: '18:00' }]), [8, 18]); assert.deepEqual(hoursOf([{ start: '15:00', end: '16:00' }]), [15, 21]); assert.deepEqual(hoursOf([{ start: '22:30', end: '23:30' }]), [18, 24]); assert.deepEqual(hoursOf([{ name: '시간 없음' }]), [9, 18]);
+});
+test('수업은 시간만큼 칸을 채우고, 겹치면 나란히 놓인다', () => {
+  const at = (name, start, end) => ({ name, start, end }), seen = placeDay([at('다', '16:00', '17:00'), at('가', '09:00', '10:30'), at('나', '10:00', '11:00'), at('라', '17:00', ''), at('마')], 8).map(x => [x.l.name, x.top, x.height, x.lane, x.lanes]);
+  assert.deepEqual(seen, [['가', 1, 1.5, 0, 2], ['나', 2, 1, 1, 2], ['다', 8, 1, 0, 1], ['라', 9, 1, 0, 1]]);
+});
+test('같은 이름의 수업은 같은 색이다', () => { const m = huesOf(['학교', '피아노', '학교', '영어']); assert.equal(m.size, 3); assert.equal(new Set(m.values()).size, 3); });
