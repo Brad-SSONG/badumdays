@@ -1,5 +1,5 @@
 import { h, button, starRow } from '../core/ui.js';
-import { preview } from '../core/share.js';
+import { preview, signOf, safeName } from '../core/share.js';
 import { pick } from '../core/picker.js';
 import { photoImage } from '../core/photos.js';
 import { GRAPE_NAMES } from '../data/grapes.js';
@@ -17,8 +17,8 @@ const asText = r => [`${r.name}${r.vintage ? ` ${r.vintage}` : ''}`, [r.kind, r.
 
 async function share(ctx, list) {
   const blobs = [];
-  for (const r of list) blobs.push(await wineCard(r, await photoImage(r.photos?.[0]), ctx.settings.owner));
-  preview({ title: '와인 카드', color, blobs, name: list.length === 1 ? `와인-${list[0].name}` : '와인-리스트', text: list.map(asText).join('\n\n') });
+  for (const r of list) blobs.push(await wineCard(r, await photoImage(r.photos?.[0]), signOf(ctx, color, '추천 와인')));
+  preview({ title: '와인 카드', color, blobs, name: list.length === 1 ? safeName(`와인-${list[0].name}`) : '와인-리스트', text: list.map(asText).join('\n\n') });
 }
 
 export default {
@@ -43,7 +43,6 @@ export default {
   brief: r => ({ title: r.name, sub: facts(r), rating: r.rating, text: r.comment || r.taste?.split('\n')[0], photo: r.photos?.[0] }),
   toDiary: r => ({ date: r.date || ymd(), text: [`${r.name}${r.vintage ? ` ${r.vintage}` : ''}${r.rating ? ` ${'★'.repeat(r.rating)}` : ''}`, r.comment].filter(Boolean).join('\n') }),
   share: (ctx, r) => share(ctx, [r]),
-  shareLabel: '와인 카드 만들기',
   view(ctx) {
     const all = [...ctx.records].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.createdAt - a.createdAt);
     const kinds = [...new Set(all.map(r => r.kind).filter(Boolean))];
@@ -53,10 +52,10 @@ export default {
       head: [h('h1', {}, '좋아하는 와인'), kinds.length > 1 && h('div', { class: 'chips scroll' }, ['', ...kinds].map(k =>
         h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(k === kind), onclick: () => { kind = k; ctx.refresh(); } }, k || '전체')))],
       body: list.length ? [
-        h('ul', { class: 'wines' }, list.map(r => h('li', {}, h('button', { type: 'button', onclick: () => ctx.open(r) },
+        h('section', { class: 'area' }, h('header', {}, h('h2', {}, `${list.length}병`), button('골라서 공유', () => pick({ title: '공유할 와인', color, items: list, label: r => r.name, sub: facts, onPick: l => share(ctx, l) }), 'small', 'share')),
+          h('ul', { class: 'wines' }, list.map(r => h('li', {}, h('button', { type: 'button', onclick: () => ctx.open(r) },
           r.photos?.[0] ? ctx.photo(r.photos[0], '') : h('span', { class: 'blank' }, r.kind || '와인'),
-          h('span', { class: 'txt' }, h('b', {}, r.name), h('small', {}, facts(r)), starRow(r.rating), (r.comment || r.taste) && h('span', { class: 'clip' }, r.comment || r.taste.split('\n')[0])))))),
-        button('여러 병 골라서 공유', () => pick({ title: '공유할 와인', color, items: list, label: r => r.name, sub: facts, action: '카드 만들기', onPick: l => share(ctx, l) }), 'wide', 'share'),
+          h('span', { class: 'txt' }, h('b', {}, r.name), h('small', {}, facts(r)), starRow(r.rating), (r.comment || r.taste) && h('span', { class: 'clip' }, r.comment || r.taste.split('\n')[0]))))))),
       ] : ctx.empty('마음에 든 와인을 적어 두세요', '라벨 사진을 찍어 두면 지인에게 카드 한 장으로 보낼 수 있어요.'),
     };
   },

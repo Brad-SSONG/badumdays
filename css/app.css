@@ -145,7 +145,7 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 
 .area + .area { margin-top: 12px; } .area header .btn { flex: none; } .area header { gap: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); padding-bottom: 10px; } .area h2 { font-size: 27px; word-break: keep-all; } .area header .btn { background: none; border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); color: var(--ink); }
 .places button { display: flex; justify-content: space-between; gap: 14px; width: 100%; } .places .txt { padding: 20px 0 20px 20px; align-content: center; gap: 7px; } .places img { width: 42%; min-height: 148px; flex: none; } .places .stars { font-size: 14px; letter-spacing: 3px; }
-.area .places { margin-top: 14px; }
+.area :is(.places, .wines) { margin-top: 14px; }
 .menu { color: color-mix(in srgb, var(--ink) 82%, transparent); font-weight: 500; font-size: 15px; }
 
 .tick { width: 44px; height: 44px; flex: none; position: relative; } .tick::before { content: ""; position: absolute; inset: 7px; border: 2.5px solid currentColor; border-radius: 50%; }

@@ -64,7 +64,7 @@ await step('하루와 연동하기를 켜면 하루에 나오고, 끄면 하루�
 });
 await step('와인 카드 공유', async () => {
   await p.locator('.wines li button').click();
-  await b(p, '와인 카드 만들기').click();
+  await b(p, '공유하기').click();
   await p.locator('.preview img').waitFor();
   const [d] = await Promise.all([p.waitForEvent('download'), b(p, '공유하기').click()]);
   await d.saveAs('out/wine-long.jpg');
@@ -140,13 +140,13 @@ for (const [t, n] of [['하루', '02-diary'], ['와인', '03-wine'], ['맛집', 
     assert.ok(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   });
 await step('맛집 전단지', async () => {
-  await tab(s, '맛집'); await b(s, '전단지 만들기').first().click(); await shot(s, '07-pick');
-  await b(s, '4개로 전단지 만들기').click(); await s.locator('.preview img').waitFor(); await shot(s, '08-flyer');
+  await tab(s, '맛집'); await b(s, '골라서 공유').first().click(); await shot(s, '07-pick');
+  await b(s, '4개 공유하기').click(); await s.locator('.preview img').waitFor(); await shot(s, '08-flyer');
   const [d] = await Promise.all([s.waitForEvent('download'), b(s, '사진첩에 저장').click()]); await d.saveAs('out/flyer.jpg');
   await b(s, '닫기').last().click();
 });
 await step('와인 카드 여러 장', async () => {
-  await tab(s, '와인'); await b(s, '여러 병 골라서 공유').click(); await b(s, '3개로 카드 만들기').click(); await s.locator('.preview img').nth(2).waitFor();
+  await tab(s, '와인'); await b(s, '골라서 공유').click(); await b(s, '3개 공유하기').click(); await s.locator('.preview img').nth(2).waitFor();
   const files = []; s.on('download', d => files.push(d)); await b(s, '공유하기').click(); await s.waitForTimeout(1500);
   for (const [i, d] of files.entries()) await d.saveAs(`out/wine-${i}.jpg`);
   assert.equal(files.length, 3); await b(s, '닫기').last().click();
@@ -187,6 +187,14 @@ await step('연습만 한 날은 큰 그림 없이 한 줄 도장으로 나오�
   const stamp = s.locator('.life .day', { has: s.locator('.marks .light') }).first(); assert.match(await stamp.getAttribute('aria-label'), /골프 연습/);
   await stamp.click(); const row = s.locator('.that-day .day-stamp').first(); assert.match(await row.innerText(), /번째 연습/); assert.equal(await row.locator('.scene').count(), 0);
   await row.click(); await s.locator('.lesson-view').waitFor(); await b(s, '닫기').click();
+});
+await step('골프 노트를 이미지 한 장으로 만들어 보낸다', async () => {
+  await tab(s, '골프'); const card = s.locator('.lesson').first(); if (!await card.locator('.jot').count()) await card.getByRole('button', { name: '잘 됨' }).click();
+  await card.locator('.jot').fill('1) 30m는 붙었고 2) 40m는 짧았음'); await card.locator('.card-main').click(); assert.equal(await s.locator('.log .jot').first().inputValue(), '1) 30m는 붙었고 2) 40m는 짧았음'); await b(s, '공유하기').click();
+  await s.locator('.preview img').waitFor(); const [w, high] = await s.locator('.preview img').evaluate(i => i.decode().then(() => [i.naturalWidth, i.naturalHeight])); assert.ok(w === 1080 && high > 1200, `${w}x${high}`); await b(s, '글로 복사').waitFor();
+  await s.evaluate(() => { const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { window.saidName = this.download; click.call(this); }; });
+  const [d] = await Promise.all([s.waitForEvent('download'), b(s, '공유하기').click()]); assert.match(await s.evaluate(() => window.saidName), /^골프-.+-\d{4}-\d\d-\d\d\.jpg$/); await d.saveAs('out/golf-note.jpg'); await shot(s, '17-golf-share'); await b(s, '닫기').last().click();
+  await s.locator('.round .card-main').first().click(); await b(s, '공유하기').click(); await s.locator('.preview img').waitFor(); const [r] = await Promise.all([s.waitForEvent('download'), b(s, '사진첩에 저장').click()]); await r.saveAs('out/golf-round.jpg'); await b(s, '닫기').last().click();
 });
 await step('사진첩 넘기기', async () => { await tab(s, '하루'); await s.locator('.life .day.today').click(); await s.locator('.entry').first().click(); await b(s, '이전 기록').click(); await shot(s, '09-album'); await b(s, '닫기').click(); await b(s, '한 주 보기').click(); });
 const video = async file => {
@@ -244,7 +252,7 @@ await step('육아: 예전 사진을 날짜로 나눠 넣고, 그때와 지금�
   await q.getByRole('button', { name: /^그때 사진 바꾸기/ }).click(); await q.locator('.sheet').getByRole('button', { name: /^2살/ }).click(); await q.getByRole('heading', { name: '7년 사이' }).waitFor();
   await q.locator('#old-photos').setInputFiles(old.slice(0, 1)); await q.getByText('이미 넣은 사진 1장은 뺐어요').waitFor(); await b(q, '닫기').last().click();
   await b(q, '자라는 순간 적기').click(); await b(q, '첫 등교').click(); await q.getByLabel('아이가 한 말').fill('학교가 나를 기다렸대'); await q.getByLabel('하루와 연동하기').check(); await b(q, '저장').click();
-  await q.locator('.sayings').getByText('학교가 나를 기다렸대').waitFor(); await b(q, '한 장으로 보내기').click(); await q.locator('.preview img').waitFor(); await shot(q, '21-kids-send');
+  await q.locator('.sayings').getByText('학교가 나를 기다렸대').waitFor(); await b(q, '공유하기').click(); await q.locator('.preview img').waitFor(); await shot(q, '21-kids-send');
   const src = await q.locator('.preview img').evaluate(async i => [...new Uint8Array(await (await fetch(i.src)).arrayBuffer())]); writeFileSync('out/then-now.jpg', Buffer.from(src)); await b(q, '닫기').click();
   await q.reload(); await q.locator('.frames b').first().waitFor(); await shot(q, '22-kids'); await tab(q, '하루'); await q.locator('.days-of-week').getByText('첫 등교').waitFor();
   assert.equal(await q.locator('.life .day.has').count(), 1, '연동한 순간만 하루에 나온다'); await c.close();
@@ -383,7 +391,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.9, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.10, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();

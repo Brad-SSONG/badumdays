@@ -1,6 +1,7 @@
 import { APP_NAME, MODULES } from './config.js';
 import * as db from './core/db.js';
 import { h, button, icon, iconButton, sheet, ask, toast, attempt, starRow } from './core/ui.js';
+import { shareButton } from './core/share.js';
 import { openForm } from './core/form.js';
 import { EMPTY, photoURL, stillURL, forget } from './core/photos.js';
 import { shortDate, toDate, ymd } from './core/dates.js';
@@ -202,8 +203,7 @@ function detail(ctx, m, r) {
     h('div', { class: 'stack' }, (m.actions?.(ctx, r) ?? []).map(a => button(a.label, attempt(async () => { s.close(); await a.run(); }), 'wide'))));
   s.foot.append(button('고치기', () => { s.close(); ctx.edit(r); }, 'quiet'));
   if (m.share) {
-    const b = button(m.shareLabel, attempt(async () => { b.disabled = true; try { await m.share(ctx, r); s.close(); } finally { b.disabled = false; } }), 'main', 'share');
-    s.foot.append(b);
+    s.foot.append(shareButton(async () => { await m.share(ctx, r); s.close(); }));
   }
 }
 

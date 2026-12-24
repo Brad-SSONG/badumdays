@@ -1,6 +1,7 @@
-import { canvas, toBlob, cover, block, stars, fontsReady, SERIF, BODY } from './canvas.js';
+import { canvas, cover, block, stars, fontsReady, SERIF, BODY } from './canvas.js';
+import { framed } from './frame.js';
 
-const W = 1080, H = 1640;
+const W = 1080, H = 1560;
 const RED = '#5C303D', PALE = '#FBECEE', PINK = '#E6BCC3', BACK = '#EBD9D3';
 
 function bottle(ctx, cx, top, h) {
@@ -20,7 +21,7 @@ function bottle(ctx, cx, top, h) {
   ctx.fillRect(cx - w / 2, top + h * 0.58, w, h * 0.24);
 }
 
-export async function wineCard(r, photo, from) {
+export async function wineCard(r, photo, sign) {
   await fontsReady();
   const [c, ctx] = canvas(W, H);
   const split = 1020;
@@ -35,7 +36,6 @@ export async function wineCard(r, photo, from) {
   if (r.rating) { stars(ctx, r.rating, x, y + 18, 24, '#FFD65C', '#80505D'); y += 66; }
   if (r.comment) y = block(ctx, r.comment, x, y + 26, { font: BODY, size: 42, color: PALE, width, lines: r.name.length > 14 ? 2 : 3, leading: 1.4 });
   const extra = [r.taste?.split('\n')[0], r.pairing && `어울리는 음식: ${r.pairing}`].filter(Boolean).join('\n');
-  if (extra && y < H - 230) block(ctx, extra, x, y + 40, { font: BODY, size: 34, color: PINK, width, lines: 2 });
-  if (from) block(ctx, `${from}의 추천`, x, H - 84, { font: SERIF, size: 38, color: PINK, width });
-  return toBlob(c);
+  if (extra && y < H - 150) block(ctx, extra, x, y + 40, { font: BODY, size: 34, color: PINK, width, lines: 2 });
+  return framed(c, sign);
 }

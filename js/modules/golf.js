@@ -1,9 +1,12 @@
 import { h, icon, button, iconButton, sheet, attempt, ask } from '../core/ui.js';
 import { koDate, koMonth, ymd, toDate, monthOf, monthDays, addMonths } from '../core/dates.js';
+import { preview, shareButton, signOf, safeName } from '../core/share.js';
+import { photoImage } from '../core/photos.js';
+import { golfCard } from '../render/golf-card.js';
 import { structure } from './golf-text.js';
 import { scene, faceArt } from './golf-scene.js';
 import { CLUBS, clubOf } from './golf-club.js';
-import { isRound, roundFields, roundCard, openRound, roundBrief, roundText, roundsIn } from './golf-round.js';
+import { isRound, roundFields, roundCard, openRound, roundBrief, roundText, roundNote, roundArt, roundsIn } from './golf-round.js';
 import { practiceDays, toggleDay, ago, suggest, countIn, FEELS, latestFeel, setFeel, moodOf, asOf, forToday, setNote, notedDays } from './golf-practice.js';
 
 const color = { field: '#6F9079', on: '#0F2016' };
@@ -68,8 +71,25 @@ function noteBox(ctx, r, day, name) {
   return box;
 }
 
+/** 그날의 골프 노트를 이미지 한 장으로. 프로에게 보낼 때 쓴다. day에 연습하지 않았으면 레슨 내용만 담는다. */
+async function share(ctx, r, day) {
+  const nth = practiceDays(r).indexOf(day) + 1, feel = r.feels?.[day], said = r.notes?.[day];
+  const today = nth ? { title: `${koDate(day)}, ${nth}번째 연습${feel ? `: ${feel}` : ''}`, text: said } : null;
+  const note = { title: r.topic, sub: `레슨 ${[koDate(r.date), r.coach].filter(Boolean).join(', ')}`, day: today, parts: [['고칠 점', r.fix], ['배운 점', r.learned], ['연습할 것', r.practice]].filter(([, t]) => t?.trim()) };
+  const text = [note.title, note.sub, today && [today.title, said].filter(Boolean).join('\n'), ...note.parts.map(([k, t]) => `${k}\n${t}`)].filter(Boolean).join('\n\n');
+  await sendNote(ctx, note, { art: picture(ctx.records, asOf(r, nth ? day : '')), ids: r.photos ?? [], text, name: `골프-${r.topic}-${nth ? day : r.date}` });
+}
+async function shareRound(ctx, r) {
+  const note = { ...roundNote(r), parts: r.note?.trim() ? [['그날의 노트', r.note]] : [] };
+  await sendNote(ctx, note, { art: roundArt(ctx.records, r), ids: r.photos ?? [], first: true, text: roundText(r), name: `골프-${r.course}-${r.date}` });
+}
+async function sendNote(ctx, note, { art, ids, first, text, name }) {
+  const photos = (await Promise.all(ids.slice(0, first ? 5 : 4).map(photoImage))).filter(Boolean), hero = first ? photos.shift() : null;
+  preview({ title: '골프 노트', color, blobs: [await golfCard(note, { art, hero, photos, sign: signOf(ctx, color, '골프 노트') })], name: safeName(name), text });
+}
+
 function open(ctx, start) {
-  if (isRound(start)) return openRound(ctx, start, color);
+  if (isRound(start)) return openRound(ctx, start, color, () => shareRound(ctx, start));
   let r = ctx.latest().find(x => x.id === start.id) ?? start, month = monthOf(ymd()), picked = '';
   const s = sheet('레슨 카드', { color, onclose: () => ctx.refresh() });
   const log = h('section', { class: 'log' });
@@ -93,7 +113,9 @@ function open(ctx, start) {
   s.body.classList.add('lesson-view');
   s.body.append(picture(ctx.records, forToday(r, ymd())), h('div', { class: 'lesson-text' }, lesson(r)),
     ...(r.photos?.length ? [h('div', { class: 'photos' }, r.photos.map(p => ctx.media(p, r.topic)))] : []), ctx.linkRow(r), log);
-  s.foot.append(button('고치기', () => { s.close(); ctx.edit(r); }, 'quiet'));
+  /** 달력에서 고른 날, 아니면 오늘이나 마지막으로 연습한 날의 노트를 보낸다. */
+  const dayToShare = () => { const days = practiceDays(r); return days.includes(picked) ? picked : days.at(-1); };
+  s.foot.append(button('고치기', () => { s.close(); ctx.edit(r); }, 'quiet'), shareButton(async () => { r = ctx.latest().find(x => x.id === r.id) ?? r; await share(ctx, r, dayToShare()); s.close(); }));
 }
 
 export default {

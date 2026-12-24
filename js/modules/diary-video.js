@@ -1,6 +1,6 @@
 import { h, button, sheet, attempt, toast } from '../core/ui.js';
 import { monthOf, monthDays, koMonth, shortDate } from '../core/dates.js';
-import { preview } from '../core/share.js';
+import { preview, safeName } from '../core/share.js';
 import { photoFrame, stayAwake } from '../core/photos.js';
 import { isClip, photoBlob, photoIds } from '../core/db.js';
 import { openVideo } from '../render/encode.js';
@@ -119,7 +119,7 @@ async function make(ctx, color, entries, big, reel, style) {
       entries: picked, style, loadPhoto: loadMedia, color, signal: stop.signal, onProgress: tell,
     });
     s.close();
-    preview({ title: big, color, blobs: [blob], name: `${big.replace(/[\\/:*?"<>|]/g, ' ')}-영상` });
+    preview({ title: big, color, blobs: [blob], name: `${safeName(big)}-영상` });
     const before = count(entries), shown = reel ? planReel(picked, style).photos : buildTimeline(picked).scenes.filter(x => x.photo).length;
     if (shown < before) toast(`사진 ${before}장에서 비슷한 사진은 빼고 ${shown}장을 골라 담았어요.`);
   } catch (e) {

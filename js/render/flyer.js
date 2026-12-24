@@ -2,7 +2,8 @@
  * 맛집 전단지. 사진이 주인공인 잡지 지면처럼 짠다.
  * 한 곳이면 사진을 크게 깐 표지, 여러 곳이면 첫 집이 표지가 되고 나머지는 사진 비율을 살려 두 줄로 흐른다.
  */
-import { canvas, toBlob, cover, block, stars, fontsReady, SERIF, BODY } from './canvas.js';
+import { canvas, cover, block, stars, fontsReady, SERIF, BODY } from './canvas.js';
+import { framed } from './frame.js';
 import { pages } from './text.js';
 import { hueOf, toneFrom } from './tone.js';
 
@@ -30,22 +31,17 @@ function shade(ctx, y, h, from, to) {
 }
 
 /** places: [{name, category, area, menu, comment, address, rating, image}] */
-export async function flyer({ title, places, from }) {
+export async function flyer({ title, places, sign }) {
   await fontsReady();
   // 사진이 있는 집이 표지에 오도록 앞으로 옮긴다. 나머지 순서는 그대로 둔다.
   const first = places.find(p => p.image), order = first ? [first, ...places.filter(p => p !== first)] : places;
   const tone = toneOf(order), sheets = pages(order, PER_PAGE);
-  return Promise.all(sheets.map((list, n) => places.length === 1 ? poster(title, list[0], from, tone) : spread(title, list, from, n, sheets.length, tone)));
+  return Promise.all(sheets.map((list, n) => places.length === 1 ? poster(title, list[0], sign, tone) : spread(title, list, sign, n, sheets.length, tone)));
 }
 
-function crop(c, H) {
-  const [out, o] = canvas(W, Math.ceil(H));
-  o.drawImage(c, 0, 0);
-  return toBlob(out);
-}
 const facts = p => [p.category, p.area].filter(Boolean).join(', ');
 
-function poster(title, p, from, tone) {
+function poster(title, p, sign, tone) {
   const photoH = p.image ? Math.round(W / ratio(p.image, 0.8, 1.15)) : 420;
   const [c, ctx] = canvas(W, photoH + 1100);
   ctx.fillStyle = tone.deep; ctx.fillRect(0, 0, W, c.height);
@@ -61,12 +57,11 @@ function poster(title, p, from, tone) {
   if (p.rating) { stars(ctx, p.rating, M, y, 17, tone.light, 'rgba(255,255,255,.22)'); y += 62; }
   if (p.menu) y = block(ctx, `추천 메뉴: ${p.menu}`, M, y, { font: SERIF, size: 46, color: tone.light, width: W - M * 2, lines: 2, leading: 1.3 }) + 14;
   if (p.comment) y = block(ctx, p.comment, M, y, { font: BODY, size: 38, color: '#fff', width: W - M * 2, lines: 5, leading: 1.5 }) + 10;
-  const foot = [p.address, from && `${from}의 추천`].filter(Boolean);
-  if (foot.length) {
+  if (p.address) {
     y += 22; ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(M, y, W - M * 2, 2); y += 26;
-    for (const line of foot) y = block(ctx, line, M, y, { font: BODY, size: 32, color: tone.dim, width: W - M * 2, lines: 2, leading: 1.45 });
+    y = block(ctx, p.address, M, y, { font: BODY, size: 32, color: tone.dim, width: W - M * 2, lines: 2, leading: 1.45 });
   }
-  return crop(c, y + 52);
+  return framed(c, sign, y + 52);
 }
 
 /** 이름, 별, 추천 메뉴, 한 줄 평. 아래쪽 y를 돌려준다. */
@@ -79,11 +74,11 @@ function words(ctx, p, x, y, width, tone, big) {
   return y;
 }
 
-function spread(title, list, from, n, total, tone) {
+function spread(title, list, sign, n, total, tone) {
   const [c, ctx] = canvas(W, 1500 + list.length * 1000);
   ctx.fillStyle = tone.paper; ctx.fillRect(0, 0, W, c.height);
   const lead = n === 0 && list[0].image ? list[0] : null, rest = lead ? list.slice(1) : list;
-  const headH = lead ? 860 : 330, byline = [from ? `${from}의 추천` : '직접 가 보고 고른 곳', total > 1 && `${n + 1}/${total}`].filter(Boolean).join(', ');
+  const headH = lead ? 860 : 330, byline = ['직접 가 보고 고른 곳', total > 1 && `${n + 1}/${total}`].filter(Boolean).join(', ');
   ctx.fillStyle = tone.deep; ctx.fillRect(0, 0, W, headH);
   if (lead) { cover(ctx, lead.image, 0, 0, W, headH); shade(ctx, headH - 480, 481, tone.clear, tone.deep); }
   const size = fit(ctx, title, W - M * 2, lead ? 132 : 100, 72);
@@ -114,5 +109,5 @@ function spread(title, list, from, n, total, tone) {
     ctx.fillStyle = tone.line; ctx.fillRect(M, y, W - M * 2, 2);
     y = words(ctx, p, M, y + 28, W - M * 2, tone, false) + 32;
   }
-  return crop(c, y + 24);
+  return framed(c, sign, y + 24);
 }

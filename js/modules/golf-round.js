@@ -1,5 +1,6 @@
 /** 라운딩: 레슨과 달리 그날의 추억을 남긴다. 골프 기록 가운데 type이 round인 것. */
 import { h, button, sheet } from '../core/ui.js';
+import { shareButton } from '../core/share.js';
 import { koDate, monthOf } from '../core/dates.js';
 import { scene } from './golf-scene.js';
 
@@ -27,6 +28,8 @@ export function roundArt(records, r) {
 }
 export const roundsIn = (records, month) => records.filter(r => isRound(r) && monthOf(r.date) === month).length;
 export const roundBrief = (r, ctx) => ({ title: r.course, sub: ['라운딩', score(r), membersOf(r).join(', ')].filter(Boolean).join(', '), text: r.note, photos: r.photos ?? [], art: r.photos?.length ? null : roundArt(ctx.records, r) });
+/** 공유 이미지에 넣을 내용 */
+export const roundNote = r => ({ title: r.course, sub: [`라운딩 ${koDate(r.date)}${r.feel ? `, ${r.feel}` : ''}`, membersOf(r).length > 0 && `함께: ${membersOf(r).join(', ')}`].filter(Boolean).join('\n'), score: score(r) });
 export const roundText = r => [`골프 라운딩: ${r.course}${r.score ? ` (${score(r)})` : ''}`, membersOf(r).length > 0 && `함께: ${membersOf(r).join(', ')}`, r.note].filter(Boolean).join('\n');
 
 const words = r => h('div', { class: 'lesson-text round-text' }, h('div', { class: 'round-top' }, h('div', {}, h('b', { class: 'name' }, r.course), h('small', {}, [koDate(r.date), r.feel].filter(Boolean).join(', '))), r.score && h('b', { class: 'score' }, score(r))),
@@ -37,10 +40,10 @@ export function roundCard(ctx, r, open) {
   return h('li', { class: 'card round' }, h('button', { type: 'button', class: 'card-main', onclick: open },
     photos.length ? h('span', { class: `gallery n${Math.min(3, photos.length)}` }, photos.slice(0, 3).map((p, i) => h('span', {}, ctx.photo(p, ''), i === 2 && more > 0 && h('i', {}, `+${more}`)))) : roundArt(ctx.records, r), words(r)));
 }
-export function openRound(ctx, r, color) {
+export function openRound(ctx, r, color, share) {
   const s = sheet('라운딩', { color });
   if (r.photos?.length) s.body.append(h('div', { class: 'strip' }, r.photos.map(p => ctx.media(p, r.course))), words(r));
   else { s.body.classList.add('lesson-view'); s.body.append(roundArt(ctx.records, r), words(r)); }
   s.body.append(ctx.linkRow(r));
-  s.foot.append(button('고치기', () => { s.close(); ctx.edit(r); }, 'quiet'));
+  s.foot.append(button('고치기', () => { s.close(); ctx.edit(r); }, 'quiet'), shareButton(async () => { await share(); s.close(); }));
 }

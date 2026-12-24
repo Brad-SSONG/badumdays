@@ -1,8 +1,8 @@
 /** 육아: 아이가 자라는 순간을 모으고, 그때와 지금을 나란히 본다. 아이 정보는 type이 child인 기록이다. */
-import { h, button, sheet, attempt } from '../core/ui.js';
+import { h, button, sheet } from '../core/ui.js';
 import { ymd, koDate, shortDate } from '../core/dates.js';
 import { photoImage } from '../core/photos.js';
-import { preview } from '../core/share.js';
+import { preview, shareButton, signOf } from '../core/share.js';
 import { ageLabel, yearsAt, daysOld, children, isChild, momentsOf, byAge, shots, firstPair, nearest, gap, bucketName, labelOf, ideas, sortDay } from './kids-age.js';
 import { color } from './kids-color.js';
 import { WAIT } from '../core/album.js';
@@ -64,14 +64,11 @@ function compare(ctx, kid, all) {
   const years = [...new Set(all.filter(x => x.year < pair.now.year).map(x => x.year))];
   const frame = (side, i) => { const x = pair[side]; return h('button', { type: 'button', 'aria-label': `${side === 'then' ? '그때' : '지금'} 사진 바꾸기, ${names[i]}`, onclick: () => choose(ctx, kid, all, side) },
     h('span', { class: 'frame' }, ctx.photo(x.photo, '')), h('b', {}, names[i]), h('small', {}, x.r.date ? month(x.r.date) : '날짜 모름')); };
-  const send = button('한 장으로 보내기', attempt(async () => {
-    send.disabled = true;
-    try {
-      const sides = await Promise.all(['then', 'now'].map(async (k, i) => ({ image: await photoImage(pair[k].photo), age: names[i], when: pair[k].r.date ? month(pair[k].r.date) : '' })));
-      const { thenNow } = await import('../render/then-now.js');
-      preview({ title: '그때와 지금', color, blobs: [await thenNow({ title, name: '', color, sides })], name: '그때와 지금' });
-    } finally { send.disabled = false; }
-  }), 'main', 'share');
+  const send = shareButton(async () => {
+    const sides = await Promise.all(['then', 'now'].map(async (k, i) => ({ image: await photoImage(pair[k].photo), age: names[i], when: pair[k].r.date ? month(pair[k].r.date) : '' })));
+    const { thenNow } = await import('../render/then-now.js');
+    preview({ title: '그때와 지금', color, blobs: [await thenNow({ title, sides, sign: signOf(ctx, color, '육아 기록') })], name: '그때와 지금' });
+  });
   return h('section', { class: 'duo' }, h('h2', {}, title), h('div', { class: 'frames' }, frame('then', 0), frame('now', 1)),
     years.length > 1 && h('div', { class: 'chips scroll', role: 'group', 'aria-label': '비교할 나이' }, years.map(n => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(pair.then.year === n),
       onclick: () => { pairs.set(kid.id, { then: nearest(all.filter(x => x.year === n), pair.now), now: pair.now }); ctx.refresh(); } }, bucketName(n)))), send);
