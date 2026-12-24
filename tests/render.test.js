@@ -22,8 +22,11 @@ test('장면은 빈틈없이 날짜 순서로 이어진다', () => {
   assert.deepEqual([...new Set(t.scenes.slice(1).map(s => s.date))], ['2026-12-03', '2026-12-09', '2026-12-20']);
   assert.equal(t.scenes.at(-1).photo, null);
 });
-test('하루에 사진은 세 장까지 나눠 보여 준다', () => {
-  assert.equal(buildTimeline([day(1, 7)]).scenes.length, 1 + 3);
+test('날이 적으면 사진을 더 담고, 날이 많으면 하루 세 장까지 고르게 고른다', () => {
+  assert.equal(buildTimeline([day(1, 7)]).scenes.length, 1 + 7);
+  const trip = buildTimeline([1, 2, 3, 4].map(n => day(n, 34))), first = trip.scenes.filter(s => s.date === '2026-12-01').map(s => s.photo);
+  assert.equal(first.length, 12); assert.equal(first[0], 'p1-0'); assert.equal(first.at(-1), 'p1-33'); assert.ok(trip.total <= MAX_TOTAL);
+  assert.equal(buildTimeline(Array.from({ length: 29 }, (_, i) => day(i + 1, 7))).scenes.length, 1 + 29 * 3);
 });
 
 const mono = s => [...s].length * 10;
@@ -60,4 +63,12 @@ test('전단지 색은 사진에서 가장 진한 색을 따르고, 색이 없�
   const px = (...c) => c.flatMap(([r, g, b]) => [r, g, b, 255]);
   const hue = hueOf(px([200, 30, 40], [190, 25, 30], [120, 120, 118], [90, 120, 90])); assert.ok(hue > 345 || hue < 15, String(hue));
   assert.equal(hueOf(px([120, 120, 120], [250, 250, 250])), null); assert.equal(toneFrom(null).deep, toneFrom(158).deep);
+});
+
+import { apart, distinct } from '../js/render/similar.js';
+test('비슷한 사진은 가장 또렷한 한 장만, 원래 순서로 남긴다', () => {
+  const pic = (seed, shift = 0, light = 0) => Array.from({ length: 12 * 12 }, (_, i) => { const x = i % 12 + shift, y = Math.floor(i / 12); return [0, 1, 2].map(c => 128 + 90 * Math.sin(x * 0.6 * (seed + c) + y * 0.4 * seed) + light); }).flat();
+  assert.ok(apart(pic(1), pic(1, 1, 15)) < 5, '조금 움직이고 밝기만 다르면 같은 사진이다'); assert.ok(apart(pic(1), pic(2)) > 30);
+  const looks = new Map([['a', { px: pic(1), sharp: 5 }], ['b', { px: pic(2), sharp: 5 }], ['c', { px: pic(1, 1), sharp: 9 }]]);
+  assert.deepEqual(distinct(['a', 'b', '동영상', 'c'], looks), ['c', 'b', '동영상']);
 });

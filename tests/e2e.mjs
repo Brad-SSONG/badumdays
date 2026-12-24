@@ -259,7 +259,8 @@ await step('폴더에 사진 136장을 넣으면 진행이 보이고, 찍은 날
   const files = Array.from({ length: 136 }, (_, i) => ({ name: `${i}.jpg`, mimeType: 'image/jpeg', buffer: i === 60 ? Buffer.from('깨진 파일') : withTaken(pic, `2026:08:0${1 + i % 4} 10:00:00`) }));
   await q.locator('#f-photos').setInputFiles(files); await q.getByText(/^136장 중 \d+장째 넣고 있어요/).waitFor(); await shot(q, '28-progress');
   await q.getByText('135장을 넣었어요. 열 수 없는 1장은 뺐어요.').waitFor({ timeout: 60000 }).catch(async e => { throw new Error(`${await q.locator('.loading-photos').innerText()}에서 멈춤\n${e.message}`); }); assert.equal(await q.locator('.thumb').count(), 135); await q.getByText('사진을 찍은 4일에').scrollIntoViewIfNeeded(); await shot(q, '29-by-day'); await b(q, '저장').click();
-  await q.getByRole('heading', { name: '가족 여행' }).waitFor(); await q.getByText('2026. 8. 1. ~ 2026. 8. 4., 기록 4개').waitFor(); await shot(q, '30-trip'); await c.close();
+  await q.getByRole('heading', { name: '가족 여행' }).waitFor(); await q.getByText('2026. 8. 1. ~ 2026. 8. 4., 기록 4개').waitFor(); await shot(q, '30-trip');
+  await b(q, '가족 여행 영상 만들기').click(); await q.getByText('비슷한 사진은 가장 또렷한 한 장만').waitFor(); await b(q, '영상 만들기').click(); await q.getByText('사진 135장에서 비슷한 사진은 빼고 4장을 골라 담았어요.').waitFor({ timeout: 60000 }); await c.close();
 });
 await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 안에서는 Chrome으로 보낸다', async () => {
   const ua = 'Mozilla/5.0 (Linux; Android 16; SM-S931N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36';
@@ -268,7 +269,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.7, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.7\.1, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();
