@@ -3,10 +3,12 @@ import { koDate, koMonth, ymd, toDate, monthOf, monthDays, addMonths } from '../
 import { structure } from './golf-text.js';
 import { scene, faceArt } from './golf-scene.js';
 import { CLUBS, clubOf } from './golf-club.js';
+import { isRound, roundFields, roundCard, openRound, roundBrief, roundText, roundsIn } from './golf-round.js';
 import { practiceDays, toggleDay, ago, suggest, countIn, FEELS, latestFeel, setFeel, moodOf, asOf } from './golf-practice.js';
 
 const color = { field: '#6F9079', on: '#0F2016' };
 const RECENT = 14;
+let show = '';
 
 function shape(text) {
   const t = structure(text);
@@ -20,7 +22,7 @@ const lesson = r => [h('b', { class: 'name' }, r.topic), h('small', {}, [koDate(
   h('div', { class: 'parts' }, part('고칠 점', r.fix, 'fix'), part('배운 점', r.learned), part('연습할 것', r.practice, 'key'))];
 const picture = (records, r) => scene({ number: numberOf(records, r), practices: practiceDays(r).length, club: clubOf(r), mood: moodOf(r), gloomy: latestFeel(r) === '안 됨', squat: /라이|읽/.test(r.topic) || numberOf(records, r) % 2 === 0 });
 /** 날짜 순서로 몇 번째 레슨인지 */
-const numberOf = (records, r) => [...records].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt).findIndex(x => x.id === r.id) + 1;
+const numberOf = (records, r) => records.filter(x => !isRound(x)).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt).findIndex(x => x.id === r.id) + 1;
 const summary = r => {
   const days = practiceDays(r);
   return h('div', { class: 'tally' }, h('b', {}, String(days.length), h('small', {}, '회 연습')), h('span', {}, days.length ? `마지막 연습 ${ago(days.at(-1), ymd())}` : '아직 연습 전이에요'));
@@ -44,6 +46,7 @@ function feelPicker(r, save) {
 }
 
 function open(ctx, start) {
+  if (isRound(start)) return openRound(ctx, start, color);
   let r = start, month = monthOf(ymd());
   const s = sheet('레슨 카드', { color });
   const log = h('section', { class: 'log' });
@@ -68,7 +71,9 @@ function open(ctx, start) {
 }
 
 export default {
-  id: 'golf', name: '골프', noun: '레슨 노트', color, icon: 'M8 20V4l9 4-9 4M5 20h9',
+  id: 'golf', name: '골프', noun: '골프 기록', color, icon: 'M8 20V4l9 4-9 4M5 20h9',
+  /** 더하기를 누르면 무엇을 적을지 먼저 고른다. type이 없는 기록은 레슨이다. */
+  variants: [{ type: '', noun: '레슨 노트', hint: '배운 점과 연습할 것', icon: 'M6 4h12v16H6zM9 9h6M9 13h6' }, { type: 'round', noun: '라운딩', hint: '사진, 함께 간 사람, 그날의 노트', icon: 'M8 20V4l9 4-9 4M5 20h9', fields: roundFields }],
   fields: [
     { key: 'date', label: '레슨 날짜', type: 'date', required: true, today: true },
     { key: 'topic', label: '주제', type: 'text', required: true, suggest: true, placeholder: '아이언 백스윙' },
@@ -79,29 +84,34 @@ export default {
     { key: 'coach', label: '코치', type: 'text', suggest: true },
     { key: 'photos', label: '사진', type: 'photos' },
   ],
-  title: r => r.topic,
+  title: r => isRound(r) ? r.course : r.topic,
   days: r => [r.date, ...practiceDays(r)],
   /** 레슨은 없이 연습만 한 날. 하루 화면에서 큰 카드 대신 한 줄 도장으로 보인다. */
   light: (r, date) => r.date !== date, lightName: '골프 연습',
   brief(r, date, ctx) {
+    if (isRound(r)) return roundBrief(r, ctx);
     const nth = practiceDays(r).indexOf(date) + 1, feel = nth && r.feels?.[date];
     if (r.date !== date) return { stamp: faceArt(moodOf(asOf(r, date))), title: r.topic, sub: `${nth}번째 연습${feel ? `, ${feel}` : ''}` };
     return { title: r.topic, sub: [r.date === date && `레슨${r.coach ? ` (${r.coach})` : ''}`, nth > 0 && `${nth}번째 연습${feel ? `, ${feel}` : ''}`].filter(Boolean).join(', '), art: picture(ctx.records, asOf(r, date)) };
   },
-  toDiary: r => ({ date: r.date, text: [`골프 레슨: ${r.topic}`, r.learned].filter(Boolean).join('\n') }),
+  toDiary: r => ({ date: r.date, text: isRound(r) ? roundText(r) : [`골프 레슨: ${r.topic}`, r.learned].filter(Boolean).join('\n') }),
   open,
   view(ctx) {
     const today = ymd(), month = monthOf(today), list = [...ctx.records].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
-    const next = suggest(list, today).slice(0, 2);
+    const lessons = list.filter(r => !isRound(r)), rounds = list.filter(isRound), mixed = lessons.length > 0 && rounds.length > 0;
+    if (!mixed) show = '';
+    const seen = show === 'round' ? rounds : show === 'lesson' ? lessons : list, played = roundsIn(list, month);
+    const next = suggest(lessons, today).slice(0, 2);
     return {
-      head: [h('h1', {}, '골프 노트'), list.length > 0 && h('p', { class: 'lead' }, `${koMonth(month)}에 ${countIn(list, month)}번 연습했어요`),
+      head: [h('h1', {}, '골프 노트'), list.length > 0 && h('p', { class: 'lead' }, `${koMonth(month)}에 ${countIn(lessons, month)}번 연습${played ? `하고 ${played}번 라운딩` : ''}했어요`),
         next.length > 0 && h('div', { class: 'next' }, h('b', {}, '이번에 연습해 볼 것'), next.map(r => h('button', { type: 'button', onclick: () => open(ctx, r) },
-          h('span', {}, r.practice || r.topic), h('small', {}, practiceDays(r).length ? `${ago(practiceDays(r).at(-1), today)}에 마지막으로 연습` : '아직 연습 전'))))],
-      body: list.length ? h('ul', { class: 'cards' }, list.map(r => h('li', { class: 'card lesson' },
+          h('span', {}, r.practice || r.topic), h('small', {}, practiceDays(r).length ? `${ago(practiceDays(r).at(-1), today)}에 마지막으로 연습` : '아직 연습 전')))),
+        mixed && h('div', { class: 'chips scroll' }, [['', '전체'], ['lesson', `레슨 ${lessons.length}`], ['round', `라운딩 ${rounds.length}`]].map(([id, name]) => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(show === id), onclick: () => { show = id; ctx.refresh(); } }, name)))],
+      body: list.length ? h('ul', { class: 'cards' }, seen.map(r => isRound(r) ? roundCard(ctx, r, () => open(ctx, r)) : h('li', { class: 'card lesson' },
         h('button', { type: 'button', class: 'card-main', onclick: () => open(ctx, r) },
           picture(list, r), h('div', { class: 'lesson-text' }, lesson(r), r.photos?.length > 0 && h('div', { class: 'photos' }, r.photos.slice(0, 3).map(p => ctx.photo(p, ''))))),
         h('div', { class: 'card-foot' }, h('div', {}, summary(r), trail(r)), todayButton(ctx, r), feelPicker(r, change => ctx.patch(r, change))))))
-        : ctx.empty('첫 레슨을 적어 보세요', '레슨이 끝나고 잊기 전에 배운 점과 고칠 점을 남겨 두세요.'),
+        : ctx.empty('첫 골프 기록을 적어 보세요', '레슨에서 배운 점이나 라운딩에서 함께한 사람과 사진을 남겨 두세요.'),
     };
   },
 };

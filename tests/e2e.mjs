@@ -41,7 +41,7 @@ await step('와인 기록 추가, 필수 칸 확인, 새로고침 뒤 유지', a
   const [w] = await Promise.all([p.waitForEvent('filechooser'), p.getByText('사진 추가').click()]);
   await w.setFiles('icons/icon-512.png');
   await p.locator('.thumb').waitFor();
-  await b(p, '피노 누아').click(); await p.getByText('피노 누아의 맛 특징 채우기').click();
+  await b(p, '피노 누아').click(); await p.locator('.told-you').getByText('어울리는 음식').waitFor();
   assert.match(await p.getByLabel('맛 특징').inputValue(), /체리/); assert.match(await p.getByLabel('어울리는 음식').inputValue(), /오리/);
   await b(p, '저장').click();
   await p.getByText('하루 기록에도 남길까요?').waitFor(); await shot(p, '13-to-diary');
@@ -158,6 +158,15 @@ await step('달력에서 날을 누르면 그날의 모든 기록이 종류별�
   assert.equal(await today.locator('.marks svg').count(), (await today.getAttribute('aria-label')).split(', ').length - 1, '달력 칸에 메뉴 아이콘'); await today.click(); const row = s.locator('.week .picked'); assert.ok(await row.locator('.kind').getByText('골프').count()); await row.locator('.with-art').first().click(); await s.locator('.lesson-view').waitFor(); await b(s, '닫기').click();
   const days = await s.locator('.life .day.has').count(); await b(s, '골프만 보기').click(); assert.equal(await s.locator('.entry').count(), 0); assert.ok(await s.locator('.life .day.has').count() <= days);
   await b(s, '골프만 보기').click(); assert.equal(await s.locator('.life .day.has').count(), days);
+});
+await step('라운딩을 멤버와 노트로 남기고, 하루 화면에서 본다', async () => {
+  await tab(s, '골프'); await b(s, '골프 기록 적기').click(); await s.getByRole('button', { name: /라운딩/ }).last().click();
+  await s.getByLabel('골프장').fill('가람 CC'); await b(s, '민수').click(); await b(s, '지영').click(); assert.equal(await s.locator('#f-members').inputValue(), '민수, 지영');
+  await b(s, '최고였어요').click(); await s.getByLabel('스코어').fill('88'); await s.getByLabel('그날의 노트').fill('마지막 홀 버디'); await b(s, '저장').click(); await b(s, '아니요').click();
+  const card = s.locator('.card.round', { hasText: '가람 CC' }); await card.locator('.scene[aria-label*="라운딩"]').waitFor(); assert.match(await card.innerText(), /88타[\s\S]*민수[\s\S]*마지막 홀 버디/);
+  await b(s, '라운딩 2').click(); assert.equal(await s.locator('.lesson').count(), 0); await shot(s, '17-round'); await b(s, '전체').click(); await s.locator('.lesson').first().waitFor();
+  await card.locator('.card-main').click(); await b(s, '고치기').click(); assert.equal(await s.getByLabel('골프장').inputValue(), '가람 CC'); await b(s, '닫기').click();
+  await tab(s, '하루'); await s.locator('.week .picked').getByText('가람 CC').waitFor();
 });
 await step('연습만 한 날은 큰 그림 없이 한 줄 도장으로 나오고, 누르면 레슨 카드가 열린다', async () => {
   const stamp = s.locator('.life .day', { has: s.locator('.marks .light') }).first(); assert.match(await stamp.getAttribute('aria-label'), /골프 연습/);

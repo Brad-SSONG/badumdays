@@ -2,13 +2,16 @@ import { h, button, starRow } from '../core/ui.js';
 import { preview } from '../core/share.js';
 import { pick } from '../core/picker.js';
 import { photoImage } from '../core/photos.js';
-import { GRAPE_NAMES, findGrape, tasteText } from '../data/grapes.js';
+import { GRAPE_NAMES } from '../data/grapes.js';
+import { guessWine } from '../data/wines.js';
 import { ymd } from '../core/dates.js';
 import { markDays } from './day.js';
 import { wineCard } from '../render/wine-card.js';
 
 const color = { field: '#6F3F4D', on: '#F9E6EA' };
 let kind = '';
+/** 비어 있는 칸 가운데 이름, 산지, 품종으로 알 수 있는 것 */
+const missing = r => Object.fromEntries(Object.entries(guessWine(r)?.values ?? {}).filter(([k]) => !String(r[k] ?? '').trim()));
 const facts = r => [r.vintage, r.kind, r.region, r.grape].filter(Boolean).join(', ');
 const asText = r => [`${r.name}${r.vintage ? ` ${r.vintage}` : ''}`, [r.kind, r.region, r.grape].filter(Boolean).join(', '), r.rating ? '★'.repeat(r.rating) : '', r.comment, r.taste, r.pairing && `어울리는 음식: ${r.pairing}`].filter(Boolean).join('\n');
 
@@ -22,20 +25,19 @@ export default {
   id: 'wine', name: '와인', noun: '와인', color, icon: 'M8 4h8c.6 5-1 8-4 8s-4.600-3-4-8zM12 12v7M8.500 20h7',
   fields: [
     { key: 'photos', label: '사진', type: 'photos' },
-    { key: 'name', label: '이름', type: 'text', required: true, placeholder: '라벨에 적힌 이름' },
+    { key: 'name', label: '이름', type: 'text', required: true, placeholder: '라벨에 적힌 이름 그대로' },
     { key: 'vintage', label: '빈티지', type: 'text', numeric: true, placeholder: '2019' },
     { key: 'kind', label: '종류', type: 'choice', options: ['레드', '화이트', '스파클링', '로제', '기타'] },
     { key: 'rating', label: '별점', type: 'rating' },
-    { key: 'comment', label: '한 줄 평', type: 'textarea', placeholder: '맛, 향, 같이 먹은 음식' },
+    { key: 'comment', label: '한 줄 평', type: 'textarea', placeholder: '맛은 몰라도 괜찮아요. 누구와 마셨는지, 또 마시고 싶은지' },
     { key: 'date', label: '마신 날', type: 'date', today: true },
     { key: 'region', label: '산지', type: 'text', suggest: true, placeholder: '프랑스 보르도' },
-    { key: 'grape', label: '품종', type: 'text', suggest: true, options: GRAPE_NAMES, placeholder: '카베르네 소비뇽', assist: text => {
-      const g = findGrape(text);
-      return g && { label: `${g.name}의 맛 특징 채우기`, values: { taste: tasteText(g), pairing: g.food }, done: '이 품종의 일반적인 특징이에요. 마셔 보고 고쳐 주세요.' };
-    } },
-    { key: 'taste', label: '맛 특징', type: 'textarea', placeholder: '품종을 고르면 채울 수 있어요' },
+    { key: 'grape', label: '품종', type: 'text', suggest: true, options: GRAPE_NAMES, placeholder: '카베르네 소비뇽' },
+    { key: 'taste', label: '맛 특징', type: 'textarea', placeholder: '이름, 산지, 품종을 적으면 저절로 채워져요' },
     { key: 'pairing', label: '어울리는 음식', type: 'text' },
   ],
+  infer: Object.assign(guessWine, { under: 'name' }),
+  actions: (ctx, r) => Object.keys(missing(r)).length ? [{ label: '맛 특징과 어울리는 음식 채우기', run: async () => { const next = { ...r, ...missing(r) }; await ctx.patch(r, missing(r)); ctx.open(next); } }] : [],
   title: r => r.name,
   days: markDays,
   brief: r => ({ title: r.name, sub: facts(r), rating: r.rating, text: r.comment || r.taste?.split('\n')[0], photo: r.photos?.[0] }),

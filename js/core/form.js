@@ -13,9 +13,10 @@ const drafts = {
  * 필드 목록으로 입력 화면을 만든다.
  * field: {key, label, type, required, placeholder, options, suggest}
  * type: text | textarea | date | rating | choice | photos
+ * infer(values)는 적은 내용으로 알 수 있는 { label, values }를 돌려준다. 아직 손대지 않은 칸만 채우고, 적은 내용이 바뀌면 함께 바꾼다.
  * onSave(values, {added, dropped})가 끝나면 닫힌다.
  */
-export function openForm({ title, color, fields, values = {}, draftKey, known = {}, saveLabel = '저장', onSave, onDelete }) {
+export function openForm({ title, color, fields, values = {}, draftKey, known = {}, infer, saveLabel = '저장', onSave, onDelete }) {
   const state = { ...values }, added = new Map(), dropped = new Set();
   let dirty = false;
   const draft = draftKey && drafts.read(draftKey);
@@ -33,31 +34,40 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
   } });
 
   const setters = {};
-  /** 비어 있는 칸만 채운다. 직접 쓴 글은 덮어쓰지 않는다. */
-  const fill = values => {
-    for (const [k, v] of Object.entries(values)) if (!String(state[k] ?? '').trim()) { state[k] = v; setters[k]?.(v); }
-    touch();
+  const touched = new Set(Object.keys(state).filter(k => String(state[k] ?? '').trim())), told = infer && h('p', { class: 'told-you', role: 'status' });
+  let filled = {};
+  const guess = () => {
+    if (!infer) return;
+    const g = infer(Object.fromEntries(Object.entries(state).filter(([k]) => touched.has(k)))), next = {};
+    for (const f of fields) {
+      const k = f.key;
+      if (touched.has(k) || !setters[k]) continue;
+      const v = g?.values[k] ?? '';
+      if (v) next[k] = v;
+      if (v || filled[k]) { state[k] = v; setters[k](v); }
+    }
+    filled = next;
+    const names = fields.filter(f => filled[f.key]).map(f => f.label);
+    told.replaceChildren(...(names.length ? [`${g.label ? `${g.label} 와인이에요. ` : ''}일반적인 특징으로 ${names.join(', ')} 칸을 채웠어요. 다르면 고치세요.`] : []));
   };
+  /** 직접 고친 칸은 그 뒤로 자동으로 바꾸지 않는다. */
+  const byHand = k => { touched.add(k); delete filled[k]; touch(); guess(); };
   const inputs = {
     text: f => {
       const input = h('input', { id: `f-${f.key}`, type: 'text', placeholder: f.placeholder, autocomplete: 'off', enterkeyhint: 'next', inputmode: f.numeric && 'numeric',
-        oninput: () => { state[f.key] = input.value; touch(); } });
+        oninput: () => { state[f.key] = input.value; byHand(f.key); } });
       input.value = state[f.key] ?? '';
-      const picks = f.suggest ? [...new Set([...(known[f.key] ?? []), ...(f.options ?? [])])].slice(0, 12) : [];
-      const help = f.assist && h('div', { class: 'assist' });
-      const offer = () => {
-        const a = help && f.assist(input.value);
-        help?.replaceChildren(...(a ? [button(a.label, () => { fill(a.values); toast(a.done); }, 'chip')] : []));
-      };
-      setters[f.key] = v => { input.value = v; offer(); };
-      input.addEventListener('input', offer);
-      offer();
+      const split = t => t.split(/[,、]/).map(x => x.trim()).filter(Boolean);
+      const seen = f.many ? (known[f.key] ?? []).flatMap(split) : known[f.key] ?? [];
+      const picks = f.suggest ? [...new Set([...seen, ...(f.options ?? [])])].slice(0, 12) : [];
+      const add = p => !f.many ? p : split(input.value).includes(p) ? split(input.value).filter(x => x !== p).join(', ') : [...split(input.value), p].join(', ');
+      setters[f.key] = v => { input.value = v; };
       return [input, picks.length > 0 && h('div', { class: 'chips' }, picks.map(p =>
-        button(p, () => { state[f.key] = p; setters[f.key](p); touch(); }, 'chip'))), help];
+        button(p, () => { state[f.key] = add(p); input.value = state[f.key]; byHand(f.key); }, 'chip')))];
     },
     textarea: f => {
       const grow = () => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
-      const t = h('textarea', { id: `f-${f.key}`, rows: 3, placeholder: f.placeholder, oninput: () => { state[f.key] = t.value; grow(); touch(); } });
+      const t = h('textarea', { id: `f-${f.key}`, rows: 3, placeholder: f.placeholder, oninput: () => { state[f.key] = t.value; grow(); byHand(f.key); } });
       t.value = state[f.key] ?? '';
       setters[f.key] = v => { t.value = v; grow(); };
       requestAnimationFrame(grow);
@@ -80,7 +90,8 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
     choice: f => {
       const row = h('div', { class: 'chips', role: 'group', 'aria-label': f.label });
       const paint = () => row.replaceChildren(...f.options.map(o => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(state[f.key] === o),
-        onclick: () => { state[f.key] = state[f.key] === o ? '' : o; touch(); paint(); } }, o)));
+        onclick: () => { state[f.key] = state[f.key] === o ? '' : o; byHand(f.key); paint(); } }, o)));
+      setters[f.key] = paint;
       paint();
       return row;
     },
@@ -120,7 +131,8 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
   s.body.append(...(draft ? [h('p', { class: 'note' }, '쓰던 내용을 불러왔어요. 새로 고른 사진은 다시 골라 주세요.')] : []),
     ...fields.map(f => h('div', { class: 'field' },
       ['rating', 'choice', 'photos'].includes(f.type) ? h('span', { class: 'label' }, f.label) : h('label', { class: 'label', for: `f-${f.key}` }, f.label, f.required && h('em', {}, '꼭 적기')),
-      inputs[f.type](f))));
+      inputs[f.type](f), told && f.key === infer.under && told)));
+  guess();
 
   const saveBtn = button(saveLabel, attempt(async () => {
     const missing = fields.find(f => f.required && !String(state[f.key] ?? '').trim());

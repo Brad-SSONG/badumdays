@@ -3,15 +3,15 @@
  * 파일을 더하면 FILES에 적고, 올리기 전에 npm run release로 VERSION을 바꾼다.
  * 여기서 지우는 것은 앱 파일 묶음뿐이다. 사용자의 기록(IndexedDB)은 건드리지 않는다.
  */
-const VERSION = 'ff2b25b6ef';
+const VERSION = '0ee8dc0d07';
 const PREFIX = 'ilsang-files', CACHE = `${PREFIX}-${VERSION}`;
 const FILES = ['./', 'css/app.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png',
   'fonts/gamja-flower-korean-400-normal.woff2', 'fonts/gamja-flower-latin-400-normal.woff2',
   'fonts/do-hyeon-korean-400-normal.woff2', 'fonts/do-hyeon-latin-400-normal.woff2', 'vendor/mp4-muxer.mjs',
   'js/app.js', 'js/config.js', 'js/sample.js',
   ...['backup', 'dates', 'db', 'form', 'clips', 'install', 'to-diary', 'update', 'photos', 'picker', 'settings', 'share', 'ui'].map(f => `js/core/${f}.js`),
-  ...['day', 'diary', 'diary-scope', 'diary-video', 'food', 'golf', 'golf-club', 'golf-figure', 'golf-practice', 'golf-scene', 'golf-text', 'wine', 'wish'].map(f => `js/modules/${f}.js`),
-  'js/data/grapes.js', ...['canvas', 'encode', 'flyer', 'text', 'timeline', 'video', 'wine-card'].map(f => `js/render/${f}.js`)];
+  ...['day', 'diary', 'diary-scope', 'diary-video', 'food', 'golf', 'golf-club', 'golf-figure', 'golf-practice', 'golf-round', 'golf-scene', 'golf-text', 'wine', 'wish'].map(f => `js/modules/${f}.js`),
+  'js/data/grapes.js', 'js/data/wines.js', ...['canvas', 'encode', 'flyer', 'text', 'timeline', 'video', 'wine-card'].map(f => `js/render/${f}.js`)];
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   await (await caches.open(CACHE)).addAll(FILES.map(f => new Request(f, { cache: 'reload' })));

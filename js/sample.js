@@ -47,6 +47,7 @@ export async function addSamples() {
   await f('바다식당', '제주 애월', '한식', '갈치조림', '부모님 모시고 가기 좋다', 5, 2, `${prev}-08`);
   await add('golf', { date: today, practices: [day - 1, day - 4, day - 6].filter(d => d > 0).reverse().map(d => `${monthOf(today)}-${String(d).padStart(2, '0')}`), topic: '아이언 백스윙', coach: '김 프로', learned: '1) 발을 모으고 서서, 공을 가운데 두기 2) 팔이 8시까지 가면, 잠깐 멈추기 3) 배꼽을 목표로 돌리기', fix: '공을 퍼 올린다 > 낮게 깔려 간다 > 거리가 들쭉날쭉하다', practice: '하프 스윙으로 7번 아이언 50개' });
   await add('golf', { date: `${prev}-20`, topic: '벙커 샷', coach: '김 프로', learned: '공 뒤 5cm 모래를 친다', fix: '끝까지 휘두르기', practice: '벙커 20개', practices: [`${prev}-22`, `${prev}-25`] });
+  await add('golf', { type: 'round', date: `${prev}-28`, course: '푸른언덕 CC', members: '민수, 지영, 현우', feel: '최고였어요', score: '92', note: '안개가 걷히자마자 첫 버디. 내려오는 길에 먹은 순두부까지 완벽했다' }, [['green', 2, true]]);
   await add('wish', { name: '한라산 정상에서 일출 보기', note: '겨울엔 아이젠 챙기기' });
   await add('wish', { name: '싱글 스코어 기록하기' });
   await add('wish', { name: '부모님과 온천 여행', doneDate: `${prev}-16`, doneText: '두 분이 정말 좋아하셨다', donePhotos: [] }, [['sunset', 1, false]]);

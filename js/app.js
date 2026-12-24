@@ -23,6 +23,8 @@ export const app = {
   async reload() { records = await db.allRecords(); render(); },
 };
 
+/** 한 모듈이 여러 종류를 적으면(골프의 레슨과 라운딩) 그 기록에 맞는 이름과 칸을 고른다. */
+const shapeOf = (m, r) => ({ ...m, ...m.variants?.find(v => v.type === (r?.type ?? '')) });
 const allFields = m => [...m.fields, ...(m.extraFields ?? [])];
 const photosOf = r => [...(r.photos ?? []), ...(r.donePhotos ?? [])];
 
@@ -63,8 +65,8 @@ function context(m) {
     form({ title, fields, record, saveLabel, values, onDelete }) {
       const known = Object.fromEntries(fields.filter(f => f.suggest).map(f => [f.key, mine.map(r => r[f.key]).filter(Boolean)]));
       return openForm({
-        title, color: m.color, fields, saveLabel, known, onDelete, values: record ?? values,
-        draftKey: `draft:${m.id}:${record?.id ?? 'new'}:${fields[0].key}`,
+        title, color: m.color, fields, infer: m.infer, saveLabel, known, onDelete, values: record ?? values,
+        draftKey: `draft:${m.id}:${record?.id ?? 'new'}:${[(record ?? values)?.type, fields[0].key].filter(Boolean).join('-')}`,
         onSave: async (v, photos) => {
           const problem = m.validate?.(v, mine.filter(r => r.id !== record?.id));
           if (problem) throw new Error(problem);
@@ -76,11 +78,14 @@ function context(m) {
       });
     },
     add(given) {
+      if (m.variants && given?.type === undefined) return chooseVariant(m, type => ctx.add({ ...given, type }));
+      const shape = shapeOf(m, given);
+      if (given?.type === '') given = Object.fromEntries(Object.entries(given).filter(([k]) => k !== 'type'));
       const values = { ...m.preset?.(), ...given };
       const had = m.existing?.(values, mine);
-      return had ? ctx.edit(had) : ctx.form({ title: `${m.noun} 적기`, fields: m.fields, values });
+      return had ? ctx.edit(had) : ctx.form({ title: `${shape.noun} 적기`, fields: shape.fields, values });
     },
-    edit: r => ctx.form({ title: `${m.noun} 고치기`, fields: m.fields, record: r, onDelete: async () => {
+    edit: r => ctx.form({ title: `${shapeOf(m, r).noun} 고치기`, fields: shapeOf(m, r).fields, record: r, onDelete: async () => {
       if (!(await ask('이 기록과 사진을 지울까요? 되돌릴 수 없어요.', '지우기', { danger: true }))) return false;
       await db.remove([r]);
       forget(photosOf(r));
@@ -91,6 +96,12 @@ function context(m) {
     open: r => m.open ? m.open(ctx, r) : detail(ctx, m, r),
   };
   return ctx;
+}
+
+function chooseVariant(m, pick) {
+  const s = sheet('무엇을 적을까요?', { color: m.color });
+  s.dialog.classList.add('short');
+  s.body.append(h('div', { class: 'choices' }, m.variants.map(v => h('button', { type: 'button', onclick: () => { s.close(); pick(v.type); } }, icon(v.icon), h('span', { class: 'txt' }, h('b', {}, v.noun), h('small', {}, v.hint))))));
 }
 
 function askDiary(m, r) {
