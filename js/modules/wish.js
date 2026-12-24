@@ -22,6 +22,7 @@ export default {
   extraFields: DONE,
   title: r => r.name,
   days: r => r.doneDate ? [r.doneDate] : [],
+  toDiary: r => r.doneDate ? { date: r.doneDate, text: [`위시 달성: ${r.name}`, r.doneText].filter(Boolean).join('\n'), photos: pictures(r) } : null,
   brief: r => ({ title: r.name, sub: took(r) || '이뤘어요!', text: r.doneText, photos: pictures(r), art: pictures(r).length ? null : starScene(), seal: stamp(r.doneDate) }),
   view(ctx) {
     const left = ctx.records.filter(r => !r.doneDate).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || a.createdAt - b.createdAt);

@@ -41,5 +41,6 @@ export function openRound(ctx, r, color) {
   const s = sheet('라운딩', { color });
   if (r.photos?.length) s.body.append(h('div', { class: 'strip' }, r.photos.map(p => ctx.media(p, r.course))), words(r));
   else { s.body.classList.add('lesson-view'); s.body.append(roundArt(ctx.records, r), words(r)); }
+  s.body.append(ctx.linkRow(r));
   s.foot.append(button('고치기', () => { s.close(); ctx.edit(r); }, 'quiet'));
 }

@@ -91,6 +91,7 @@ function open(ctx, r) {
   s.body.append(...[r.photos?.length && h('div', { class: 'strip' }, r.photos.map(p => ctx.media(p, headline(r)))),
     h('article', { class: 'kid-moment' }, r.title && h('h3', {}, r.title), r.said && h('blockquote', {}, r.said), r.text && h('p', { class: 'prose' }, r.text),
       h('small', {}, [children(ctx.records).length > 1 && kid.name, r.date && `${r.date.slice(0, 4)}년 ${koDate(r.date)}`].filter(Boolean).join(', ')))].filter(Boolean));
+  s.body.append(ctx.linkRow(r));
   s.foot.append(button('고치기', () => { s.close(); ctx.edit(r); }, 'quiet'));
 }
 

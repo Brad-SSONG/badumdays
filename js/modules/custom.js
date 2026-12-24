@@ -50,7 +50,7 @@ export function buildMenu(def, m = {}) {
       if (on('count') && day(r) !== date) return { stamp: h('b', { class: 'nth' }, `${nth}회`), title: r.title, sub: `${nth}번째` };
       return { title: r.title, sub: nth && on('count') ? `${nth}번째` : '', rating: r.rating, text: r.text, photos: r.photos };
     },
-    toDiary: on('date') ? r => r.date ? { date: r.date, text: [`${def.name}: ${r.title}`, r.text].filter(Boolean).join('\n') } : null : undefined,
+    toDiary: r => day(r) ? { date: day(r), text: [`${def.name}: ${r.title}`, r.text].filter(Boolean).join('\n') } : null,
     view(ctx) {
       const list = [...ctx.records].sort((a, b) => (day(b) ?? '').localeCompare(day(a) ?? '') || b.createdAt - a.createdAt), month = monthOf(ymd());
       const times = list.reduce((n, r) => n + practiceDays(r).filter(d => d.startsWith(month)).length, 0);

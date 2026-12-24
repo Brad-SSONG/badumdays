@@ -4,6 +4,7 @@ import { albumButton, MOST, WAIT, watchCancel } from './album.js';
 import { takenOn } from './taken.js';
 import { isClip } from './db.js';
 import { ymd } from './dates.js';
+import { linkBox } from './link.js';
 
 const drafts = {
   read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
@@ -15,7 +16,7 @@ const drafts = {
  * 필드 목록으로 입력 화면을 만든다.
  * field: {key, label, type, required, placeholder, options, suggest}
  * choice의 options는 글자나 [저장할 값, 보일 이름].
- * type: text | textarea | date | rating | choice | photos
+ * type: text | textarea | date | rating | choice | photos | link(하루와 연동하기, 폴더는 diaryFolder에 담는다)
  * infer(values)는 적은 내용으로 알 수 있는 { label, values }를 돌려준다. 아직 손대지 않은 칸만 채우고, 적은 내용이 바뀌면 함께 바꾼다.
  * photos의 byDay는 찍은 날이 여럿일 때 날짜별로 나눠 담을지 묻는다. 나누기로 하면 taken에 사진마다의 날짜가 온다.
  * onSave(values, {added, dropped, taken})가 끝나면 닫힌다.
@@ -27,7 +28,7 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
   if (draft) { Object.assign(state, draft); dirty = true; }
   const touch = () => {
     dirty = true;
-    if (draftKey) drafts.write(draftKey, Object.fromEntries(fields.filter(f => f.type !== 'photos').map(f => [f.key, state[f.key]])));
+    if (draftKey) drafts.write(draftKey, Object.fromEntries(fields.filter(f => f.type !== 'photos').flatMap(f => f.type === 'link' ? [f.key, 'diaryFolder'] : [f.key]).map(k => [k, state[k]])));
   };
   const forget = () => draftKey && drafts.drop(draftKey);
 
@@ -99,6 +100,7 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
       paint();
       return row;
     },
+    link: f => linkBox({ on: state[f.key], folder: state.diaryFolder, names: f.names, onchange: (on, folder) => { state[f.key] = on; state.diaryFolder = folder; touch(); } }),
     photos: f => {
       state[f.key] = [...(state[f.key] ?? [])];
       const row = h('div', { class: 'photo-row' }), status = h('div', { class: 'loading-photos', role: 'status' }), days = h('div');
@@ -159,7 +161,7 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
   };
 
   s.body.append(...(draft ? [h('p', { class: 'note' }, '쓰던 내용을 불러왔어요. 새로 고른 사진은 다시 골라 주세요.')] : []),
-    ...fields.map(f => h('div', { class: 'field' },
+    ...fields.map(f => f.type === 'link' ? inputs.link(f) : h('div', { class: 'field' },
       ['rating', 'choice', 'photos'].includes(f.type) ? h('span', { class: 'label' }, f.label) : h('label', { class: 'label', for: `f-${f.key}` }, f.label, f.required && h('em', {}, '꼭 적기')),
       inputs[f.type](f), told && f.key === infer.under && told)));
   guess();

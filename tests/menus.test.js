@@ -18,7 +18,7 @@ test('고를 수 있는 모든 색에서 글씨가 읽힌다 (대비 4.5 이상)
 });
 test('직접 만든 메뉴는 켠 칸만 묻고, 횟수는 한 날마다 달력에 나온다', () => {
   const def = { id: 'x', name: '독서', icon: '책', color: 'navy', parts: ['rating', 'count'] }, m = buildMenu(def), r = { title: '책', practices: ['2026-12-01', '2026-12-03'], createdAt: 0 };
-  assert.deepEqual(m.fields.map(f => f.key), ['title', 'rating']); assert.deepEqual(m.days(r), r.practices); assert.equal(m.toDiary, undefined); assert.equal(m.icon, ICONS.책);
+  assert.deepEqual(m.fields.map(f => f.key), ['title', 'rating']); assert.deepEqual(m.days(r), r.practices); assert.equal(m.toDiary(r), null); assert.equal(m.icon, ICONS.책);
   const color = m.color; assert.equal(buildMenu({ ...def, color: 'sky' }, m).color, color); assert.equal(color.field, PALETTE.sky.field);
   assert.equal(buildMenu({ ...def, parts: [] }).days({ createdAt: new Date(2026, 11, 5).getTime() })[0], '2026-12-05');
 });

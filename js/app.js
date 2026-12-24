@@ -5,7 +5,7 @@ import { openForm } from './core/form.js';
 import { EMPTY, photoURL, stillURL, forget } from './core/photos.js';
 import { shortDate, toDate, ymd } from './core/dates.js';
 import { readSettings, writeSettings, openSettings, welcome, clearSamples } from './core/settings.js';
-import { offerDiary } from './core/to-diary.js';
+import { canLink, isLinked, folderOf, withoutCopy, copyOf, sameBytes, nearFolders, linkBox, saidLinked } from './core/link.js';
 import { fullBackupDay } from './core/backup-sheet.js';
 import { watchUpdates } from './core/update.js';
 import { fitFirstScreen } from './core/fit.js';
@@ -32,7 +32,7 @@ function menus() {
 const enabled = () => { const all = menus(), on = all.filter(m => !settings.off.includes(m.id)); return on.length ? on : all.slice(0, 1); };
 let tab = settings.tab;
 const current = () => { const on = enabled(); return on.find(m => m.id === tab) ?? on[0]; };
-function go(id) { tab = id; settings.tab = id; writeSettings(settings); render(); page.scrollTop = 0; }
+function go(id) { tab = id; current().home?.(); settings.tab = id; writeSettings(settings); render(); page.scrollTop = 0; }
 
 export const app = {
   get records() { return records; },
@@ -51,12 +51,24 @@ const fieldsOf = (m, records) => typeof m.fields === 'function' ? m.fields(recor
 const allFields = m => [...m.fields, ...(m.extraFields ?? [])];
 const photosOf = r => [...(r.photos ?? []), ...(r.donePhotos ?? [])];
 
+const diaryOf = () => records.filter(r => r.module === 'diary');
+const latest = r => records.find(x => x.id === r.id) ?? r;
+/** 예전에 하루 글에 베껴 둔 것이 있으면 덜어 낸다. 이제는 기록 자체가 하루 화면에 나오므로 두 번 보이지 않게 한다. */
+async function dropCopy(m, r) {
+  const copy = copyOf(m, r, diaryOf());
+  if (!copy) return null;
+  return withoutCopy(m, r, diaryOf(), copy.photos?.length ? sameBytes(copy.photos, photosOf(r), await db.photosById([...copy.photos, ...photosOf(r)])) : new Set());
+}
+
 function context(m) {
   const mine = records.filter(r => r.module === m.id);
-  const store = async (r, { added = [], dropped = [] } = {}) => {
-    await db.save([r], added, dropped);
+  const store = async (r, { added = [], dropped = [], before } = {}) => {
+    const old = r.inDiary === undefined || !before ? null : await dropCopy(m, before), day = old?.next && { ...old.next, updatedAt: Date.now() };
+    dropped = [...dropped, ...(old?.dropped ?? [])];
+    await db.save([r, ...(day ? [day] : [])], added, dropped);
+    if (old && !day) await db.remove([{ ...old.had, photos: [] }]);
     forget(dropped);
-    records = [...records.filter(x => x.id !== r.id), r];
+    records = [...records.filter(x => x.id !== r.id && x.id !== old?.had.id), r, ...(day ? [day] : [])];
     db.askToKeep();
     m.afterSave?.(r);
     render();
@@ -84,7 +96,7 @@ function context(m) {
       records = [...records.filter(r => !ids.has(r.id)), ...next];
       render();
     },
-    /** 여러 기록과 사진을 한 번에 더한다. 하루 기록에 남길지는 묻지 않는다. */
+    /** 여러 기록과 사진을 한 번에 더한다. 하루와는 연동하지 않은 채로 둔다. */
     async addAll(list, photos) {
       await db.save(list, photos);
       db.askToKeep();
@@ -99,11 +111,27 @@ function context(m) {
       render();
       return true;
     },
-    patch: (r, changes) => store({ ...r, ...changes, updatedAt: Date.now() }),
+    patch: (r, changes) => store({ ...latest(r), ...changes, updatedAt: Date.now() }),
+    /** 하루와 연동했는지. 하루 화면은 연동한 기록만 보여 준다. */
+    linked: r => isLinked(m, r, diaryOf()),
+    folderOf: r => folderOf(m, r, diaryOf()),
+    /** 기록을 크게 볼 때 넣는 "하루와 연동하기" 칸 */
+    linkRow(r) {
+      if (!canLink(m, r) || !enabled().some(x => x.id === 'diary')) return '';
+      const folder = ctx.folderOf(latest(r));
+      return linkBox({ on: ctx.linked(latest(r)), folder, names: nearFolders(diaryOf(), m.days(r)[0], folder), onchange: async (inDiary, diaryFolder) => {
+        const now = latest(r), was = ctx.linked(now);
+        await store({ ...now, inDiary, diaryFolder, updatedAt: Date.now() }, { before: now });
+        if (was !== inDiary) saidLinked(inDiary);
+      } });
+    },
     form({ title, fields, record, saveLabel, values, onDelete, onSaved }) {
       const known = Object.fromEntries(fields.filter(f => f.suggest).map(f => [f.key, mine.map(r => r[f.key]).filter(Boolean)]));
+      const datable = m.id !== 'diary' && m.days && enabled().some(x => x.id === 'diary') && (m.def || fields.some(f => f.key === 'date' || f.key === 'doneDate'));
+      const before = record && latest(record), folder = before ? folderOf(m, before, diaryOf()) : '';
+      if (datable) fields = [...fields, { key: 'inDiary', type: 'link', names: nearFolders(diaryOf(), before && m.days(before)[0], folder) }];
       return openForm({
-        title, color: m.color, fields, infer: m.infer, saveLabel, known, onDelete, values: record ?? values,
+        title, color: m.color, fields, infer: m.infer, saveLabel, known, onDelete, values: datable ? { ...(before ?? values), inDiary: Boolean(before && ctx.linked(before)), diaryFolder: folder } : before ?? values,
         draftKey: `draft:${m.id}:${record?.id ?? 'new'}:${[(record ?? values)?.type, fields[0].key].filter(Boolean).join('-')}`,
         onSave: async (v, photos) => {
           const now = Date.now();
@@ -118,10 +146,9 @@ function context(m) {
           }
           const problem = m.validate?.(v, mine.filter(r => r.id !== record?.id));
           if (problem) throw new Error(problem);
-          const saved = { createdAt: now, id: db.newId(), ...record, ...v, module: m.id, updatedAt: now };
-          await store(saved, photos);
+          const saved = { createdAt: now, id: db.newId(), ...before, ...v, module: m.id, updatedAt: now };
+          await store(saved, { ...photos, before });
           if (onSaved) setTimeout(() => onSaved(saved));
-          if (!record && m.toDiary?.(saved)) setTimeout(() => askDiary(m, saved));      // 입력 화면이 닫힌 다음에 묻는다
         },
       });
     },
@@ -134,10 +161,10 @@ function context(m) {
       const had = m.existing?.(values, mine);
       return had ? ctx.edit(had) : ctx.form({ title: `${shape.noun} 적기`, fields: fieldsOf(shape, mine), values });
     },
-    edit: r => ctx.form({ title: `${shapeOf(m, r).noun} 고치기`, fields: fieldsOf(shapeOf(m, r), mine), record: r, onDelete: async () => {
-      if (!(await ask('이 기록과 사진을 지울까요? 되돌릴 수 없어요.', '지우기', { danger: true }))) return false;
-      await db.remove([r]);
-      forget(photosOf(r));
+    edit: (r, now = latest(r)) => ctx.form({ title: `${shapeOf(m, r).noun} 고치기`, fields: fieldsOf(shapeOf(m, r), mine), record: now, onDelete: async () => {
+      if (!(await ask(`이 기록과 사진을 지울까요?${ctx.linked(now) ? ' 하루 화면에서도 사라져요.' : ''} 되돌릴 수 없어요.`, '지우기', { danger: true }))) return false;
+      await db.remove([now]);
+      forget(photosOf(now));
       records = records.filter(x => x.id !== r.id);
       render();
       return true;
@@ -153,25 +180,12 @@ function chooseVariant(m, pick) {
   s.body.append(h('div', { class: 'choices' }, m.variants.map(v => h('button', { type: 'button', onclick: () => { s.close(); pick(v.type); } }, icon(v.icon), h('span', { class: 'txt' }, h('b', {}, v.noun), h('small', {}, v.hint))))));
 }
 
-function askDiary(m, r) {
-  const diary = enabled().find(x => x.id === 'diary');
-  if (!diary) return;
-  offerDiary({
-    diary: records.filter(x => x.module === 'diary'), entry: m.toDiary(r), color: diary.color, photos: r.photos ?? [],
-    save: async ({ record, values }, added) => {
-      const now = Date.now(), day = { id: db.newId(), createdAt: now, ...record, ...values, module: 'diary', updatedAt: now };
-      await db.save([day], added);
-      records = [...records.filter(x => x.id !== day.id), day];
-      render();
-    },
-  });
-}
-
 function detail(ctx, m, r) {
   const s = sheet(m.title(r), { color: m.color });
   const value = f => f.type === 'rating' ? starRow(r[f.key]) : f.type === 'date' ? shortDate(r[f.key]) : r[f.key];
   s.body.append(
     photosOf(r).length > 0 && h('div', { class: 'strip' }, photosOf(r).map(p => ctx.media(p, m.title(r)))) || '',
+    ctx.linkRow(r),
     h('dl', { class: 'facts' }, allFields(m).filter(f => f.type !== 'photos' && r[f.key] && r[f.key] !== m.title(r))
       .map(f => h('div', {}, h('dt', {}, f.label), h('dd', { class: 'prose' }, value(f))))),
     h('div', { class: 'stack' }, (m.actions?.(ctx, r) ?? []).map(a => button(a.label, attempt(async () => { s.close(); await a.run(); }), 'wide'))));
@@ -216,7 +230,7 @@ function render() {
     h('button', { type: 'button', class: 'fab', 'aria-label': `${m.noun} 적기`, onclick: () => ctx.add() }, icon('plus')),
     h('nav', { class: 'tabs', 'aria-label': '기록 종류' }, bar.map(x => h('button', {
       type: 'button', 'aria-current': x === m ? 'page' : null, style: { '--tab': x.color.field, '--tab-on': x.color.on },
-      onclick: () => x === m ? page.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) : go(x.id),
+      onclick: () => x === m ? (m.home?.() && render(), page.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })) : go(x.id),
     }, icon(x.icon), x.name)), more.length > 0 && h('button', { type: 'button', class: 'more', 'aria-haspopup': 'dialog', 'aria-current': inMore ? 'page' : null, style: inMore && { '--tab': m.color.field, '--tab-on': m.color.on }, onclick: () => openMore(app, more, x => go(x.id)) }, icon(inMore ? m.icon : 'more'), '더 보기')));
   root.querySelectorAll('.scroll').forEach((e, i) => { e.scrollLeft = scrolls[i] ?? 0; });
   fitFirstScreen(page, over);

@@ -42,8 +42,8 @@ export const withPosters = ids => ids.flatMap(id => isClip(id) ? [id, `${id}:pos
 export const mediaOf = r => withPosters([...(r.photos ?? []), ...(r.donePhotos ?? [])]);
 export const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 export const allRecords = () => run(['records'], 'readonly', s => s.records.all());
-export const allPhotos = () => run(['photos'], 'readonly', s => s.photos.all());
 export const photoIds = () => run(['photos'], 'readonly', s => s.photos.keys());
+export const photosById = async ids => (await Promise.all(ids.map(id => run(['photos'], 'readonly', s => s.photos.get(id))))).filter(Boolean);
 export async function photoBlob(id) {
   const p = await run(['photos'], 'readonly', s => s.photos.get(id));
   return p ? new Blob([p.buf], { type: p.type }) : null;

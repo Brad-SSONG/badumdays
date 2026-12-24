@@ -35,7 +35,7 @@ export async function addSamples() {
     const ids = [];
     for (const [name, k, tall] of pics) { const p = draw(name, k, tall); photos.push(p.ready); ids.push(p.id); }
     const key = data.donePhotos ? 'donePhotos' : 'photos';
-    records.push({ id: newId(), module, sample: true, createdAt: now + records.length, updatedAt: now, ...data, photos: [], [key]: ids });
+    records.push({ id: newId(), module, sample: true, ...(module !== 'diary' && { inDiary: Boolean(data.inDiary) }), createdAt: now + records.length, updatedAt: now, ...data, photos: [], [key]: ids });
   };
   const today = ymd(), prev = addMonths(monthOf(today), -1), day = Number(today.slice(8));
   const lines = ['퇴근길 하늘이 예뻐서 한참 서 있었다', '새로 생긴 카페. 창가 자리가 좋다', '오랜만에 다 같이 저녁', '연습장 다녀온 날. 드라이버가 조금 잡힌다', '집에서 와인 한 잔', '비 오는 날엔 역시 국물'];
@@ -47,18 +47,18 @@ export async function addSamples() {
   for (const [i, k] of ['sunset', 'bowl', 'sunset', 'coffee'].entries()) await add('diary', { date: `${prev}-${10 + i}`, folder: '강릉 여행', text: trip[i] }, [[k, i, i !== 1]]);
 
   const on = n => `${monthOf(today)}-${String(Math.max(1, day - n)).padStart(2, '0')}`;
-  await add('wine', { date: on(2), name: '샤또 노을 리저브', vintage: '2018', kind: '레드', region: '프랑스 보르도', grape: '메를로', rating: 5, comment: '블랙베리 향이 진하고 끝이 길다. 양갈비와 최고였다.' }, [['bottle', 0, true]]);
+  await add('wine', { inDiary: true, date: on(2), name: '샤또 노을 리저브', vintage: '2018', kind: '레드', region: '프랑스 보르도', grape: '메를로', rating: 5, comment: '블랙베리 향이 진하고 끝이 길다. 양갈비와 최고였다.' }, [['bottle', 0, true]]);
   await add('wine', { date: on(8), name: '바람언덕 샤르도네', vintage: '2021', kind: '화이트', region: '호주', grape: '샤르도네', rating: 4, comment: '버터 향이 부담스럽지 않다. 회보다는 구운 생선에.' }, [['bottle', 1, true]]);
   await add('wine', { date: `${prev}-24`, name: '첫눈 브뤼', kind: '스파클링', region: '이탈리아', rating: 4, comment: '모임 첫 잔으로 좋다' });
   const f = (name, area, category, menu, comment, rating, k, date) => add('food', { date, name, area, category, menu, comment, rating }, k == null ? [] : [['bowl', k, false]]);
   await f('골목국수', '성수동', '한식', '들기름 막국수', '12시 전에 가야 안 기다린다', 5, 0, on(5));
   await f('화덕공방', '성수동', '양식', '감자 피자', '네 명이면 피자 둘에 파스타 하나', 4, 1, `${prev}-26`);
-  await add('food', { date: on(3), name: '낮은커피', area: '성수동', category: '카페', menu: '크림 라떼', comment: '2층 창가 자리', rating: 4 }, [['coffee', 0, false]]);
+  await add('food', { inDiary: true, date: on(3), name: '낮은커피', area: '성수동', category: '카페', menu: '크림 라떼', comment: '2층 창가 자리', rating: 4 }, [['coffee', 0, false]]);
   await f('별채 이자카야', '성수동', '술집', '모둠 꼬치', '예약 필수', 4, null, on(8));
   await f('바다식당', '제주 애월', '한식', '갈치조림', '부모님 모시고 가기 좋다', 5, 2, `${prev}-08`);
-  await add('golf', { date: today, practices: [day - 1, day - 4, day - 6].filter(d => d > 0).reverse().map(d => `${monthOf(today)}-${String(d).padStart(2, '0')}`), topic: '어프로치 거리 맞추기', coach: '김 프로', learned: '1) 발을 모으고 서서, 공을 가운데 두기 2) 팔이 8시까지 가면, 잠깐 멈추기 3) 배꼽을 목표로 돌려, 4시에서 끝내기', fix: '공을 퍼 올린다 > 낮게 깔려 간다 > 거리가 들쭉날쭉하다', practice: '20m, 30m, 40m를 10개씩' });
+  await add('golf', { inDiary: true, date: today, practices: [day - 1, day - 4, day - 6].filter(d => d > 0).reverse().map(d => `${monthOf(today)}-${String(d).padStart(2, '0')}`), topic: '어프로치 거리 맞추기', coach: '김 프로', learned: '1) 발을 모으고 서서, 공을 가운데 두기 2) 팔이 8시까지 가면, 잠깐 멈추기 3) 배꼽을 목표로 돌려, 4시에서 끝내기', fix: '공을 퍼 올린다 > 낮게 깔려 간다 > 거리가 들쭉날쭉하다', practice: '20m, 30m, 40m를 10개씩' });
   await add('golf', { date: `${prev}-20`, topic: '벙커 샷', coach: '김 프로', learned: '공 뒤 5cm 모래를 친다', fix: '끝까지 휘두르기', practice: '벙커 20개', practices: [`${prev}-22`, `${prev}-25`] });
-  await add('golf', { type: 'round', date: `${prev}-28`, course: '푸른언덕 CC', members: '민수, 지영, 현우', feel: '최고였어요', score: '92', note: '안개가 걷히자마자 첫 버디. 내려오는 길에 먹은 순두부까지 완벽했다' }, [['green', 2, true]]);
+  await add('golf', { inDiary: true, type: 'round', date: `${prev}-28`, course: '푸른언덕 CC', members: '민수, 지영, 현우', feel: '최고였어요', score: '92', note: '안개가 걷히자마자 첫 버디. 내려오는 길에 먹은 순두부까지 완벽했다' }, [['green', 2, true]]);
   const kid = newId(), year = Number(today.slice(0, 4)), at = (n, md) => `${year - n}${md}`;
   records.push({ id: kid, module: 'kids', type: 'child', sample: true, name: '첫째', birth: at(9, '-03-14'), createdAt: now, updatedAt: now });
   const grow = (date, data, k) => add('kids', { child: kid, date, ...data }, k == null ? [] : [['kid', k, true]]);
@@ -66,9 +66,9 @@ export async function addSamples() {
   await grow(at(5, '-11-08'), { title: '첫 유치원 소풍', said: '바람도 같이 가자' }, 1);
   await grow(at(2, '-11-15'), { title: '첫 발표회' }, 2);
   await grow(at(2, '-05-02'), { said: '아빠는 왜 회사에 안 가면 안 돼?' });
-  await grow(`${prev}-21`, { title: '달리기 대회', text: '끝까지 달렸다' }, 3);
+  await grow(`${prev}-21`, { inDiary: true, title: '달리기 대회', text: '끝까지 달렸다' }, 3);
   await add('wish', { name: '한라산 정상에서 일출 보기', note: '겨울엔 아이젠 챙기기' });
   await add('wish', { name: '싱글 스코어 기록하기' });
-  await add('wish', { name: '부모님과 온천 여행', doneDate: `${prev}-16`, doneText: '두 분이 정말 좋아하셨다', donePhotos: [] }, [['sunset', 1, false]]);
+  await add('wish', { name: '부모님과 온천 여행', inDiary: true, doneDate: `${prev}-16`, doneText: '두 분이 정말 좋아하셨다', donePhotos: [] }, [['sunset', 1, false]]);
   await save(records, await Promise.all(photos));
 }

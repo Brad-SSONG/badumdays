@@ -78,7 +78,7 @@ function open(ctx, start) {
   paint();
   s.body.classList.add('lesson-view');
   s.body.append(picture(ctx.records, forToday(r, ymd())), h('div', { class: 'lesson-text' }, lesson(r)),
-    ...(r.photos?.length ? [h('div', { class: 'photos' }, r.photos.map(p => ctx.media(p, r.topic)))] : []), log);
+    ...(r.photos?.length ? [h('div', { class: 'photos' }, r.photos.map(p => ctx.media(p, r.topic)))] : []), ctx.linkRow(r), log);
   s.foot.append(button('고치기', () => { s.close(); ctx.edit(r); }, 'quiet'));
 }
 
