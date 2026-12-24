@@ -35,7 +35,7 @@ export default {
     { key: 'photos', label: '사진과 3초 동영상', type: 'photos', clips: true, byDay: true },
     { key: 'text', label: '오늘의 몇 글자', type: 'textarea', placeholder: '무슨 일이 있었나요?' },
     { key: 'date', label: '날짜', type: 'date', required: true, today: true },
-    { key: 'folder', label: '폴더', type: 'text', suggest: true, placeholder: '홍콩 여행 (없으면 비워 두세요)' },
+    { key: 'folder', label: '폴더', type: 'text', suggest: true, placeholder: '강릉 여행 (없으면 비워 두세요)' },
   ],
   /** 새 기록은 지금 보고 있는 폴더에 담는다. */
   preset: () => ({ folder }),
@@ -72,7 +72,7 @@ function allFolders(ctx, names) {
 }
 
 function newFolder(ctx) {
-  const input = h('input', { type: 'text', id: 'folder-name', maxLength: 20, placeholder: '홍콩 여행' });
+  const input = h('input', { type: 'text', id: 'folder-name', maxLength: 20, placeholder: '강릉 여행' });
   const s = sheet('새 폴더', { color });
   s.body.append(h('div', { class: 'field' }, h('label', { class: 'label', for: 'folder-name' }, '폴더 이름'), input),
     h('p', { class: 'hint' }, '여행이나 프로젝트처럼 따로 모아 볼 기록을 담아요. 폴더별로 영상을 만들 수 있어요.'));

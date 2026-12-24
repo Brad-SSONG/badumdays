@@ -1,4 +1,5 @@
 /** 백업 파일 만들기(사진을 넣을지 고르기)와 불러오기 */
+import { withoutSamples } from './samples.js';
 import { h, sheet, button, ask, toast, attempt } from './ui.js';
 import * as db from './db.js';
 import { pack, unpack, mergeRecords, missingPhotos } from './backup.js';
@@ -19,7 +20,7 @@ export function lastBackups(s) {
 }
 
 export function openBackup(app, done) {
-  const records = app.records.filter(r => !r.sample), { owner, order, colors, off } = app.settings, about = { owner, order, colors, off };
+  const records = withoutSamples(app.records), { owner, order, colors, off } = app.settings, about = { owner, order, colors, off };
   let full = app.settings.backupPhotos ?? true, ready, open = true;
   const s = sheet('백업 파일 만들기', { onclose: () => { open = false; } });
   const status = h('div', { class: 'loading-photos', role: 'status' });

@@ -68,6 +68,7 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 .fab { transition: transform .2s, opacity .2s; } .reading .fab:not(:focus-visible) { transform: translateY(24px); opacity: 0; pointer-events: none; }
 .fab .icon { width: 28px; height: 28px; }
 
+.sample { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; padding: 4px 4px 4px 16px; border-radius: 10px; background: var(--on); color: var(--field); font-weight: 700; } .sample .btn { min-height: 44px; padding: 8px 14px; background: var(--field); color: var(--on); }
 .callout { background: var(--soft); border-radius: 6px; padding: 14px 16px; display: grid; gap: 12px; }
 .empty { padding: 28px 0; display: grid; gap: 12px; justify-items: start; } .empty p { color: var(--quiet); max-width: 30em; }
 

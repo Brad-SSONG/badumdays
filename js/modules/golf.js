@@ -88,7 +88,7 @@ export default {
   variants: [{ type: '', noun: '레슨 노트', hint: '배운 점과 연습할 것', icon: 'M6 4h12v16H6zM9 9h6M9 13h6' }, { type: 'round', noun: '라운딩', hint: '사진, 함께 간 사람, 그날의 노트', icon: 'M8 20V4l9 4-9 4M5 20h9', fields: roundFields }],
   fields: [
     { key: 'date', label: '레슨 날짜', type: 'date', required: true, today: true },
-    { key: 'topic', label: '주제', type: 'text', required: true, suggest: true, placeholder: '아이언 백스윙' },
+    { key: 'topic', label: '주제', type: 'text', required: true, suggest: true, placeholder: '벙커 샷' },
     { key: 'club', label: '클럽 (비워 두면 주제를 보고 골라요)', type: 'choice', options: CLUBS },
     { key: 'learned', label: '배운 점', type: 'textarea' },
     { key: 'fix', label: '고칠 점', type: 'textarea' },

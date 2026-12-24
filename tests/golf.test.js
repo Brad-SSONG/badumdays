@@ -42,7 +42,7 @@ test('단계 앞에 쓴 말도 잃지 않는다', () => assert.deepEqual(structu
 import { clubOf } from '../js/modules/golf-club.js';
 test('적은 내용에서 클럽을 알아본다. 직접 고른 것이 먼저다', () => {
   const c = topic => clubOf({ topic });
-  assert.equal(c('아이언 백스윙'), '아이언'); assert.equal(c('7번 하프 스윙'), '아이언');
+  assert.equal(c('아이언 탄도'), '아이언'); assert.equal(c('7번 하프 스윙'), '아이언');
   assert.equal(c('드라이버 비거리'), '드라이버'); assert.equal(c('우드 티샷'), '드라이버');
   assert.equal(c('벙커 샷'), '웨지'); assert.equal(c('56도 어프로치'), '웨지'); assert.equal(c('라이 읽기'), '퍼터'); assert.equal(c('숏퍼트'), '퍼터');
   assert.equal(clubOf({ topic: '손목', practice: '웨지로 30개' }), '웨지');

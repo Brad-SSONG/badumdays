@@ -50,7 +50,7 @@ test('되돌릴 때는 더 최근에 고친 쪽을 남긴다', () => {
 });
 test('같은 날이라도 폴더가 다르면 따로 불러온다', () => {
   const d = (id, folder) => ({ id, module: 'diary', date: '2026-12-01', updatedAt: 1, ...(folder && { folder }) });
-  assert.deepEqual(mergeRecords([d('a')], [d('b', '홍콩 여행'), d('c')]).map(r => r.id), ['b']);
+  assert.deepEqual(mergeRecords([d('a')], [d('b', '강릉 여행'), d('c')]).map(r => r.id), ['b']);
 });
 
 import { plan } from '../js/core/fit.js';
@@ -62,4 +62,11 @@ test('첫 화면에서 잘리는 카드는 다음 화면으로 넘기고, 앞 �
   assert.deepEqual(plan([card(300, 700)], 750, 400), { shrink: 442 }); assert.equal(plan([card(300, 700)], 650, 400), null);
   assert.ok(plan([card(200, 100), card(314, 400)], 700).rest > 0);
   assert.equal(plan([{ ...card(200, 150), max: 160 }, card(364, 400)], 600).grow, 10);     // 그림이 잘릴 만큼은 늘리지 않는다
+});
+
+import { samplesOf, withoutSamples } from '../js/core/samples.js';
+test('손댄 예시와 내 기록이 딸린 아이는 예시로 지우지 않고 백업에도 넣는다', () => {
+  const R = [{ id: 'a', sample: true, createdAt: 5, updatedAt: 1 }, { id: '고침', sample: true, createdAt: 5, updatedAt: 90 }, { id: '내것', createdAt: 5, updatedAt: 5 },
+    { id: '아이', sample: true, createdAt: 1, updatedAt: 1 }, { id: '아이2', sample: true, createdAt: 1, updatedAt: 1 }, { id: '순간', child: '아이', createdAt: 9, updatedAt: 9 }, { id: 'b', sample: true, child: '아이2', createdAt: 5, updatedAt: 1 }];
+  assert.deepEqual(samplesOf(R).map(r => r.id), ['a', '아이2', 'b']); assert.deepEqual(withoutSamples(R).map(r => r.id), ['고침', '내것', '아이', '순간']);
 });

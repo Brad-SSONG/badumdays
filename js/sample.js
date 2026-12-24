@@ -1,4 +1,4 @@
-/** 둘러보기용 예시 기록. 가게와 와인 이름은 지어낸 것이다. */
+/** 둘러보기용 예시 기록. 모두 지어낸 것이다. 실제로 누가 쓴 글이나 이름을 옮겨 적지 않는다. */
 import { canvas, toBlob } from './render/canvas.js';
 import { ymd, monthOf, addMonths } from './core/dates.js';
 import { newId, save } from './core/db.js';
@@ -43,8 +43,8 @@ export async function addSamples() {
   for (const [m, dates] of [[prev, [2, 5, 9, 14, 18, 23, 27]], [monthOf(today), [day, day - 1, day - 3, day - 4, day - 8, day - 12].filter(d => d > 0)]])
     for (const [i, d] of dates.entries()) await add('diary', { date: `${m}-${String(d).padStart(2, '0')}`, text: lines[i % 6] }, i === 2 ? [[kinds[i], i, true], ['coffee', 1, false]] : [[kinds[i % 6], i, i % 2 === 0]]);
 
-  const trip = ['공항 가는 길. 드디어 떠난다', '아침은 완탕면', '해 질 무렵 전망대', '골목 카페에서 쉬는 오후'];
-  for (const [i, k] of ['sunset', 'bowl', 'sunset', 'coffee'].entries()) await add('diary', { date: `${prev}-${10 + i}`, folder: '홍콩 여행', text: trip[i] }, [[k, i, i !== 1]]);
+  const trip = ['기차 타고 바다 보러 간다', '아침은 순두부', '해 질 무렵 바닷가', '커피 거리에서 쉬는 오후'];
+  for (const [i, k] of ['sunset', 'bowl', 'sunset', 'coffee'].entries()) await add('diary', { date: `${prev}-${10 + i}`, folder: '강릉 여행', text: trip[i] }, [[k, i, i !== 1]]);
 
   const on = n => `${monthOf(today)}-${String(Math.max(1, day - n)).padStart(2, '0')}`;
   await add('wine', { date: on(2), name: '샤또 노을 리저브', vintage: '2018', kind: '레드', region: '프랑스 보르도', grape: '메를로', rating: 5, comment: '블랙베리 향이 진하고 끝이 길다. 양갈비와 최고였다.' }, [['bottle', 0, true]]);
@@ -56,7 +56,7 @@ export async function addSamples() {
   await add('food', { date: on(3), name: '낮은커피', area: '성수동', category: '카페', menu: '크림 라떼', comment: '2층 창가 자리', rating: 4 }, [['coffee', 0, false]]);
   await f('별채 이자카야', '성수동', '술집', '모둠 꼬치', '예약 필수', 4, null, on(8));
   await f('바다식당', '제주 애월', '한식', '갈치조림', '부모님 모시고 가기 좋다', 5, 2, `${prev}-08`);
-  await add('golf', { date: today, practices: [day - 1, day - 4, day - 6].filter(d => d > 0).reverse().map(d => `${monthOf(today)}-${String(d).padStart(2, '0')}`), topic: '아이언 백스윙', coach: '김 프로', learned: '1) 발을 모으고 서서, 공을 가운데 두기 2) 팔이 8시까지 가면, 잠깐 멈추기 3) 배꼽을 목표로 돌리기', fix: '공을 퍼 올린다 > 낮게 깔려 간다 > 거리가 들쭉날쭉하다', practice: '하프 스윙으로 7번 아이언 50개' });
+  await add('golf', { date: today, practices: [day - 1, day - 4, day - 6].filter(d => d > 0).reverse().map(d => `${monthOf(today)}-${String(d).padStart(2, '0')}`), topic: '어프로치 거리 맞추기', coach: '김 프로', learned: '1) 발을 모으고 서서, 공을 가운데 두기 2) 팔이 8시까지 가면, 잠깐 멈추기 3) 배꼽을 목표로 돌려, 4시에서 끝내기', fix: '공을 퍼 올린다 > 낮게 깔려 간다 > 거리가 들쭉날쭉하다', practice: '20m, 30m, 40m를 10개씩' });
   await add('golf', { date: `${prev}-20`, topic: '벙커 샷', coach: '김 프로', learned: '공 뒤 5cm 모래를 친다', fix: '끝까지 휘두르기', practice: '벙커 20개', practices: [`${prev}-22`, `${prev}-25`] });
   await add('golf', { type: 'round', date: `${prev}-28`, course: '푸른언덕 CC', members: '민수, 지영, 현우', feel: '최고였어요', score: '92', note: '안개가 걷히자마자 첫 버디. 내려오는 길에 먹은 순두부까지 완벽했다' }, [['green', 2, true]]);
   const kid = newId(), year = Number(today.slice(0, 4)), at = (n, md) => `${year - n}${md}`;

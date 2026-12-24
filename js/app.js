@@ -4,7 +4,7 @@ import { h, button, icon, iconButton, sheet, ask, toast, attempt, starRow } from
 import { openForm } from './core/form.js';
 import { EMPTY, photoURL, stillURL, forget } from './core/photos.js';
 import { shortDate, toDate, ymd } from './core/dates.js';
-import { readSettings, writeSettings, openSettings, welcome } from './core/settings.js';
+import { readSettings, writeSettings, openSettings, welcome, clearSamples } from './core/settings.js';
 import { offerDiary } from './core/to-diary.js';
 import { fullBackupDay } from './core/backup-sheet.js';
 import { watchUpdates } from './core/update.js';
@@ -13,6 +13,7 @@ import { arrange, split } from './core/menus.js';
 import { PALETTE } from './core/palette.js';
 import { openMore } from './core/menu-editor.js';
 import { buildMenu, isMenu, idOf } from './modules/custom.js';
+import { samplesOf, withoutSamples } from './core/samples.js';
 import { installNotice, guideInstall, whenInstallable } from './core/install.js';
 
 let useUpdate = null;
@@ -182,12 +183,19 @@ function detail(ctx, m, r) {
 /** 기록이 쌓였는데 백업한 지 30일이 넘었으면 알려 준다. */
 function backupNotice() {
   const last = settings.backedUp > settings.backupAsked ? settings.backedUp : settings.backupAsked;
-  const count = records.filter(r => !r.sample && !isMenu(r)).length;
+  const mine = withoutSamples(records), count = mine.filter(r => !isMenu(r)).length;
   const within = (day, days) => day && Date.now() - toDate(day) < days * 864e5, full = fullBackupDay(settings);
-  const bare = settings.backedUp && !within(full, 90) && records.some(r => !r.sample && db.mediaOf(r).length);      // 글만 백업해 온 지 오래됐을 때
+  const bare = settings.backedUp && !within(full, 90) && mine.some(r => db.mediaOf(r).length);      // 글만 백업해 온 지 오래됐을 때
   if (count < 10 || within(settings.backupAsked, 30) || (within(last, 30) && !bare)) return null;
   return h('div', { class: 'callout' }, h('p', {}, bare ? '사진까지 담은 백업을 한 지 오래됐어요. 사진도 잃어버리지 않게 한 번 만들어 두세요.' : `기록이 ${count}개 모였어요. 잃어버리지 않게 백업 파일을 만들어 두세요.`),
     h('div', { class: 'row' }, button('나중에', () => app.set({ backupAsked: ymd() }), 'quiet'), button('백업하러 가기', () => openSettings(app), 'main')));
+}
+
+/** 예시를 보는 동안에는 어느 화면에서나 내 기록이 아님을 알리고, 바로 지울 수 있게 한다. */
+function sampleNotice() {
+  const samples = samplesOf(records);
+  if (!samples.length) return null;
+  return h('div', { class: 'sample' }, h('p', {}, '지어낸 예시 기록이에요'), button('예시 지우기', () => clearSamples(app)));
 }
 
 function render() {
@@ -198,7 +206,7 @@ function render() {
   document.querySelector('meta[name=theme-color]').content = m.color.field;
   root.dataset.module = m.id;
   root.replaceChildren(
-    h('header', { class: 'top' }, h('div', { class: 'bar' }, h('div', { class: 'brand' }, h('b', {}, settings.owner ? `${settings.owner}의 ${APP_NAME.replace(/^My /, '')}` : APP_NAME), m.about && h('small', {}, m.about)), iconButton('설정', 'gear', () => openSettings(app))), v.head),
+    h('header', { class: 'top' }, sampleNotice(), h('div', { class: 'bar' }, h('div', { class: 'brand' }, h('b', {}, settings.owner ? `${settings.owner}의 ${APP_NAME.replace(/^My /, '')}` : APP_NAME), m.about && h('small', {}, m.about)), iconButton('설정', 'gear', () => openSettings(app))), v.head),
     h('main', {}, useUpdate && h('div', { class: 'callout' }, h('p', {}, '새 버전이 준비됐어요. 기록은 그대로 남아요.'), button('지금 바꾸기', () => useUpdate(), 'main')), installNotice(db.temporary) ?? null, v.body, !installNotice(db.temporary) && backupNotice()),
     h('button', { type: 'button', class: 'fab', 'aria-label': `${m.noun} 적기`, onclick: () => ctx.add() }, icon('plus')),
     h('nav', { class: 'tabs', 'aria-label': '기록 종류' }, bar.map(x => h('button', {
