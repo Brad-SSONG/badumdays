@@ -22,7 +22,7 @@ export const children = records => records.filter(isChild).sort((a, b) => a.birt
 /** 그 아이의 순간들. 아이를 알 수 없는 기록은 첫째에게 보인다. */
 export function momentsOf(records, kid) {
   const kids = children(records), known = new Set(kids.map(k => k.id));
-  return records.filter(r => !isChild(r) && (r.child === kid.id || (!known.has(r.child) && kids[0].id === kid.id)));
+  return records.filter(r => !r.type && (r.child === kid.id || (!known.has(r.child) && kids[0].id === kid.id)));
 }
 /** 날짜를 모르는 사진은 그 나이의 한가운데로 본다. */
 export function sortDay(kid, r) {

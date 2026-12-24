@@ -16,7 +16,7 @@ export function dayMap(groups, from, to) {
 const plain = line => line.replace(/★+|\b(19|20)\d{2}\b/g, '').replace(/\s+/g, ' ').trim();
 /** 그 기록이 하루 글에 남긴 줄들. 옮긴 뒤에 원래 기록을 고쳤어도 알아보도록, 첫 줄이 같으면 이어지는 줄을 기록의 내용과 맞춰 본다. */
 export function copiedLines(lines, e) {
-  const text = e.m.toDiary?.(e.r).text;
+  const text = e.m.toDiary?.(e.r)?.text;
   if (!text) return null;
   const mine = text.split('\n'), at = lines.findIndex(l => plain(l) && plain(l) === plain(mine[0]));
   if (at < 0) return null;

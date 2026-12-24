@@ -54,6 +54,8 @@ export function fitFirstScreen(root, over) {
   const other = over.querySelector('.tabs button:not([aria-current])');
   if (other && innerHeight && root.querySelector('.life')) return fitDay(root, other, over.querySelector('.fab'));
   const nav = over.querySelector('.tabs button:not([aria-current])');
+  const rest = root.querySelector('.plan-rest');      // 시간표 아래의 버튼은 반쯤 걸치면 다음 화면으로 내린다
+  if (rest && other) { rest.style.removeProperty('margin-top'); const b = rest.getBoundingClientRect(), fold = other.getBoundingClientRect().top; if (b.top < fold && b.bottom > fold - GAP) rest.style.marginTop = `${Math.ceil(fold - b.top) + 2}px`; return; }
   const all = [...root.querySelectorAll('main .area > header, main section:not(.duo, .sayings, .age) > h2, main > :is(.duo, .sayings, .age), main .wines > li, main .places > li, main .wishes > li, main .cards > li')];
   for (const e of all) { e.style.removeProperty('min-height'); e.style.removeProperty('height'); e.style.removeProperty('margin-top'); }
   if (!nav || !all.length || !innerHeight) return;

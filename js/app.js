@@ -32,7 +32,7 @@ function menus() {
 const enabled = () => { const all = menus(), on = all.filter(m => !settings.off.includes(m.id)); return on.length ? on : all.slice(0, 1); };
 let tab = settings.tab;
 const current = () => { const on = enabled(); return on.find(m => m.id === tab) ?? on[0]; };
-function go(id) { tab = id; current().home?.(); settings.tab = id; writeSettings(settings); render(); page.scrollTop = 0; }
+function go(id, keep) { tab = id; if (!keep) current().home?.(); settings.tab = id; writeSettings(settings); render(); page.scrollTop = 0; }
 
 export const app = {
   get records() { return records; },
@@ -103,6 +103,10 @@ function context(m) {
       records = [...records, ...list];
       render();
     },
+    /** 다시 그리기 전에 저장된 것까지 포함한, 지금의 기록들 */
+    latest: () => records.filter(r => r.module === m.id),
+    go,
+    async erase(r) { await app.wipe([latest(r)]); },
     async drop(r) {
       if (!(await ask('이 기록을 지울까요? 되돌릴 수 없어요.', '지우기', { danger: true }))) return false;
       await db.remove([r]);
@@ -125,7 +129,7 @@ function context(m) {
         if (was !== inDiary) saidLinked(inDiary);
       } });
     },
-    form({ title, fields, record, saveLabel, values, onDelete, onSaved }) {
+    form({ title, fields, record, saveLabel, values, onDelete, onSaved, change }) {
       const known = Object.fromEntries(fields.filter(f => f.suggest).map(f => [f.key, mine.map(r => r[f.key]).filter(Boolean)]));
       const datable = m.id !== 'diary' && m.days && enabled().some(x => x.id === 'diary') && (m.def || fields.some(f => f.key === 'date' || f.key === 'doneDate'));
       const before = record && latest(record), folder = before ? folderOf(m, before, diaryOf()) : '';
@@ -134,6 +138,7 @@ function context(m) {
         title, color: m.color, fields, infer: m.infer, saveLabel, known, onDelete, values: datable ? { ...(before ?? values), inDiary: Boolean(before && ctx.linked(before)), diaryFolder: folder } : before ?? values,
         draftKey: `draft:${m.id}:${record?.id ?? 'new'}:${[(record ?? values)?.type, fields[0].key].filter(Boolean).join('-')}`,
         onSave: async (v, photos) => {
+          if (change) v = change(v);
           const now = Date.now();
           if (photos.taken && m.spread) {
             const made = m.spread({ createdAt: now, id: db.newId(), ...record, ...v, module: m.id, updatedAt: now }, photos.taken, mine, i => ({ createdAt: now + i, id: db.newId() })), ids = new Set(made.map(r => r.id));
@@ -199,7 +204,7 @@ function detail(ctx, m, r) {
 /** 기록이 쌓였는데 백업한 지 30일이 넘었으면 알려 준다. */
 function backupNotice() {
   const last = settings.backedUp > settings.backupAsked ? settings.backedUp : settings.backupAsked;
-  const mine = withoutSamples(records), count = mine.filter(r => !isMenu(r)).length;
+  const mine = withoutSamples(records), count = mine.filter(r => !isMenu(r) && !r.lessons && !r.marks).length;
   const within = (day, days) => day && Date.now() - toDate(day) < days * 864e5, full = fullBackupDay(settings);
   const bare = settings.backedUp && !within(full, 90) && mine.some(r => db.mediaOf(r).length);      // 글만 백업해 온 지 오래됐을 때
   if (count < 10 || within(settings.backupAsked, 30) || (within(last, 30) && !bare)) return null;
@@ -227,7 +232,7 @@ function render() {
     h('header', { class: 'top' }, sampleNotice(), h('div', { class: 'bar' }, h('div', { class: 'brand' }, h('b', {}, settings.owner ? `${settings.owner}의 ${APP_NAME.replace(/^My /, '')}` : APP_NAME), m.about && h('small', {}, m.about)), iconButton('설정', 'gear', () => openSettings(app))), v.head),
     h('main', {}, useUpdate && h('div', { class: 'callout' }, h('p', {}, '새 버전이 준비됐어요. 기록은 그대로 남아요.'), button('지금 바꾸기', () => useUpdate(), 'main')), installNotice(db.temporary) ?? null, v.body, !installNotice(db.temporary) && backupNotice()));
   over.replaceChildren(
-    h('button', { type: 'button', class: 'fab', 'aria-label': `${m.noun} 적기`, onclick: () => ctx.add() }, icon('plus')),
+    h('button', { type: 'button', class: 'fab', 'aria-label': m.addLabel?.(ctx) ?? `${m.noun} 적기`, onclick: () => ctx.add() }, icon('plus')),
     h('nav', { class: 'tabs', 'aria-label': '기록 종류' }, bar.map(x => h('button', {
       type: 'button', 'aria-current': x === m ? 'page' : null, style: { '--tab': x.color.field, '--tab-on': x.color.on },
       onclick: () => x === m ? (m.home?.() && render(), page.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })) : go(x.id),

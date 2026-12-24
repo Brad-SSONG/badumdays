@@ -1,6 +1,6 @@
 /** 둘러보기용 예시 기록. 모두 지어낸 것이다. 실제로 누가 쓴 글이나 이름을 옮겨 적지 않는다. */
 import { canvas, toBlob } from './render/canvas.js';
-import { ymd, monthOf, addMonths } from './core/dates.js';
+import { ymd, monthOf, addMonths, addDays, toDate } from './core/dates.js';
 import { newId, save } from './core/db.js';
 
 const circle = (c, x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
@@ -66,6 +66,13 @@ export async function addSamples() {
   await grow(at(5, '-11-08'), { title: '첫 유치원 소풍', said: '바람도 같이 가자' }, 1);
   await grow(at(2, '-11-15'), { title: '첫 발표회' }, 2);
   await grow(at(2, '-05-02'), { said: '아빠는 왜 회사에 안 가면 안 돼?' });
+  const lesson = (name, days, start, end, place = '') => ({ id: newId(), name, days, start, end, place }), lessons = [lesson('학교', [1, 2, 3, 4, 5], '08:50', '14:30'), lesson('피아노', [1, 3], '15:30', '16:20'), lesson('영어', [2, 4], '16:00', '17:30', '셔틀 3시 40분'), lesson('태권도', [1, 3, 5], '17:00', '18:00'), lesson('수영', [6], '10:00', '11:00', '수건, 물안경')];
+  const plan = (name, from, to, list) => records.push({ id: newId(), module: 'kids', type: 'plan', sample: true, child: kid, name, from, to, lessons: list, createdAt: now + records.length, updatedAt: now });
+  plan('2학기', at(0, '-08-24'), '', lessons); plan('겨울방학', at(0, '-12-28'), at(-1, '-02-26'), [lesson('수학', [1, 3, 5], '10:00', '11:30'), lesson('수영', [2, 4], '14:00', '15:00', '수건, 물안경'), lesson('피아노', [1, 3], '15:30', '16:20')]);
+  for (let i = 1; i < 11; i++) {
+    const date = addDays(today, -i), marks = Object.fromEntries(lessons.filter(l => l.days.includes(toDate(date).getDay())).map((l, k) => [l.id, { state: (i * 2 + k) % 7 === 4 ? 'missed' : 'done', name: l.name, start: l.start }]));
+    if (Object.keys(marks).length) records.push({ id: newId(), module: 'kids', type: 'check', sample: true, child: kid, date, inDiary: false, marks, createdAt: now + records.length, updatedAt: now });
+  }
   await grow(`${prev}-21`, { inDiary: true, title: '달리기 대회', text: '끝까지 달렸다' }, 3);
   await add('wish', { name: '한라산 정상에서 일출 보기', note: '겨울엔 아이젠 챙기기' });
   await add('wish', { name: '싱글 스코어 기록하기' });

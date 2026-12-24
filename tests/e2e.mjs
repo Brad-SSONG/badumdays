@@ -249,6 +249,22 @@ await step('육아: 예전 사진을 날짜로 나눠 넣고, 그때와 지금�
   await q.reload(); await q.locator('.frames b').first().waitFor(); await shot(q, '22-kids'); await tab(q, '하루'); await q.locator('.days-of-week').getByText('첫 등교').waitFor();
   assert.equal(await q.locator('.life .day.has').count(), 1, '연동한 순간만 하루에 나온다'); await c.close();
 });
+await step('육아: 시간표를 만들어 날짜마다 표시하고, 방학 시간표로 바뀌어도 지난 표시가 남는다', async () => {
+  const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message));
+  await q.clock.install({ time: new Date('2026-12-24T10:00:00+09:00') }); await q.goto(url); await b(q, '시작하기').click(); await tab(q, '육아'); await b(q, '시간표').count(); await q.locator('.fab').click();
+  await q.getByLabel('이름이나 별명').fill('첫째'); await q.getByLabel('태어난 날').fill('2016-03-14'); await b(q, '저장').click(); await b(q, '시간표').click(); await b(q, '시간표 만들기').click();
+  assert.equal(await q.getByLabel('이름').inputValue(), '겨울방학'); await b(q, '2학기').click(); await q.getByLabel('시작하는 날').fill('2026-08-24'); await b(q, '시간표 만들기').last().click(); await q.getByText('수업이 없는 날이에요').waitFor();
+  const lesson = async (name, days, start, end) => { await b(q, '수업 더하기').click(); await q.locator('#f-name').fill(name); for (const d of days) await b(q, d).click(); await q.getByLabel('시작', { exact: true }).fill(start); await q.getByLabel('끝', { exact: true }).fill(end); await b(q, '저장').click(); };
+  await lesson('피아노', ['월'], '15:30', '16:20'); await b(q, '수업 더하기').click(); await q.locator('#f-name').fill('학교'); await b(q, '월').click(); await b(q, '화').click(); await q.getByLabel('시작', { exact: true }).fill('14:00'); await q.getByLabel('끝', { exact: true }).fill('08:50'); await b(q, '저장').click(); await q.getByText('끝나는 시간이 시작보다 빨라요').waitFor(); await q.getByLabel('시작', { exact: true }).fill('08:50'); await q.getByLabel('끝', { exact: true }).fill('14:00'); await b(q, '저장').click();
+  const cell = name => q.getByRole('button', { name: new RegExp(`^${name}`) }); await q.locator('.plan-week').getByText('12월 21일 ~ 12월 27일').waitFor(); assert.deepEqual(await q.locator('.day-lessons b').allInnerTexts(), ['학교', '피아노']);
+  await cell('12월 21일 월요일 피아노, 아직').click(); await cell('12월 21일 월요일 피아노, 했어요').click(); await cell('12월 21일 월요일 피아노, 안 했어요').waitFor(); await cell('12월 24일 목요일 피아노, 아직').click(); await cell('12월 24일 목요일 피아노, 했어요').waitFor(); await q.reload(); await cell('12월 24일 목요일 피아노, 했어요').waitFor();
+  await tab(q, '하루'); assert.equal(await q.locator('.life .day.has').count(), 0, '연동하기 전에는 하루에 나오지 않는다'); await tab(q, '육아'); await q.getByLabel('하루와 연동하기').check(); await q.getByText('그날 한 일이 하루 화면에도 나와요.').waitFor();
+  await tab(q, '하루'); assert.equal(await q.locator('.life .day.has').count(), 1, '한 것만 나온다'); await q.locator('.day-line').click(); await q.locator('.day-stamp').getByText('피아노').waitFor(); await q.locator('.day-stamp').click(); await b(q, '시간표에서 보기').click();
+  await b(q, '학기와 방학 시간표').click(); await b(q, '새 시간표').click(); await b(q, '겨울방학').click(); await q.getByLabel('시작하는 날').fill('2026-12-21'); await q.getByLabel('끝나는 날', { exact: false }).fill('2026-12-01'); await b(q, '시간표 만들기').click(); await q.getByText('끝나는 날이 시작하는 날보다 빨라요').waitFor(); await q.getByLabel('끝나는 날', { exact: false }).fill('2027-01-31'); await b(q, '시간표 만들기').click();
+  await q.getByText('겨울방학, 12월 21일 ~ 1월 31일').waitFor(); await cell('12월 24일 목요일 피아노, 했어요').waitFor(); assert.equal(await q.locator('.lesson-cell').count(), 2, '새 시간표는 비었고, 표시해 둔 두 칸만 남는다');
+  await b(q, '지난주').click(); await q.getByText('2학기, 8월 24일부터').waitFor(); assert.equal(await q.locator('.lesson-cell').count(), 5); await b(q, '이번 주').click(); await q.getByText('겨울방학, 12월 21일').waitFor();
+  await b(q, '다음 주').click(); await b(q, '이번 주').waitFor(); await b(q, '순간').click(); await q.getByRole('heading', { name: '그때와 지금을 나란히' }).waitFor(); await c.close();
+});
 await step('메뉴의 순서와 색을 바꾸고, 내 메뉴를 만들어 쓰고, 백업으로 옮긴다', async () => {
   const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message));
   const names = () => q.locator('nav button').allInnerTexts().then(l => l.map(x => x.trim()));
@@ -314,7 +330,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.7, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.8, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();

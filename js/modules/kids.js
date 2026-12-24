@@ -6,6 +6,8 @@ import { preview } from '../core/share.js';
 import { ageLabel, yearsAt, daysOld, children, isChild, momentsOf, byAge, shots, firstPair, nearest, gap, bucketName, labelOf, ideas, sortDay } from './kids-age.js';
 import { color } from './kids-color.js';
 import { WAIT } from '../core/album.js';
+import { isCheck, doneIn } from './kids-plan.js';
+import { tableView, addLesson, homeWeek, openCheck, briefCheck } from './kids-table.js';
 import { importButton, wholeAlbum } from './kids-import.js';
 
 const KID = [
@@ -27,8 +29,11 @@ const ages = (kid, pair) => {
   return a === b ? [name(pair.then), name(pair.now)] : [a, b];
 };
 
+/** 순간과 시간표 가운데 마지막에 보던 쪽을 기억한다. */
+const inPlan = ctx => ctx.settings.kidsPage === 'plan';
+
 function editKid(ctx, kid) {
-  const used = kid && momentsOf(ctx.records, kid).length;
+  const used = kid && ctx.records.some(r => r.child === kid.id);
   return ctx.form({ title: kid ? '아이 정보 고치기' : '아이 정보', fields: KID, record: kid, values: kid ? undefined : { type: 'child' }, onSaved: r => { chosen = r.id; ctx.refresh(); },
     onDelete: kid && !used ? () => ctx.drop(kid) : undefined });
 }
@@ -87,6 +92,7 @@ function ageSection(ctx, kid, n, list, full = false) {
 }
 
 function open(ctx, r) {
+  if (isCheck(r)) return openCheck(ctx, r);
   const kid = kidOf(ctx.records, r), s = sheet(labelOf(kid, r), { color });
   s.body.append(...[r.photos?.length && h('div', { class: 'strip' }, r.photos.map(p => ctx.media(p, headline(r)))),
     h('article', { class: 'kid-moment' }, r.title && h('h3', {}, r.title), r.said && h('blockquote', {}, r.said), r.text && h('p', { class: 'prose' }, r.text),
@@ -96,7 +102,7 @@ function open(ctx, r) {
 }
 
 export default {
-  id: 'kids', name: '육아', noun: '자라는 순간', about: '아이가 자라는 순간을 모아 나란히 봐요', color, icon: 'M12 20v-9M12 11c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2.500-5-6-5 0 3 2.500 5 6 5M6 20h12',
+  id: 'kids', name: '육아', noun: '자라는 순간', about: '아이가 자라는 순간과 시간표를 모아 봐요', color, icon: 'M12 20v-9M12 11c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2.500-5-6-5 0 3 2.500 5 6 5M6 20h12',
   fields(records) {
     const kids = children(records), kid = current(records);
     return [
@@ -109,21 +115,27 @@ export default {
     ].filter(Boolean);
   },
   /** 아이 정보가 있어야 나이를 셀 수 있으므로, 없으면 먼저 묻는다. */
-  begin: ctx => children(ctx.records).length ? false : (editKid(ctx), true),
+  begin: ctx => !children(ctx.records).length ? (editKid(ctx), true) : inPlan(ctx) && (addLesson(ctx, current(ctx.records)), true),
+  addLabel: ctx => children(ctx.records).length && inPlan(ctx) ? '수업 더하기' : undefined,
+  home() { homeWeek(); return true; },
   preset: ctx => ({ child: current(ctx.records).id }),
   validate(v) {
-    if (v.type === 'child') return;
+    if (v.type === 'plan' && v.to && v.to < v.from) return '끝나는 날이 시작하는 날보다 빨라요. 날짜를 확인해 주세요.';
+    if (v.type) return;
     if (!v.photos?.length && !v.title && !v.said && !v.text) return '사진이나 글 중 하나는 남겨 주세요.';
     if (!v.date && v.age === undefined) return '날짜를 적어 주세요. 그날의 나이를 함께 보여 드려요.';
     if (v.date > ymd()) return '아직 오지 않은 날이에요. 날짜를 확인해 주세요.';
   },
   title: r => isChild(r) ? r.name : headline(r) || '자라는 순간',
-  days: r => !isChild(r) && r.date ? [r.date] : [],
+  days: r => isCheck(r) ? doneIn(r).length ? [r.date] : [] : !r.type && r.date ? [r.date] : [],
+  /** 시간표에서 한 일은 큰 카드 대신 한 줄로 보인다. */
+  light: r => isCheck(r), lightName: '시간표',
   brief(r, date, ctx) {
+    if (isCheck(r)) return briefCheck(r);
     const kid = kidOf(ctx.records, r), age = kid ? labelOf(kid, r) : '';
     return { title: r.title || (r.said ? `"${r.said}"` : age), sub: r.title || r.said ? age : '', text: r.title && r.said ? `"${r.said}"` : r.text, photos: r.photos };
   },
-  toDiary: r => isChild(r) ? null : { date: r.date || ymd(), text: [r.title, r.said && `"${r.said}"`, r.text].filter(Boolean).join('\n') },
+  toDiary: r => r.type ? null : { date: r.date || ymd(), text: [r.title, r.said && `"${r.said}"`, r.text].filter(Boolean).join('\n') },
   open,
   view(ctx) {
     const kids = children(ctx.records);
@@ -133,10 +145,12 @@ export default {
     };
     const kid = current(ctx.records), today = ymd(), mine = momentsOf(ctx.records, kid), all = shots(kid, mine), said = mine.filter(r => r.said).sort((a, b) => sortDay(kid, b).localeCompare(sortDay(kid, a)));
     const age = kid.birth > today ? `만나기까지 ${daysOld(today, kid.birth)}일` : `${ageLabel(kid.birth, today)}, 태어난 지 ${(daysOld(kid.birth, today) + 1).toLocaleString('ko')}일`;
+    const plan = inPlan(ctx) && tableView(ctx, kid);
     return {
-      head: [h('h1', {}, kid.name), h('p', { class: 'lead' }, age),
+      head: [h('h1', {}, kid.name), h('p', { class: 'lead' }, plan ? plan.lead || age : age),
+        h('div', { class: 'halves', role: 'group', 'aria-label': '육아' }, [['', '순간'], ['plan', '시간표']].map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String((plan ? 'plan' : '') === id), onclick: () => { homeWeek(); ctx.set({ kidsPage: id }); } }, name))),
         kids.length > 1 && h('div', { class: 'chips scroll', role: 'group', 'aria-label': '아이' }, kids.map(k => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(k === kid), onclick: () => { chosen = k.id; ctx.refresh(); } }, k.name)))],
-      body: [
+      body: plan ? plan.body : [
         compare(ctx, kid, all),
         said.length > 0 && h('section', { class: 'sayings' }, h('h2', {}, '아이가 한 말'), h('ul', {}, said.map(r => h('li', {}, h('button', { type: 'button', onclick: () => open(ctx, r) }, h('blockquote', {}, r.said), h('small', {}, labelOf(kid, r))))))),
         ...byAge(kid, mine).map(([n, list]) => ageSection(ctx, kid, n, list)),
