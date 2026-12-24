@@ -11,7 +11,7 @@ export function plan(units, fold, low = Infinity) {
   while (i > 0 && units[i - 1].head) i--;
   const cards = units.slice(0, i).filter(u => !u.head);
   if (!cards.length) {
-    const first = units.find(u => !u.head), room = fold - GAP - first.top;
+    const first = units.find(u => !u.head), room = first ? fold - GAP - first.top : 0;
     return room >= low ? { shrink: room } : null;
   }
   const extra = fold - units[i].top;
@@ -22,11 +22,11 @@ export function plan(units, fold, low = Infinity) {
 
 export function fitFirstScreen(root) {
   const nav = root.querySelector('.tabs button:not([aria-current])');
-  const all = [...root.querySelectorAll('main .area > header, main section > h2, main .wines > li, main .places > li, main .wishes > li, main .cards > li')];
+  const all = [...root.querySelectorAll('main .area > header, main section:not(.duo, .sayings, .age) > h2, main > :is(.duo, .sayings, .age), main .wines > li, main .places > li, main .wishes > li, main .cards > li')];
   for (const e of all) { e.style.removeProperty('min-height'); e.style.removeProperty('height'); e.style.removeProperty('margin-top'); }
   if (!nav || !all.length || !innerHeight) return;
   const fold = nav.getBoundingClientRect().top;
-  const units = all.map(e => { const b = e.getBoundingClientRect(); const art = e.querySelector('svg.scene')?.getBoundingClientRect(); return { top: b.top + scrollY, height: b.height, head: !e.matches('li'), max: art && b.height - art.height + art.width / 1.85 }; });
+  const units = all.map(e => { const b = e.getBoundingClientRect(); const art = e.querySelector('svg.scene')?.getBoundingClientRect(); return { top: b.top + scrollY, height: b.height, head: e.matches('header, h2'), max: e.matches('section') ? b.height : art && b.height - art.height + art.width / 1.85 }; });
   const scene = all.find(e => e.matches('li'))?.querySelector('.scene, .won > img, .gallery'), first = units.find(u => !u.head);
   const p = plan(units, fold, scene && first ? first.height - scene.getBoundingClientRect().height + 110 : Infinity);
   if (!p) return;

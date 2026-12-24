@@ -1,9 +1,10 @@
 // 실제 브라우저에서 앱 전체를 써 본다: npm run e2e
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { server, patches } from './serve.mjs';
+import { withTaken } from './exif.mjs';
 
 mkdirSync('out', { recursive: true });
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=30:duration=6', '-f', 'lavfi', '-i', 'sine=duration=6', '-pix_fmt', 'yuv420p', 'out/source.mp4']);
@@ -28,7 +29,7 @@ await step('첫 화면에서 모듈을 끄고 시작', async () => {
   await p.getByLabel('골프').uncheck();
   await p.getByLabel('내 이름').fill('하나');
   await b(p, '시작하기').click();
-  assert.equal(await p.locator('nav button').count(), 4);
+  assert.equal(await p.locator('nav button').count(), 5);
 });
 await step('와인 기록 추가, 필수 칸 확인, 새로고침 뒤 유지', async () => {
   await tab(p, '와인');
@@ -214,6 +215,24 @@ await step('아이폰 Safari로 처음 열면 설치 안내가 먼저 나오고,
   await r.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
   await r.goto(url); await r.getByRole('heading', { name: '무엇을 기록할까요?' }).waitFor(); await c2.close();
 });
+await step('육아: 예전 사진을 날짜로 나눠 넣고, 그때와 지금을 비교해 한 장으로 만든다', async () => {
+  const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message));
+  await q.goto(url); await b(q, '시작하기').click(); await tab(q, '육아'); await b(q, '자라는 순간 적기').click();
+  await q.getByLabel('이름이나 별명').fill('첫째'); await q.getByLabel('태어난 날').fill('2016-03-14'); await b(q, '저장').click(); await q.getByRole('heading', { name: '첫째' }).waitFor();
+  const pic = (n, hue) => { execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `color=${hue}:size=600x800`, '-frames:v', '1', `out/kid-${n}.jpg`]); return readFileSync(`out/kid-${n}.jpg`); };
+  const file = (name, buffer) => ({ name, mimeType: 'image/jpeg', buffer }), old = [file('a.jpg', withTaken(pic(1, 'orange'), '2018:11:20 10:00:00')), file('b.jpg', withTaken(pic(2, 'teal'), '2025:12:01 10:00:00', true)), file('c.jpg', pic(3, 'pink'))];
+  await q.locator('#old-photos').setInputFiles([...old, file('bad.jpg', Buffer.from('x'))]); await q.getByText('1장은 날짜가 없어서').waitFor(); await q.getByText('열 수 없는 사진 1장').waitFor();
+  await b(q, '사진 3장 넣기').click(); await q.getByText('고르지 않은 사진이 1장').waitFor(); await shot(q, '20-kids-import'); await q.getByLabel('몇 살 때 사진인가요?').selectOption('5'); await b(q, '사진 3장 넣기').click();
+  await q.getByRole('heading', { name: '7년 사이 이만큼 자랐어요' }).waitFor(); assert.deepEqual(await q.locator('.frames b').allInnerTexts(), ['2살', '9살']);
+  assert.deepEqual(await q.locator('.age h2').allInnerTexts(), ['9살', '5살', '2살']); await b(q.locator('.duo'), '5살').click(); assert.equal(await q.locator('.frames b').first().innerText(), '5살');
+  await q.getByRole('button', { name: /^그때 사진 바꾸기/ }).click(); await q.locator('.sheet').getByRole('button', { name: /^2살/ }).click(); await q.getByRole('heading', { name: '7년 사이' }).waitFor();
+  await q.locator('#old-photos').setInputFiles(old.slice(0, 1)); await q.getByText('이미 넣은 사진 1장은 뺐어요').waitFor(); await b(q, '닫기').last().click();
+  await b(q, '자라는 순간 적기').click(); await b(q, '첫 등교').click(); await q.getByLabel('아이가 한 말').fill('학교가 나를 기다렸대'); await b(q, '저장').click(); await b(q, '남기기').click();
+  await q.locator('.sayings').getByText('학교가 나를 기다렸대').waitFor(); await b(q, '한 장으로 보내기').click(); await q.locator('.preview img').waitFor(); await shot(q, '21-kids-send');
+  const src = await q.locator('.preview img').evaluate(async i => [...new Uint8Array(await (await fetch(i.src)).arrayBuffer())]); writeFileSync('out/then-now.jpg', Buffer.from(src)); await b(q, '닫기').click();
+  await q.reload(); await q.locator('.frames b').first().waitFor(); await shot(q, '22-kids'); await tab(q, '하루'); await q.locator('.week').getByText('첫 등교').first().waitFor();
+  assert.equal(await q.locator('.day-card').count(), 1, '하루 글과 육아 카드가 겹치지 않는다'); await c.close();
+});
 await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 안에서는 Chrome으로 보낸다', async () => {
   const ua = 'Mozilla/5.0 (Linux; Android 16; SM-S931N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36';
   const c = await browser.newContext({ ...phone, userAgent: ua }), q = await c.newPage();
@@ -221,7 +240,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.1, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.6, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();

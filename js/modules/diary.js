@@ -146,7 +146,7 @@ function monthView(ctx, chips) {
             onclick: () => pickDay(ctx, d) }, had && dayCell(ctx, had, d), h('span', {}, String(Number(d.slice(8)))));
         })),
       kinds.length > 1 && h('div', { class: 'kinds', role: 'group', 'aria-label': '종류' }, kinds.map(m => h('button', { type: 'button', 'aria-pressed': String(only === m.id), 'aria-label': `${m.name}만 보기`, class: only && only !== m.id ? 'off' : '',
-        style: { '--tab': m.color.field, '--tab-on': m.color.on }, onclick: () => { only = only === m.id ? '' : m.id; ctx.refresh(); } }, icon(m.icon), `${m.name} ${[...full.values()].filter(e => e.some(x => x.m === m)).length}`))),
+        style: { '--tab': m.color.field, '--tab-on': m.color.on }, onclick: () => { only = only === m.id ? '' : m.id; ctx.refresh(); } }, icon(m.icon), h('span', {}, m.name), `${[...full.values()].filter(e => e.some(x => x.m === m)).length}`))),
       chips,
       h('button', { type: 'button', class: 'peek', onclick: () => glide(document.querySelector('.week-head')) }, icon('down'), h('span', {}, h('b', {}, week.includes(today) ? '이번 주 일기' : `${day(week[0])} ~ ${day(week[6])}`), h('small', {}, told.size ? `${told.size}일을 남겼어요` : '남긴 날이 없어요'))),
     ],

@@ -12,6 +12,7 @@ const drafts = {
 /**
  * 필드 목록으로 입력 화면을 만든다.
  * field: {key, label, type, required, placeholder, options, suggest}
+ * choice의 options는 글자나 [저장할 값, 보일 이름].
  * type: text | textarea | date | rating | choice | photos
  * infer(values)는 적은 내용으로 알 수 있는 { label, values }를 돌려준다. 아직 손대지 않은 칸만 채우고, 적은 내용이 바뀌면 함께 바꾼다.
  * onSave(values, {added, dropped})가 끝나면 닫힌다.
@@ -59,7 +60,7 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
       input.value = state[f.key] ?? '';
       const split = t => t.split(/[,、]/).map(x => x.trim()).filter(Boolean);
       const seen = f.many ? (known[f.key] ?? []).flatMap(split) : known[f.key] ?? [];
-      const picks = f.suggest ? [...new Set([...seen, ...(f.options ?? [])])].slice(0, 12) : [];
+      const picks = f.suggest || f.options ? [...new Set([...seen, ...(f.options ?? [])])].slice(0, 12) : [];
       const add = p => !f.many ? p : split(input.value).includes(p) ? split(input.value).filter(x => x !== p).join(', ') : [...split(input.value), p].join(', ');
       setters[f.key] = v => { input.value = v; };
       return [input, picks.length > 0 && h('div', { class: 'chips' }, picks.map(p =>
@@ -89,8 +90,8 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
     },
     choice: f => {
       const row = h('div', { class: 'chips', role: 'group', 'aria-label': f.label });
-      const paint = () => row.replaceChildren(...f.options.map(o => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(state[f.key] === o),
-        onclick: () => { state[f.key] = state[f.key] === o ? '' : o; byHand(f.key); paint(); } }, o)));
+      const paint = () => row.replaceChildren(...f.options.map(o => Array.isArray(o) ? o : [o, o]).map(([o, name]) => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(state[f.key] === o),
+        onclick: () => { state[f.key] = state[f.key] === o && !f.required ? '' : o; byHand(f.key); paint(); } }, name)));
       setters[f.key] = paint;
       paint();
       return row;

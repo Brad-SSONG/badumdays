@@ -26,6 +26,7 @@ export const app = {
 
 /** 한 모듈이 여러 종류를 적으면(골프의 레슨과 라운딩) 그 기록에 맞는 이름과 칸을 고른다. */
 const shapeOf = (m, r) => ({ ...m, ...m.variants?.find(v => v.type === (r?.type ?? '')) });
+const fieldsOf = (m, records) => typeof m.fields === 'function' ? m.fields(records) : m.fields;
 const allFields = m => [...m.fields, ...(m.extraFields ?? [])];
 const photosOf = r => [...(r.photos ?? []), ...(r.donePhotos ?? [])];
 
@@ -62,6 +63,21 @@ function context(m) {
       records = [...records.filter(r => !ids.has(r.id)), ...next];
       render();
     },
+    /** 여러 기록과 사진을 한 번에 더한다. 하루 기록에 남길지는 묻지 않는다. */
+    async addAll(list, photos) {
+      await db.save(list, photos);
+      db.askToKeep();
+      records = [...records, ...list];
+      render();
+    },
+    async drop(r) {
+      if (!(await ask('이 기록을 지울까요? 되돌릴 수 없어요.', '지우기', { danger: true }))) return false;
+      await db.remove([r]);
+      forget(photosOf(r));
+      records = records.filter(x => x.id !== r.id);
+      render();
+      return true;
+    },
     patch: (r, changes) => store({ ...r, ...changes, updatedAt: Date.now() }),
     form({ title, fields, record, saveLabel, values, onDelete, onSaved }) {
       const known = Object.fromEntries(fields.filter(f => f.suggest).map(f => [f.key, mine.map(r => r[f.key]).filter(Boolean)]));
@@ -75,19 +91,20 @@ function context(m) {
           const saved = { createdAt: now, id: db.newId(), ...record, ...v, module: m.id, updatedAt: now };
           await store(saved, photos);
           if (onSaved) setTimeout(() => onSaved(saved));
-          if (!record && m.toDiary) setTimeout(() => askDiary(m, saved));      // 입력 화면이 닫힌 다음에 묻는다
+          if (!record && m.toDiary?.(saved)) setTimeout(() => askDiary(m, saved));      // 입력 화면이 닫힌 다음에 묻는다
         },
       });
     },
     add(given) {
+      if (m.begin?.(ctx)) return;
       if (m.variants && given?.type === undefined) return chooseVariant(m, type => ctx.add({ ...given, type }));
       const shape = shapeOf(m, given);
       if (given?.type === '') given = Object.fromEntries(Object.entries(given).filter(([k]) => k !== 'type'));
-      const values = { ...m.preset?.(), ...given };
+      const values = { ...m.preset?.(ctx), ...given };
       const had = m.existing?.(values, mine);
-      return had ? ctx.edit(had) : ctx.form({ title: `${shape.noun} 적기`, fields: shape.fields, values });
+      return had ? ctx.edit(had) : ctx.form({ title: `${shape.noun} 적기`, fields: fieldsOf(shape, mine), values });
     },
-    edit: r => ctx.form({ title: `${shapeOf(m, r).noun} 고치기`, fields: shapeOf(m, r).fields, record: r, onDelete: async () => {
+    edit: r => ctx.form({ title: `${shapeOf(m, r).noun} 고치기`, fields: fieldsOf(shapeOf(m, r), mine), record: r, onDelete: async () => {
       if (!(await ask('이 기록과 사진을 지울까요? 되돌릴 수 없어요.', '지우기', { danger: true }))) return false;
       await db.remove([r]);
       forget(photosOf(r));

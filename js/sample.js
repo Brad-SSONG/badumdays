@@ -11,18 +11,29 @@ const SCENES = {
   bowl(c, w, h, k) { rect(c, 0, 0, w, h, ['#B4472F', '#3E5C50', '#46506B'][k % 3]); circle(c, w / 2, h / 2, w * .37, '#F6EFE3'); circle(c, w / 2, h / 2, w * .3, ['#E8B04A', '#D8693B', '#EAD9A0'][k % 3]); circle(c, w * .42, h * .46, w * .08, '#fff'); circle(c, w * .42, h * .46, w * .04, '#F5A623'); for (let i = 0; i < 9; i++) circle(c, w * .58 + Math.cos(i) * w * .13, h * .54 + Math.sin(i * 2) * w * .13, 12, '#4B8B3B'); },
   bottle(c, w, h, k) { rect(c, 0, 0, w, h, ['#E5C9B8', '#C8D3C0', '#D9CFE2'][k % 3]); rect(c, 0, h * .82, w, h, '#8B5E3C'); const g = ['#2B3A2A', '#7A8B3C', '#40242B'][k % 3]; rect(c, w * .45, h * .12, w * .1, h * .3, g); c.fillStyle = g; c.beginPath(); c.ellipse(w / 2, h * .46, w * .14, h * .1, 0, 0, 7); c.fill(); rect(c, w * .36, h * .46, w * .28, h * .4, g); rect(c, w * .36, h * .56, w * .28, h * .18, '#F7F0DF'); rect(c, w * .41, h * .61, w * .18, 10, '#6E1231'); rect(c, w * .44, h * .66, w * .12, 6, '#6E1231'); },
   green(c, w, h) { rect(c, 0, 0, w, h, '#A8D5EE'); c.fillStyle = '#2F7D4F'; c.beginPath(); c.ellipse(w * .3, h * .85, w * .9, h * .35, 0, 0, 7); c.fill(); c.fillStyle = '#7CC36A'; c.beginPath(); c.ellipse(w * .62, h * .78, w * .35, h * .09, 0, 0, 7); c.fill(); rect(c, w * .62, h * .4, 8, h * .38, '#fff'); c.fillStyle = '#E8412C'; c.beginPath(); c.moveTo(w * .63, h * .4); c.lineTo(w * .82, h * .46); c.lineTo(w * .63, h * .52); c.fill(); circle(c, w * .45, h * .8, 14, '#fff'); },
+  kid(c, w, h, k) {
+    const s = [.42, .6, .8, 1][k % 4], x = w * .5, foot = h * .86, tall = h * .62 * s, head = h * (.075 + .03 * s), top = foot - tall;
+    rect(c, 0, 0, w, h, ['#E9D8C4', '#CFDDE4', '#D9D2E6', '#DCE4CC'][k % 4]); rect(c, 0, h * .8, w, h, '#B98F6B');
+    rect(c, w * .12, h * .1, w * .07, h * .7, '#FBF6EC'); for (let i = 0; i < 9; i++) rect(c, w * .12, h * (.14 + i * .075), w * (i % 2 ? .03 : .045), 5, '#8A6D55');
+    c.fillStyle = ['#E8B04A', '#4E7F9E', '#B4574A', '#3F5D7D'][k % 4]; c.beginPath(); c.roundRect(x - w * .13 * s, top + head * 1.7, w * .26 * s, tall * .5, 30); c.fill();
+    for (const d of [-1, 1]) rect(c, x + d * w * .06 * s - w * .035 * s, top + head * 1.7 + tall * .42, w * .07 * s, foot - top - head * 1.7 - tall * .42, '#4A3F55');
+    circle(c, x, top + head, head * 1.12, '#3B2A22'); circle(c, x, top + head * 1.18, head * .95, '#F2C9A5'); for (const d of [-1, 1]) circle(c, x + d * head * .36, top + head * 1.2, head * .09, '#3B2A22');
+    c.strokeStyle = '#A5563F'; c.lineWidth = 6; c.beginPath(); c.arc(x, top + head * 1.42, head * .28, .3, 2.8); c.stroke();
+  },
 };
-async function draw(name, k, tall) {
+/** 그림을 그려 두고, 파일로 바꾸는 일은 한꺼번에 기다린다. 하나씩 기다리면 Chrome에서 장마다 1초씩 걸릴 때가 있다. */
+function draw(name, k, tall) {
   const [el, c] = canvas(tall ? 900 : 1200, tall ? 1200 : 900);
   SCENES[name](c, el.width, el.height, k);
-  return { id: newId(), type: 'image/jpeg', buf: await (await toBlob(el)).arrayBuffer() };
+  const id = newId();
+  return { id, ready: toBlob(el).then(b => b.arrayBuffer()).then(buf => { el.width = el.height = 0; return { id, type: 'image/jpeg', buf }; }) };
 }
 
 export async function addSamples() {
   const photos = [], records = [], now = Date.now();
   const add = async (module, data, pics = []) => {
     const ids = [];
-    for (const [name, k, tall] of pics) { const p = await draw(name, k, tall); photos.push(p); ids.push(p.id); }
+    for (const [name, k, tall] of pics) { const p = draw(name, k, tall); photos.push(p.ready); ids.push(p.id); }
     const key = data.donePhotos ? 'donePhotos' : 'photos';
     records.push({ id: newId(), module, sample: true, createdAt: now + records.length, updatedAt: now, ...data, photos: [], [key]: ids });
   };
@@ -48,8 +59,16 @@ export async function addSamples() {
   await add('golf', { date: today, practices: [day - 1, day - 4, day - 6].filter(d => d > 0).reverse().map(d => `${monthOf(today)}-${String(d).padStart(2, '0')}`), topic: '아이언 백스윙', coach: '김 프로', learned: '1) 발을 모으고 서서, 공을 가운데 두기 2) 팔이 8시까지 가면, 잠깐 멈추기 3) 배꼽을 목표로 돌리기', fix: '공을 퍼 올린다 > 낮게 깔려 간다 > 거리가 들쭉날쭉하다', practice: '하프 스윙으로 7번 아이언 50개' });
   await add('golf', { date: `${prev}-20`, topic: '벙커 샷', coach: '김 프로', learned: '공 뒤 5cm 모래를 친다', fix: '끝까지 휘두르기', practice: '벙커 20개', practices: [`${prev}-22`, `${prev}-25`] });
   await add('golf', { type: 'round', date: `${prev}-28`, course: '푸른언덕 CC', members: '민수, 지영, 현우', feel: '최고였어요', score: '92', note: '안개가 걷히자마자 첫 버디. 내려오는 길에 먹은 순두부까지 완벽했다' }, [['green', 2, true]]);
+  const kid = newId(), year = Number(today.slice(0, 4)), at = (n, md) => `${year - n}${md}`;
+  records.push({ id: kid, module: 'kids', type: 'child', sample: true, name: '첫째', birth: at(9, '-03-14'), createdAt: now, updatedAt: now });
+  const grow = (date, data, k) => add('kids', { child: kid, date, ...data }, k == null ? [] : [['kid', k, true]]);
+  await grow(at(8, '-11-20'), { title: '처음 혼자 선 날' }, 0);
+  await grow(at(5, '-11-08'), { title: '첫 유치원 소풍', said: '바람도 같이 가자' }, 1);
+  await grow(at(2, '-11-15'), { title: '첫 발표회' }, 2);
+  await grow(at(2, '-05-02'), { said: '아빠는 왜 회사에 안 가면 안 돼?' });
+  await grow(`${prev}-21`, { title: '달리기 대회', text: '끝까지 달렸다' }, 3);
   await add('wish', { name: '한라산 정상에서 일출 보기', note: '겨울엔 아이젠 챙기기' });
   await add('wish', { name: '싱글 스코어 기록하기' });
   await add('wish', { name: '부모님과 온천 여행', doneDate: `${prev}-16`, doneText: '두 분이 정말 좋아하셨다', donePhotos: [] }, [['sunset', 1, false]]);
-  await save(records, photos);
+  await save(records, await Promise.all(photos));
 }
