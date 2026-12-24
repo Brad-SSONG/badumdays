@@ -306,12 +306,15 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.5, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.6, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();
   await q.goto(url); await b(q, '시작하기').click(); await q.getByText('사진과 몇 글자로 하루를 남겨요').waitFor();
-  await b(q, '하루 기록 적기').click(); await q.getByLabel('오늘의 몇 글자').fill('첫 화면'); await b(q, '저장').click(); await q.locator('.entry').waitFor(); await q.evaluate(() => scrollTo(0, 0));
+  await b(q, '하루 기록 적기').click(); await q.getByLabel('오늘의 몇 글자').fill('첫 화면'); await b(q, '저장').click(); await q.locator('.entry').waitFor(); await q.evaluate(() => { document.querySelector('.page').scrollTop = 0; });
+  await q.locator('.peek').click(); await q.waitForFunction(() => document.querySelector('.week-head').getBoundingClientRect().top < 5 || document.querySelector('.page').scrollTop > 100); await q.waitForTimeout(700);
+  assert.deepEqual(await q.evaluate(() => [document.scrollingElement.scrollTop, Math.round(document.querySelector('.tabs').getBoundingClientRect().bottom - innerHeight)]), [0, 0], '내려도 메뉴는 맨 아래에 있다'); await shot(q, '42-scrolled');
+  const kept = await q.evaluate(() => document.querySelector('.page').scrollTop); await b(q, '설정').evaluate(e => e.click()); await q.getByLabel('내 이름').fill('하나'); await b(q, '완료').click(); assert.equal(await q.evaluate(() => document.querySelector('.page').scrollTop), kept); await b(q, '하루').click(); await q.waitForFunction(() => document.querySelector('.page').scrollTop === 0);
   for (const size of [{ width: 375, height: 667 }, { width: 393, height: 852 }, { width: 440, height: 956 }]) {
     await q.setViewportSize(size);
     const [top, week, menu] = await q.evaluate(() => [document.querySelector('.top').getBoundingClientRect().bottom, document.querySelector('.week-head').getBoundingClientRect().top, document.querySelector('.tabs button:not([aria-current])').getBoundingClientRect().top]);

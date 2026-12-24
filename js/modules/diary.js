@@ -65,7 +65,7 @@ function allFolders(ctx, names) {
   const s = sheet('폴더', { color });
   s.body.append(h('ul', { class: 'folder-list' }, names.map(f => {
     const list = inScope(ctx.records, { folder: f }), { from, to } = span(list), photo = list.flatMap(r => r.photos ?? [])[0];
-    return h('li', {}, h('button', { type: 'button', 'aria-current': f === folder ? 'true' : null, onclick: () => { s.close(); folder = f; ctx.refresh(); window.scrollTo(0, 0); } },
+    return h('li', {}, h('button', { type: 'button', 'aria-current': f === folder ? 'true' : null, onclick: () => { s.close(); folder = f; ctx.refresh(); document.querySelector('.page').scrollTop = 0; } },
       photo ? ctx.photo(photo, '') : h('span', { class: 'blank' }, [...f][0]), h('span', { class: 'txt' }, h('b', {}, f), h('small', {}, `${shortDate(from)}${from === to ? '' : ` ~ ${shortDate(to)}`}`), h('small', {}, `기록 ${list.length}개`))));
   })));
   s.foot.append(button('새 폴더', () => { s.close(); newFolder(ctx); }, 'main', 'plus'));

@@ -14,8 +14,8 @@
 }
 :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
-html { background: var(--paper); }
-body { margin: 0; color: var(--ink); font: 16px/1.5 -apple-system, "Apple SD Gothic Neo", "NanumGothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; overflow-x: clip; }
+html { background: var(--field); }      /* 시계가 있는 자리도 메뉴 색으로 */
+body { margin: 0; color: var(--ink); font: 16px/1.5 -apple-system, "Apple SD Gothic Neo", "NanumGothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
 h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; } ul { list-style: none; }
 h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.1; }
 h2 { font-size: 26px; } h3 { font-size: 22px; } b { font-weight: 650; }
@@ -35,7 +35,13 @@ small, .hint { font-size: 14px; color: var(--quiet); }
 .prose { white-space: pre-wrap; }
 .loading { padding: 40vh 20px; text-align: center; }
 
-#app { max-width: 640px; margin: auto; min-height: 100dvh; padding-bottom: calc(150px + var(--bottom)); }
+/* 문서는 움직이지 않고 .page 안에서만 내려간다. 홈 화면 앱의 아이폰 Safari는 문서를 내릴 때 position: fixed인 메뉴를 놓치고 함께 밀어 올릴 때가 있다. */
+html, body { height: 100%; overflow: hidden; }
+#app { position: fixed; inset: 0; max-width: 640px; margin: 0 auto; }
+.page { position: absolute; inset: 0; background: var(--paper); overflow: hidden auto; overscroll-behavior-y: contain; padding-bottom: calc(150px + var(--bottom)); }
+.page::-webkit-scrollbar { display: none; } .page { scrollbar-width: none; }
+/* 내린 글이 시계와 배터리 뒤로 비치지 않게 가린다. 맨 위에서는 필요 없다. */
+.clock { position: absolute; inset: 0 0 auto; height: var(--top); z-index: 4; background: var(--field); opacity: 0; transition: opacity .15s; pointer-events: none; } .scrolled .clock { opacity: 1; }
 .top { background: var(--field); color: var(--on); padding: calc(12px + var(--top)) var(--side) 22px; }
 .top small, .top .lead { color: inherit; }
 .bar { display: flex; justify-content: space-between; align-items: start; gap: 8px; min-height: 48px; } .bar .icon-btn { margin: -4px -10px 0 0; }
@@ -60,11 +66,11 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 .stack { display: grid; gap: 10px; }
 
 /* 다이어리 색인 견출지처럼 붙은 탭: 고른 탭이 위로 올라온다 */
-.tabs { position: fixed; inset: auto 0 0; z-index: 5; max-width: 640px; margin: auto; display: flex; align-items: flex-end; pointer-events: none; }
+.tabs { position: absolute; inset: auto 0 0; z-index: 5; max-width: 640px; margin: auto; display: flex; align-items: flex-end; pointer-events: none; }
 .tabs button { pointer-events: auto; flex: 1; display: grid; justify-items: center; gap: 2px; background: var(--tab); color: var(--tab-on); padding: 9px 2px calc(8px + var(--tabs)); font-size: 13px; font-weight: 600; border-radius: 10px 10px 0 0; transition: padding .18s; }
 .tabs button[aria-current] { padding-top: 14px; padding-bottom: calc(17px + var(--tabs)); }
 .tabs button:focus-visible { outline-color: var(--tab-on); outline-offset: -5px; }
-.fab { position: fixed; right: max(18px, calc(50vw - 302px)); bottom: calc(var(--tabbar) + 20px); z-index: 6; width: 60px; height: 60px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; }
+.fab { position: absolute; right: 18px; bottom: calc(var(--tabbar) + 20px); z-index: 6; width: 60px; height: 60px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; }
 .fab { transition: transform .2s, opacity .2s; } .reading .fab:not(:focus-visible) { transform: translateY(24px); opacity: 0; pointer-events: none; }
 .fab .icon { width: 28px; height: 28px; }
 
@@ -99,7 +105,7 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 /* 하루에 남긴 것들: 색 탭이 달린 카드 */
 [data-module=diary], .hand { --display: var(--hand); } [data-module=diary] .month h1 { font-size: clamp(42px, 13vw, 60px); line-height: 1; margin: 0; } [data-module=diary] .month h1 small { font-size: 24px; }
 /* 첫 화면: 달력 줄 높이가 폰 크기에 맞게 늘고 줄어, 아래 메뉴 위에서 딱 끝난다. 한 주 일기는 다음 화면에서 시작한다. */
-[data-module=diary] .top:has(.life) { display: flex; flex-direction: column; min-height: calc(100svh - var(--tabbar)); padding-bottom: 14px; } [data-module=diary] .top:has(.life) .month { margin-top: clamp(6px, 1.6svh, 18px); align-items: center; }
+[data-module=diary] .top:has(.life) { display: flex; flex-direction: column; min-height: calc(100dvh - var(--tabbar)); padding-bottom: 14px; } [data-module=diary] .top:has(.life) .month { margin-top: clamp(6px, 1.6svh, 18px); align-items: center; }
 .top .life { flex: 1 0 auto; grid-template-rows: auto; grid-auto-rows: minmax(42px, 1fr); max-height: 580px; margin-top: 8px; } .top .life .day { aspect-ratio: auto; }
 .peek { display: flex; align-items: center; gap: 10px; min-height: 56px; margin: 12px 74px 0 0; padding: 4px 0; } .peek b, .peek small { display: block; } .peek b { font: 400 22px/1.2 var(--hand); } .peek small { font-size: 14px; } .peek > .icon { box-sizing: border-box; width: 40px; height: 40px; padding: 9px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--on) 45%, transparent); }
 [data-module=diary] main:has(.week-head) { padding-top: 0; } .week-head { scroll-margin-top: 0; padding-top: calc(18px + var(--top)); } .one-day { scroll-margin-top: calc(var(--top) + 10px); }

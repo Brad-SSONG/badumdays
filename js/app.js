@@ -19,6 +19,8 @@ import { installNotice, guideInstall, whenInstallable } from './core/install.js'
 let useUpdate = null;
 let records = [], settings = readSettings();
 const root = document.getElementById('app');
+/** 움직이는 부분(page)과 그 위에 떠 있는 메뉴(over). 다시 그려도 page는 그대로 두어 내린 자리를 지킨다. */
+const page = h('div', { class: 'page' }), over = h('div', { class: 'over' });
 const mine = new Map(), firstColors = new Map(MODULES.map(m => [m.id, { ...m.color }]));
 /** 기본 메뉴와 직접 만든 메뉴를, 사용자가 정한 순서와 색으로 */
 function menus() {
@@ -30,7 +32,7 @@ function menus() {
 const enabled = () => { const all = menus(), on = all.filter(m => !settings.off.includes(m.id)); return on.length ? on : all.slice(0, 1); };
 let tab = settings.tab;
 const current = () => { const on = enabled(); return on.find(m => m.id === tab) ?? on[0]; };
-function go(id) { tab = id; settings.tab = id; writeSettings(settings); render(); window.scrollTo(0, 0); }
+function go(id) { tab = id; settings.tab = id; writeSettings(settings); render(); page.scrollTop = 0; }
 
 export const app = {
   get records() { return records; },
@@ -205,27 +207,32 @@ function render() {
   document.documentElement.style.setProperty('--on', m.color.on);
   document.querySelector('meta[name=theme-color]').content = m.color.field;
   root.dataset.module = m.id;
-  root.replaceChildren(
+  if (!page.isConnected) root.replaceChildren(page, h('div', { class: 'clock' }), over);
+  const y = page.scrollTop;
+  page.replaceChildren(
     h('header', { class: 'top' }, sampleNotice(), h('div', { class: 'bar' }, h('div', { class: 'brand' }, h('b', {}, settings.owner ? `${settings.owner}의 ${APP_NAME.replace(/^My /, '')}` : APP_NAME), m.about && h('small', {}, m.about)), iconButton('설정', 'gear', () => openSettings(app))), v.head),
-    h('main', {}, useUpdate && h('div', { class: 'callout' }, h('p', {}, '새 버전이 준비됐어요. 기록은 그대로 남아요.'), button('지금 바꾸기', () => useUpdate(), 'main')), installNotice(db.temporary) ?? null, v.body, !installNotice(db.temporary) && backupNotice()),
+    h('main', {}, useUpdate && h('div', { class: 'callout' }, h('p', {}, '새 버전이 준비됐어요. 기록은 그대로 남아요.'), button('지금 바꾸기', () => useUpdate(), 'main')), installNotice(db.temporary) ?? null, v.body, !installNotice(db.temporary) && backupNotice()));
+  over.replaceChildren(
     h('button', { type: 'button', class: 'fab', 'aria-label': `${m.noun} 적기`, onclick: () => ctx.add() }, icon('plus')),
     h('nav', { class: 'tabs', 'aria-label': '기록 종류' }, bar.map(x => h('button', {
       type: 'button', 'aria-current': x === m ? 'page' : null, style: { '--tab': x.color.field, '--tab-on': x.color.on },
-      onclick: () => x === m ? window.scrollTo({ top: 0 }) : go(x.id),
+      onclick: () => x === m ? page.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) : go(x.id),
     }, icon(x.icon), x.name)), more.length > 0 && h('button', { type: 'button', class: 'more', 'aria-haspopup': 'dialog', 'aria-current': inMore ? 'page' : null, style: inMore && { '--tab': m.color.field, '--tab-on': m.color.on }, onclick: () => openMore(app, more, x => go(x.id)) }, icon(inMore ? m.icon : 'more'), '더 보기')));
   root.querySelectorAll('.scroll').forEach((e, i) => { e.scrollLeft = scrolls[i] ?? 0; });
-  fitFirstScreen(root);
+  fitFirstScreen(page, over);
+  page.scrollTop = y;
 }
-document.fonts.ready.then(() => fitFirstScreen(root));
+document.fonts.ready.then(() => fitFirstScreen(page, over));
 let refit = 0;   // 사진이 늦게 뜨면 카드 키가 달라지므로 한 번 더 맞춘다
-root.addEventListener('load', () => { if (window.scrollY > 8) return; cancelAnimationFrame(refit); refit = requestAnimationFrame(() => fitFirstScreen(root)); }, true);
+root.addEventListener('load', () => { if (page.scrollTop > 8) return; cancelAnimationFrame(refit); refit = requestAnimationFrame(() => fitFirstScreen(page, over)); }, true);
 let width = innerWidth, height = innerHeight;
-window.addEventListener('resize', () => { if (innerWidth === width && Math.abs(innerHeight - height) < 40) return; width = innerWidth; height = innerHeight; fitFirstScreen(root); });
+window.addEventListener('resize', () => { if (innerWidth === width && Math.abs(innerHeight - height) < 40) return; width = innerWidth; height = innerHeight; fitFirstScreen(page, over); });
 
 /** 아래로 읽는 동안에는 더하기 버튼이 글을 가리지 않게 비키고, 위로 올리면 다시 나온다. */
 let lastY = 0;
-window.addEventListener('scroll', () => {
-  const y = Math.max(0, window.scrollY);
+page.addEventListener('scroll', () => {
+  const y = Math.max(0, page.scrollTop);
+  root.classList.toggle('scrolled', y > 8);
   if (Math.abs(y - lastY) < 8) return;
   root.classList.toggle('reading', y > lastY && y > 120);
   lastY = y;
