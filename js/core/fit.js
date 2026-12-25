@@ -2,6 +2,8 @@
  * 첫 화면 맞춤: 아래 메뉴에 걸려 잘리는 카드가 없도록, 온전히 보이는 카드들의 키를 조금씩 늘린다.
  * 폰마다 화면 키가 달라서 재어 보고 정한다. 처음 카드부터 화면보다 길면 그림 부분을 줄여 맞춘다.
  */
+import { layName } from '../render/korean.js';
+
 const GROW = 0.45, GAP = 8, ART = 110;
 
 /** fold: 아래 메뉴가 시작되는 높이. units: [{ top, height, head, max }] 위에서부터 차례대로. head는 다음 카드에 붙어 다니는 제목, max는 그림이 잘리지 않는 가장 큰 키. */
@@ -54,6 +56,20 @@ function fitDay(root, nav, raised, fab) {
   if (peek > 0 && (week || peek < 40)) next.style.marginTop = `${Math.ceil(peek) + 2}px`;      // 반쯤 걸친 줄은 다음 화면에서 시작한다
 }
 
+let pen = null;
+const measured = new Map();
+function widthOf(font, text) {
+  const key = font + text;
+  if (!measured.has(key)) { pen ??= document.createElement('canvas').getContext('2d'); pen.font = font; measured.set(key, pen.measureText(text).width / 100); }
+  return measured.get(key);
+}
+/** 시간표 칸의 수업 이름을 단어 중간에서 잘리지 않게 놓는다. 다 잰 다음에 한꺼번에 고친다. */
+function fitNames(root) {
+  const spans = [...root.querySelectorAll('.lesson-cell span')], font = spans.length && `600 100px ${getComputedStyle(spans[0]).fontFamily}`;
+  const laid = spans.map(e => { const cell = e.parentElement, mark = cell.querySelector('i')?.offsetHeight ?? 0; return layName(e.dataset.name ??= e.textContent, { width: cell.clientWidth - 2, height: cell.clientHeight - 2 - mark, size: 13, low: 11, least: 8, measure: t => widthOf(font, t) }); });
+  spans.forEach((e, i) => { e.style.fontSize = `${Math.floor(laid[i].size * 10) / 10}px`; e.replaceChildren(...laid[i].rows.flatMap((row, k) => k ? [document.createElement('br'), row] : [row])); });
+}
+
 export function fitFirstScreen(root, over) {
   const other = over.querySelector('.tabs button:not([aria-current])');
   if (other && innerHeight && root.querySelector('.life')) return fitDay(root, other, over.querySelector('.tabs [aria-current]') ?? other, over.querySelector('.fab'));
@@ -66,10 +82,13 @@ export function fitFirstScreen(root, over) {
       const y = days.getBoundingClientRect(), n = Number(table.style.getPropertyValue('--hours'));
       table.style.setProperty('--hour', `${Math.min(64, Math.max(33, (other.getBoundingClientRect().top - y.top - GAP - 2) / n))}px`);
     }
-    for (const e of rest) e.style.removeProperty('margin-top');
+    fitNames(root);
+    for (const e of rest) { e.style.removeProperty('margin-top'); e.classList.remove('by-fab'); }
     const fold = other.getBoundingClientRect().top + root.scrollTop, box = e => { const { top, bottom } = e.getBoundingClientRect(); return [top + root.scrollTop, bottom + root.scrollTop]; };
     const cut = rest.find(e => box(e)[0] < fold && box(e)[1] > fold - GAP);
     if (cut) cut.style.marginTop = `${Math.ceil(fold - box(cut)[0]) + 2}px`;
+    const fab = over.querySelector('.fab')?.getBoundingClientRect();
+    if (fab) for (const e of rest) if (box(e)[1] > fab.top + root.scrollTop - GAP && box(e)[0] < fab.bottom + root.scrollTop + GAP) e.classList.add('by-fab');      // 더하기 버튼에 가리지 않게 비켜 놓는다
     return;
   }
   const all = [...root.querySelectorAll('main .area > header, main section:not(.duo, .sayings, .age) > h2, main > :is(.duo, .sayings, .age), main .wines > li, main .places > li, main .wishes > li, main .cards > li')];

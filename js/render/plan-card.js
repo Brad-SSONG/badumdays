@@ -1,6 +1,7 @@
 /** 시간표 한 장: 과목 그림들이 시간표 위에 나란히 서 있고, 아래는 과목 색으로 채운 표. 날짜와 했는지 표시, 메모는 넣지 않는다. */
 import { canvas, block, fontsReady, SERIF, BODY } from './canvas.js';
 import { framed, WIDTH as W, MARGIN as M } from './frame.js';
+import { layName } from './korean.js';
 import { artOf, drawSubject, drawSeason } from './subject-art.js';
 import { WEEK, DAY_NAMES, hoursOf, placeDay, clock } from '../modules/kids-plan.js';
 
@@ -12,15 +13,21 @@ function lessonBlock(ctx, l, { field, on }, x, y, w, h, solo, clockSize) {
   ctx.save();
   ctx.beginPath(); ctx.roundRect(x, y, w, h, Math.min(16, h / 4)); ctx.fillStyle = field; ctx.fill(); ctx.clip();
   ctx.textAlign = 'center'; ctx.fillStyle = on;
-  const fit = (text, font, size, low) => { for (ctx.font = `${size}px ${font}`; size > low && ctx.measureText(text).width > w - 12; ctx.font = `${size}px ${font}`) size -= 1; return size; };
-  const name = Math.min(fit(l.name, SERIF, solo ? 38 : 30, 23), h * 0.62), long = (ctx.font = `${name}px ${SERIF}`, ctx.measureText(l.name).width > w - 12), rows = long && h > name * 3.6 ? 2 : 1;
   let time = l.start ? [l.start, l.end].filter(Boolean).map(clock).join('~') : '', small = clockSize || 22;
   ctx.font = `${small}px ${BODY}`;
   if (!clockSize || ctx.measureText(time).width > w - 8) time = clock(l.start);
-  if (time) small = fit(time, BODY, small, 17);
-  const tall = name * 1.2 * rows + (time ? small * 1.3 : 0), withTime = time && tall <= h - 6, top = y + (h - (withTime ? tall : name * 1.2 * rows)) / 2;
-  const end = block(ctx, l.name, x + w / 2, top, { font: SERIF, size: name, color: on, width: w - 10, lines: rows, leading: 1.2 });
-  if (withTime) block(ctx, time, x + w / 2, end + 2, { font: BODY, size: small, color: on, width: w });
+  while (time && small > 17 && ctx.measureText(time).width > w - 8) ctx.font = `${--small}px ${BODY}`;
+  ctx.font = `100px ${SERIF}`;
+  const measure = s => ctx.measureText(s).width / 100, lay = height => layName(l.name, { width: w - 12, height, size: Math.min(solo ? 38 : 30, height / 1.2), low: 23, least: 17, measure });
+  let name = lay(h - 8 - (time ? small * 1.3 : 0));
+  if (time) {      // 이름이 먼저다. 둘 다 들어가지 않거나 시간을 빼야 이름이 커지면 시간을 뺀다
+    const alone = lay(h - 6), full = name.size * 1.2 * name.rows.length + small * 1.3 > h - 4;
+    if (full || (name.size < 23 && alone.size > name.size + 1)) { name = alone; time = ''; }
+  }
+  const tall = name.size * 1.2 * name.rows.length;
+  let at = y + (h - tall - (time ? small * 1.3 : 0)) / 2;
+  for (const row of name.rows) at = block(ctx, row, x + w / 2, at, { font: SERIF, size: name.size, color: on, width: w - 8, leading: 1.2 });
+  if (time) block(ctx, time, x + w / 2, at + 2, { font: BODY, size: small, color: on, width: w });
   ctx.restore();
 }
 

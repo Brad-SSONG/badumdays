@@ -226,12 +226,25 @@ function sampleNotice() {
   return h('div', { class: 'sample' }, h('p', {}, '지어낸 예시 기록이에요'), button('예시 지우기', () => clearSamples(app)));
 }
 
+/**
+ * 시계가 있는 자리의 색. 안드로이드는 theme-color를 보지만, 아이폰(iOS 26부터)은 화면 맨 위에 고정된 것의 바탕색을 보고 그것이 사라질 때까지 기억한다.
+ * 그래서 색만 가진 투명한 띠를 두고, 색이 바뀔 때마다 새것으로 갈아 끼운다.
+ */
+let strip = null;
+function tint(color) {
+  if (strip?.dataset.color === color) return;
+  document.querySelector('meta[name=theme-color]').content = color;
+  strip?.remove();
+  strip = h('div', { class: 'tint', 'aria-hidden': 'true', 'data-color': color, style: { 'background-color': color } });
+  document.body.append(strip);
+}
+
 function render() {
   const m = current(), ctx = context(m), v = m.view(ctx), { bar, more } = split(enabled()), inMore = more.includes(m);
   const scrolls = [...root.querySelectorAll('.scroll')].map(e => e.scrollLeft);
   document.documentElement.style.setProperty('--field', m.color.field);
   document.documentElement.style.setProperty('--on', m.color.on);
-  document.querySelector('meta[name=theme-color]').content = m.color.field;
+  tint(m.color.field);
   root.dataset.module = m.id;
   if (!page.isConnected) root.replaceChildren(page, h('div', { class: 'clock' }), over);
   const y = page.scrollTop;
