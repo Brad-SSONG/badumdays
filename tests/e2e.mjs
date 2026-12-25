@@ -304,6 +304,19 @@ await step('육아: 시간표를 만들어 날짜마다 표시하고, 방학 시
   }
   await b(q, '다음 주').click(); await b(q, '이번 주').waitFor(); await b(q, '순간').click(); await q.getByRole('heading', { name: '그때와 지금을 나란히' }).waitFor(); await c.close();
 });
+await step('시간표 옮기기: 꾹 눌러 끌면 요일과 시간이 바뀌고, 스크롤이나 주 넘기기, 체크와 섞이지 않는다', async () => {
+  const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message)); await q.goto(url); await b(q, '예시로 둘러보기').click(); await q.locator('.life').waitFor(); await q.waitForTimeout(500);
+  await q.evaluate(async () => { const { app } = await import('/js/app.js'), l = (id, name, days, start, end) => ({ id, name, days, start, end }), old = app.records.filter(r => r.type === 'plan' || r.type === 'check'); await app.wipe(old); await app.put([{ ...old.find(r => r.type === 'plan'), name: '늘', from: '2020-01-01', to: '', lessons: [l('a', '피아노', [1, 3], '15:00', '16:00'), l('b', '학교', [2], '09:00', '14:00'), l('c', '수영', [5], '20:00', '21:00')] }]); app.set({ kidsPage: 'plan' }); app.go('kids', true); });
+  const touch = await c.newCDPSession(q), box = async name => { const x = await q.getByRole('button', { name }).boundingBox(); return { x: x.x + x.width / 2, y: x.y + x.height / 2 }; }, send = (type, p) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p.x, y: p.y }] : [] });
+  const drag = async (from, to, hold = 450) => { await send('touchStart', from); await q.waitForTimeout(hold); for (let i = 1; i <= 6; i++) await send('touchMove', { x: from.x + (to.x - from.x) * i / 6, y: from.y + (to.y - from.y) * i / 6 }); };
+  const lessons = () => q.evaluate(async () => (await import('/js/app.js')).app.records.find(r => r.type === 'plan').lessons.map(l => `${l.name} ${l.days.join('')} ${l.start}~${l.end}`)), title = () => q.locator('.plan-week h2').innerText(), first = await title(), wide = (await q.locator('.plan-day').first().boundingBox()).width + 3;
+  const mon = await box(/월요일 15:00 피아노/); await drag(mon, { x: mon.x + wide * 3, y: mon.y }); assert.equal(await q.locator('.move-tag').innerText(), '목 15:00'); await shot(q, '51-move'); await send('touchEnd'); await q.getByText('매주 목요일 15:00 수업으로 바꿨어요.').waitFor();
+  assert.deepEqual((await lessons())[0], '피아노 34 15:00~16:00', '같은 시간이면 요일만 바뀐다'); assert.equal(await title(), first, '주가 넘어가지 않는다'); assert.equal(await q.locator('.lesson-cell.done').count(), 0, '체크되지 않는다');
+  await b(q, '되돌리기').click(); await q.getByRole('button', { name: /월요일 15:00 피아노/ }).waitFor(); assert.equal((await lessons())[0], '피아노 13 15:00~16:00');
+  const wed = await box(/수요일 15:00 피아노/), hour = await q.locator('.plan-table').evaluate(e => parseFloat(e.style.getPropertyValue('--hour'))); await drag(wed, { x: wed.x, y: wed.y - hour * 2 }); await send('touchEnd'); await q.getByText('매주 수요일 13:00 수업으로 바꿨어요.').waitFor(); assert.deepEqual((await lessons()).slice(0, 2), ['피아노 1 15:00~16:00', '피아노 3 13:00~14:00'], '그 요일의 시간만 바뀐다');
+  const now = await lessons(), again = await box(/월요일 15:00 피아노/); await drag(again, { x: again.x + wide * 4, y: again.y }, 30); await send('touchEnd'); await q.waitForTimeout(300); assert.deepEqual(await lessons(), now, '바로 밀면 옮기지 않는다'); assert.notEqual(await title(), first, '주가 넘어간다');
+  await b(q, '이번 주').click(); await q.locator('.plan-week').getByText(first).waitFor(); const last = await box(/월요일 15:00 피아노/); await q.touchscreen.tap(last.x, last.y); await q.waitForTimeout(300); assert.deepEqual(await lessons(), now); await c.close();
+});
 await step('할 일: 하루에서 날짜를 눌러 적고 체크하면 점이 바뀌고, 아이의 할 일은 시간표와 함께 보인다', async () => {
   const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message)); q.on('dialog', d => d.accept());
   await q.clock.install({ time: new Date('2026-12-24T10:00:00+09:00') }); await q.goto(url); await b(q, '시작하기').click();
@@ -431,7 +444,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.16, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.17, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();

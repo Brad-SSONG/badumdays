@@ -84,6 +84,32 @@ export function hourAt(rows, y, hour, fold) {
   for (const r of rows) { y -= r.gap ? fold : hour; if (y < 0) return r.from; }
   return rows.at(-1).from;
 }
+const STEP = 10, asTime = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+export const hoursAt = time => time ? minutes(time) / 60 : null;
+/** 표에서 y만큼 내려온 자리의 시각을 10분 단위로. 접힌 띠 안에서는 접힌 시간에 고르게 나눈다. */
+export function timeAt(rows, y, hour, fold) {
+  let time = rows[0].from;
+  for (const r of rows) { const tall = r.gap ? fold : hour, part = Math.min(1, Math.max(0, y / tall)); time = r.from + (r.to - r.from) * part; y -= tall; if (y < 0) break; }
+  return Math.round(time * 60 / STEP) * STEP / 60;
+}
+/**
+ * 수업 하나를 다른 요일이나 시간으로 옮긴 수업 목록. 그 요일의 것만 옮기고, 같은 수업의 다른 요일은 그대로 둔다.
+ * time은 새 시작 시각(시 단위). 길이는 그대로이고, 하루를 넘지 않게 당긴다. 옮긴 수업이 이미 있는 것과 똑같으면 null.
+ */
+export function moveLesson(lessons, id, from, to, time, makeId) {
+  const l = lessons.find(x => x.id === id), was = l.start ? minutes(l.start) : null;
+  let next = { start: l.start, end: l.end };
+  if (l.start && time !== null && Math.round(time * 60) !== was) {
+    const long = l.end && minutes(l.end) > was ? minutes(l.end) - was : 0, at = Math.max(0, Math.min(Math.round(time * 60), 1439 - (long || 59)));
+    next = { start: asTime(at), end: long ? asTime(at + long) : l.end };
+  }
+  const same = next.start === l.start, days = d => WEEK.filter(x => d.includes(x));
+  if (from === to && same) return lessons;
+  if (lessons.some(x => x.name === l.name && (x.start || '') === (next.start || '') && x.days.includes(to))) return null;
+  if (same) return lessons.map(x => x === l ? { ...l, days: days([...l.days.filter(d => d !== from), to]) } : x);
+  if (l.days.length === 1) return lessons.map(x => x === l ? { ...l, ...next, days: [to] } : x);
+  return lessons.flatMap(x => x === l ? [{ ...l, days: l.days.filter(d => d !== from) }, { ...l, ...next, id: makeId(), days: [to] }] : [x]);
+}
 /** 하루의 수업을 시간에 맞춰 놓는다. top과 height는 시간 단위이고, 겹치는 수업은 나란히(lane / lanes) 놓는다. */
 export function placeDay(lessons, first) {
   const out = [];

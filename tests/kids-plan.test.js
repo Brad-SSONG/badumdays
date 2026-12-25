@@ -50,3 +50,14 @@ test('접힌 표에서도 수업의 자리와 누른 자리의 시각이 맞는�
   assert.deepEqual([seat(rows, 11.5), seat(rows, 16.5), seat(rows, 18)], [{ hours: 1.5, folds: 0 }, { hours: 2.5, folds: 1 }, { hours: 4, folds: 1 }]);
   assert.deepEqual([0, 45, 95, 115, 165, 999].map(y => hourAt(rows, y, 40, 30)), [10, 11, 12, 16, 17, 17]);
 });
+import { timeAt, moveLesson } from '../js/modules/kids-plan.js';
+test('끌어 놓은 자리의 시각은 10분 단위이고, 접힌 띠 안도 고르게 나눈다', () => {
+  const rows = rowsOf([{ start: '10:00', end: '11:30' }, { start: '16:30', end: '18:00' }]);
+  assert.deepEqual([0, 20, 80, 95, 110, 130].map(y => timeAt(rows, y, 40, 30)), [10, 10.5, 12, 14, 16, 16.5]);
+});
+test('수업을 옮기면 그 요일만 바뀌고 길이는 그대로다', () => {
+  const list = [{ id: 'a', name: '피아노', days: [1, 3], start: '15:00', end: '16:10', place: '악보' }, { id: 'b', name: '수영', days: [2], start: '23:00', end: '' }, { id: 'c', name: '숙제', days: [5], start: '', end: '' }], move = (...x) => moveLesson(list, ...x, () => 'new');
+  assert.deepEqual(move('a', 1, 2, 15)[0].days, [2, 3]); assert.deepEqual(move('a', 1, 1, 16.5).slice(0, 2), [{ ...list[0], days: [3] }, { ...list[0], id: 'new', days: [1], start: '16:30', end: '17:40' }]);
+  assert.deepEqual(move('b', 2, 0, 9)[1], { ...list[1], days: [0], start: '09:00' }); assert.deepEqual(move('c', 5, 6, null)[2].days, [6]);
+  assert.equal(move('a', 1, 3, 15), null, '이미 있는 자리'); assert.equal(move('a', 1, 1, 15), list, '제자리'); assert.equal(move('a', 1, 4, 23.5).at(1).end, '23:59');
+});

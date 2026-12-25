@@ -58,12 +58,13 @@ export function ask(message, yes, { danger = false, no = '취소' } = {}) {
 }
 
 let timer;
-export function toast(message) {
+/** 잠깐 보이는 알림. undo를 주면 "되돌리기"가 함께 나온다. */
+export function toast(message, undo) {
   document.querySelector('.toast')?.remove();
-  const t = h('div', { class: 'toast', role: 'status' }, message);
+  const t = h('div', { class: `toast ${undo ? 'with-undo' : ''}`, role: 'status' }, undo ? h('span', {}, message) : message, undo && h('button', { type: 'button', onclick: () => { t.remove(); undo(); } }, '되돌리기'));
   (([...document.querySelectorAll('dialog[open]')].at(-1)) ?? document.body).append(t);
   clearTimeout(timer);
-  timer = setTimeout(() => t.remove(), Math.max(4000, message.length * 110));
+  timer = setTimeout(() => t.remove(), Math.max(undo ? 7000 : 4000, message.length * 110));
 }
 /** 실패하면 이유를 보여 주는 실행기 */
 export const attempt = fn => async (...a) => {
