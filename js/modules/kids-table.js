@@ -5,8 +5,9 @@ import { newId } from '../core/db.js';
 import { openForm } from '../core/form.js';
 import { PALETTE } from '../core/palette.js';
 import { preview, shareButton, signOf, safeName } from '../core/share.js';
+import { SUBJECTS, artFor, subjectPicture } from '../render/subject-art.js';
 import { color } from './kids-color.js';
-import { WEEK, DAY_NAMES, mondayWeek, plansOf, planOn, checkOn, lessonsOn, nextState, withMark, doneIn, nameFor, clock, dayOf, hoursOf, placeDay, huesOf, seasonOf, planText } from './kids-plan.js';
+import { WEEK, DAY_NAMES, mondayWeek, plansOf, planOn, checkOn, lessonsOn, nextState, withMark, doneIn, nameFor, clock, dayOf, rowsOf, seat, hourAt, placeDay, huesOf, seasonOf, planText } from './kids-plan.js';
 
 let day = ymd(), opened = ymd();        // 보고 있는 날. 이 날이 든 한 주가 표에 나온다
 let peek = '', again = null;            // 기간과 상관없이 골라 보는 시간표의 id. 비어 있으면 날짜에 맞는 시간표
@@ -57,11 +58,12 @@ function editLesson(ctx, kid, plan, lesson, on, start = '') {
       { key: 'name', label: '수업', type: 'text', required: true, suggest: true, options: ['학교', '영어', '수학', '피아노', '태권도', '미술', '수영'], placeholder: '피아노' },
       { key: 'days', label: '요일', type: 'choice', many: true, required: true, options: WEEK.map(d => [d, DAY_NAMES[d]]) },
       { key: 'start', label: '시작', type: 'time', half: true }, { key: 'end', label: '끝', type: 'time', half: true },
+      { key: 'art', label: '그림', type: 'choice', class: 'arts', options: [['', '이름에 맞게'], ...Object.entries(SUBJECTS).map(([key, name]) => [key, [artwork(key), h('span', {}, name)]])] },
       { key: 'place', label: '메모', type: 'text', placeholder: '셔틀 3시 20분, 준비물' },
       !lesson && plans.length > 1 && { key: 'plan', label: '어느 시간표에 넣을까요?', type: 'choice', required: true, options: plans.map(p => [p.id, p.name]) },
     ].filter(Boolean),
     hint: '요일마다 시간이 다르면 요일을 나눠 따로 더해 주세요.',
-    values: lesson ? { name: lesson.name, days: lesson.days, start: lesson.start, end: lesson.end, place: lesson.place } : { days: on == null ? [] : [on], start, plan: plan.id },
+    values: lesson ? { name: lesson.name, days: lesson.days, start: lesson.start, end: lesson.end, place: lesson.place, art: lesson.art ?? '' } : { days: on == null ? [] : [on], start, art: '', plan: plan.id },
     onSave: async ({ plan: to, ...v }) => {
       if (v.start && v.end && v.end <= v.start) throw new Error('끝나는 시간이 시작보다 빨라요. 시간을 확인해 주세요.');
       const p = plansOf(ctx.latest(), kid.id).find(x => x.id === (to ?? plan.id)) ?? plan;
@@ -124,32 +126,48 @@ function swipe(el, go) {
   return el;
 }
 
+/** 과목 그림 하나. 색 블록 위에서도 또렷하게 밝은 색으로 칠한다. */
+const artwork = key => { const c = subjectPicture(key); c.classList.add('art'); c.setAttribute('aria-hidden', 'true'); return c; };
+/** 수업 한 칸: 그림, 이름, 시작 시간, 표시. 자리가 모자라면 core/fit.js가 그림과 시간을 숨긴다. */
+function lessonCell(l, { field, on }, place, label, onclick) {
+  return h('button', { type: 'button', class: `lesson-cell ${l.state ?? ''}`, style: { '--c': field, '--c-on': on, ...place }, 'aria-label': label.replace(/ {2,}/g, ' '), onclick },
+    artwork(artFor(l)), h('span', {}, l.name), l.start && h('small', {}, clock(l.start)), l.state && h('i', {}, icon(l.state === 'done' ? 'check' : 'close')));
+}
+/**
+ * 표의 틀. 가로는 요일, 세로는 시간이고 오래 빈 시간은 띠 하나로 접는다. columns: 요일마다 { head, cls, lessons, cell(수업, 자리), blank(시각) }.
+ * 줄의 키(--hour)는 core/fit.js가 첫 화면에 맞춰 정한다.
+ */
+function grid(columns) {
+  const all = columns.flatMap(c => c.lessons), rows = rowsOf(all), first = rows[0].from, loose = all.some(l => !l.start), n = rows.filter(r => !r.gap).length;
+  const down = ({ hours, folds }) => `calc(var(--hour, 44px) * ${hours} + var(--fold) * ${folds})`, topOf = r => ({ top: down(seat(rows, r.from)) });
+  const spot = ({ top, height, lane, lanes }) => { const a = seat(rows, first + top), b = seat(rows, first + top + height); return { top: down(a), height: `calc(var(--hour, 44px) * ${b.hours - a.hours} - 3px)`, left: `${lane / lanes * 100}%`, width: `calc(${100 / lanes}% - ${lanes > 1 ? 1 : 0}px)` }; };
+  const press = (c, e) => {
+    if (e.target !== e.currentTarget) return;
+    const box = e.currentTarget.getBoundingClientRect(), fold = parseFloat(getComputedStyle(e.currentTarget).getPropertyValue('--fold')), hour = (box.height - fold * (rows.length - n)) / n;
+    c.blank(`${String(hourAt(rows, e.clientY - box.top, hour, fold)).padStart(2, '0')}:00`);
+  };
+  return h('div', { class: 'plan-table', style: { '--hours': String(n), '--folds': String(rows.length - n) } }, h('span', { class: 'corner' }), columns.map(c => c.head),
+    loose && [h('span', { class: 'corner loose' }, '시간\n없음'), columns.map(c => h('div', { class: `loose ${c.cls}` }, c.lessons.filter(l => !l.start).map(l => c.cell(l))))],
+    h('div', { class: 'hours', 'aria-hidden': 'true' }, rows.map(r => r.gap ? h('i', { style: topOf(r) }) : h('span', { style: topOf(r) }, String(r.from)))),
+    columns.map(c => h('div', { class: `plan-day ${c.cls}`, onclick: e => press(c, e) }, placeDay(c.lessons, first).map(p => c.cell(p.l, spot(p))))),
+    rows.filter(r => r.gap).map(r => h('div', { class: 'plan-gap', style: { bottom: `calc(var(--hour, 44px) * ${n} + var(--fold) * ${rows.length - n} - ${down(seat(rows, r.from)).slice(4)} - var(--fold))` } }, h('span', {}, `${r.from}시부터 ${r.to}시까지 비어 있어요`))));
+}
+
 /** 날짜 없이 요일만 있는 표. 표시는 할 수 없고, 수업을 누르면 고친다. */
 function weekdays(ctx, kid, plan) {
-  const at = d => plan.lessons.filter(l => l.days.includes(d)), [first, last] = hoursOf(plan.lessons), hours = Array.from({ length: last - first }, (_, i) => first + i), loose = plan.lessons.some(l => !l.start), hues = huesOf(plansOf(ctx.records, kid.id).flatMap(p => p.lessons.map(l => l.name)));
-  const cell = (d, l, place) => { const { field, on } = PALETTE[hues.get(l.name)]; return h('button', { type: 'button', class: 'lesson-cell', style: { '--c': field, '--c-on': on, ...place }, 'aria-label': `${DAY_NAMES[d]}요일 ${clock(l.start)} ${l.name} 고치기`.replace(/ {2,}/g, ' '), onclick: () => editLesson(ctx, kid, plan, l) }, h('span', {}, l.name)); };
-  const blank = (d, e) => { if (e.target === e.currentTarget) editLesson(ctx, kid, plan, null, d, hourAt(e, first, hours.length)); };
-  return frame({ hours, loose: loose && WEEK.map(d => h('div', { class: 'loose' }, at(d).filter(l => !l.start).map(l => cell(d, l)))),
-    heads: WEEK.map(d => h('div', { class: 'plan-head' }, h('b', {}, DAY_NAMES[d]))),
-    days: WEEK.map(d => h('div', { class: 'plan-day', onclick: e => blank(d, e) }, placeDay(at(d), first).map(({ l, top, height, lane, lanes }) => cell(d, l, spot(top, height, lane, lanes))))) });
+  const hues = huesOf(plansOf(ctx.records, kid.id).flatMap(p => p.lessons.map(l => l.name)));
+  return grid(WEEK.map(d => ({ cls: '', lessons: plan.lessons.filter(l => l.days.includes(d)), head: h('div', { class: 'plan-head' }, h('b', {}, DAY_NAMES[d])),
+    cell: (l, place) => lessonCell(l, PALETTE[hues.get(l.name)], place, `${DAY_NAMES[d]}요일 ${clock(l.start)} ${l.name} 고치기`, () => editLesson(ctx, kid, plan, l)),
+    blank: start => editLesson(ctx, kid, plan, null, d, start) })));
 }
-const spot = (top, height, lane, lanes) => ({ '--top': String(top), '--tall': String(height), left: `${lane / lanes * 100}%`, width: `${100 / lanes}%` });
-/** 빈 칸에서 누른 자리의 시각 */
-const hourAt = (e, first, count) => `${String(first + Math.floor((e.clientY - e.currentTarget.getBoundingClientRect().top) / e.currentTarget.clientHeight * count)).padStart(2, '0')}:00`;
-const frame = ({ hours, heads, loose, days }) => h('div', { class: 'plan-table', style: { '--hours': String(hours.length) } }, h('span', { class: 'corner' }), heads,
-  loose && [h('span', { class: 'corner loose' }, '시간\n없음'), loose], h('div', { class: 'hours', 'aria-hidden': 'true' }, hours.map(n => h('span', {}, String(n)))), days);
 
-/** 학교 시간표처럼 가로는 요일, 세로는 시간. 수업이 시간만큼 칸을 채우고, 누르면 했는지가 바뀐다. 빈 칸을 누르면 그 시간에 수업을 더한다. */
+/** 한 주의 표. 수업을 누르면 했는지가 바뀌고, 빈 칸을 누르면 그 시간에 수업을 더한다. */
 function table(ctx, kid, week, at, plans, date) {
-  const today = ymd(), all = week.flatMap(at), [first, last] = hoursOf(all), hours = Array.from({ length: last - first }, (_, i) => first + i), loose = all.some(l => !l.start);
-  const hues = huesOf(plans.flatMap(p => p.lessons.map(l => l.name)).concat(all.map(l => l.name)));
-  const cell = (d, l, place) => { const { field, on } = PALETTE[hues.get(l.name)]; return h('button', { type: 'button', class: `lesson-cell ${l.state} ${d > today ? 'later' : ''}`, style: { '--c': field, '--c-on': on, ...place }, 'aria-label': `${koDate(d)} ${clock(l.start)} ${l.name}, ${STATE[l.state]}`.replace(/ {2,}/g, ' '),
-    onclick: attempt(() => mark(ctx, kid, d, l, nextState(l.state))) }, h('span', {}, l.name), l.state && h('i', {}, icon(l.state === 'done' ? 'check' : 'close'))); };
-  const blank = (d, e) => { if (e.target === e.currentTarget) addLesson(ctx, kid, d, hourAt(e, first, hours.length)); };
-  const mine = d => `${d === date ? 'seen' : ''} ${d === today ? 'today' : ''}`;
-  return frame({ hours, heads: week.map(d => h('button', { type: 'button', class: `plan-head ${mine(d)}`, 'aria-pressed': String(d === date), 'aria-label': `${koDate(d)}${d === today ? ', 오늘' : ''}`, onclick: () => { day = d; ctx.refresh(); } }, h('small', {}, DAY_NAMES[dayOf(d)]), h('b', {}, String(Number(d.slice(8)))))),
-    loose: loose && week.map(d => h('div', { class: `loose ${mine(d)}` }, at(d).filter(l => !l.start).map(l => cell(d, l)))),
-    days: week.map(d => h('div', { class: `plan-day ${mine(d)}`, onclick: e => blank(d, e) }, placeDay(at(d), first).map(({ l, top, height, lane, lanes }) => cell(d, l, spot(top, height, lane, lanes))))) });
+  const today = ymd(), hues = huesOf(plans.flatMap(p => p.lessons.map(l => l.name)).concat(week.flatMap(at).map(l => l.name)));
+  return grid(week.map(d => { const cls = `${d === date ? 'seen' : ''} ${d === today ? 'today' : ''}`; return { cls, lessons: at(d),
+    head: h('button', { type: 'button', class: `plan-head ${cls}`, 'aria-pressed': String(d === date), 'aria-label': `${koDate(d)}${d === today ? ', 오늘' : ''}`, onclick: () => { day = d; ctx.refresh(); } }, h('small', {}, DAY_NAMES[dayOf(d)]), h('b', {}, String(Number(d.slice(8))))),
+    cell: (l, place) => lessonCell(l, PALETTE[hues.get(l.name)], place, `${koDate(d)} ${clock(l.start)} ${l.name}, ${STATE[l.state]}`, attempt(() => mark(ctx, kid, d, l, nextState(l.state)))),
+    blank: start => addLesson(ctx, kid, d, start) }; }));
 }
 
 export function tableView(ctx, kid) {

@@ -4,7 +4,7 @@
  */
 import { layName, pieces } from '../render/korean.js';
 
-const GROW = 0.45, GAP = 8, ART = 110;
+const GROW = 0.45, GAP = 8, ART = 110, FOLD = 30;      // FOLD: app.css의 --fold와 같은 값
 
 /** fold: 아래 메뉴가 시작되는 높이. units: [{ top, height, head, max }] 위에서부터 차례대로. head는 다음 카드에 붙어 다니는 제목, max는 그림이 잘리지 않는 가장 큰 키. */
 export function plan(units, fold, low = Infinity) {
@@ -78,9 +78,20 @@ function fitNames(root) {
   if (!spans.length) return;
   for (const e of spans) e.dataset.name ??= e.textContent;
   const measure = measureAll(table, spans.flatMap(e => pieces(e.dataset.name)));
-  const rooms = spans.map(e => { const cell = e.parentElement, mark = cell.querySelector('i')?.offsetHeight ?? 0; return { width: cell.clientWidth - 2, height: cell.clientHeight - 2 - mark }; });
+  const cells = spans.map(e => e.parentElement), TIME = 14, ROW = 1.2;
+  for (const c of cells) c.classList.remove('no-time', 'no-art');
+  const rooms = cells.map(c => ({ width: c.clientWidth - 8, height: c.clientHeight - 4 - (c.querySelector('i')?.offsetHeight ?? 0) }));
+  const lay = (e, width, height) => layName(e.dataset.name, { width, height, size: 13.5, low: 12, measure }), laid = spans.map((e, i) => {
+    const { width, height } = rooms[i], mine = lay(e, width, height), tall = mine.size * ROW * mine.rows.length, left = height - tall;
+    // 이름이 먼저다. 남는 자리에 시작 시간, 그러고도 남으면 그림을 넣는다. 표시한 수업은 시간 대신 표시가 보인다
+    const time = Boolean(cells[i].querySelector('small')) && !cells[i].querySelector('i') && left >= TIME && width >= 30, room = Math.min(38, width, left - (time ? TIME : 0) - 8), art = room >= 20;
+    return { ...mine, time, art: art && room };
+  });
   const sizes = spans.map((e, i) => {
-    const { rows, size } = layName(e.dataset.name, { ...rooms[i], size: 13, low: 11, measure });
+    const { rows, size, time, art } = laid[i], cell = cells[i], pic = cell.querySelector('.art');
+    cell.classList.toggle('no-time', !time); cell.classList.toggle('no-art', !art);
+    if (art) pic.style.width = pic.style.height = `${art}px`;
+    rooms[i].height -= (time ? TIME : 0) + (art || 0);
     e.style.removeProperty('transform'); e.style.fontSize = `${size}px`;
     e.replaceChildren(...rows.flatMap((row, k) => k ? [document.createElement('br'), row] : [row]));
     return size;
@@ -99,8 +110,8 @@ export function fitFirstScreen(root, over) {
     const table = root.querySelector('.plan-table'), days = table?.querySelector('.plan-day');
     if (days) {                                       // 시간표가 첫 화면에 딱 들어오게 한 시간의 키를 정한다
       table.style.removeProperty('--hour');
-      const y = days.getBoundingClientRect(), n = Number(table.style.getPropertyValue('--hours'));
-      table.style.setProperty('--hour', `${Math.min(64, Math.max(33, (other.getBoundingClientRect().top - y.top - GAP - 2) / n))}px`);
+      const y = days.getBoundingClientRect(), n = Number(table.style.getPropertyValue('--hours')), folds = Number(table.style.getPropertyValue('--folds'));
+      table.style.setProperty('--hour', `${Math.min(70, Math.max(33, (other.getBoundingClientRect().top - y.top - GAP - 2 - folds * FOLD) / n))}px`);
     }
     fitNames(root);
     for (const e of rest) { e.style.removeProperty('margin-top'); e.classList.remove('by-fab'); }

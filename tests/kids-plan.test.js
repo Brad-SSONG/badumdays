@@ -32,9 +32,21 @@ test('수업은 시간만큼 칸을 채우고, 겹치면 나란히 놓인다', (
 });
 test('같은 이름의 수업은 같은 색이다', () => { const m = huesOf(['학교', '피아노', '학교', '영어']); assert.equal(m.size, 3); assert.equal(new Set(m.values()).size, 3); });
 import { seasonOf, planText } from '../js/modules/kids-plan.js';
-import { artOf } from '../js/render/subject-art.js';
+import { artOf, artFor, SUBJECTS } from '../js/render/subject-art.js';
 test('공유 카드의 계절은 이름과 시작하는 달을 따른다', () => assert.deepEqual([['2학기', '2026-08-24'], ['1학기', '2026-03-02'], ['겨울방학', '2026-11-30'], ['방학', '2026-07-20'], ['특강', '2027-01-04']].map(([name, from]) => seasonOf({ name, from })), ['autumn', 'spring', 'winter', 'summer', 'winter']));
 test('글로 보낼 때는 요일마다 시간 순서로 적고 메모는 뺀다', () => {
   assert.equal(planText('시간표', { lessons: [{ ...piano, place: '셔틀 3시' }, school, { name: '책 읽기', days: [0] }] }), '시간표\n월: 학교 8:50, 피아노 15:00~16:00\n화: 학교 8:50\n수: 학교 8:50, 피아노 15:00~16:00\n목: 학교 8:50\n금: 학교 8:50\n일: 책 읽기');
 });
-test('과목 이름에 맞는 그림을 고르고, 모르는 과목은 공책으로 그린다', () => assert.deepEqual(['영어 학원', '사고력 수학', '방과후 축구', '바둑'].map(artOf), ['books', 'math', 'ball', 'note']));
+test('과목 이름에 맞는 그림을 고르고, 모르는 과목은 공책으로 그린다', () => assert.deepEqual(['영어 학원', '사고력 수학', '방과후 축구', '바둑', '원어민 회화', '학교', '독서논술', '바이올린'].map(artOf), ['english', 'math', 'ball', 'note', 'english', 'school', 'writing', 'violin']));
+test('그림을 직접 고르면 이름보다 먼저이고, 모르는 그림이면 이름을 따른다', () => { assert.deepEqual([artFor({ name: '수학', art: 'coding' }), artFor({ name: '수학', art: '' }), artFor({ name: '수학', art: '없는 그림' })], ['coding', 'math', 'math']); for (const key of Object.keys(SUBJECTS)) assert.equal(artFor({ name: '', art: key }), key); });
+import { rowsOf, seat, hourAt } from '../js/modules/kids-plan.js';
+test('수업 사이가 두 시간 넘게 비면 접고, 수업 앞뒤와 짧은 틈은 그대로 둔다', () => {
+  const at = (start, end) => ({ start, end }), said = list => rowsOf(list).map(r => r.gap ? `${r.from}~${r.to}` : r.from);
+  assert.deepEqual(said([at('10:00', '11:30'), at('16:30', '18:00'), at('20:00', '21:00')]), [10, 11, '12~16', 16, 17, '18~20', 20]);
+  assert.deepEqual(said([at('15:00', '16:00')]), [15, 16, 17, 18, 19, 20]); assert.deepEqual(said([at('09:00', '10:00'), at('11:00', '12:00')]), [9, 10, 11, 12, 13, 14]); assert.equal(said([{}]).length, 9);
+});
+test('접힌 표에서도 수업의 자리와 누른 자리의 시각이 맞는다', () => {
+  const rows = rowsOf([{ start: '10:00', end: '11:30' }, { start: '16:30', end: '18:00' }]);
+  assert.deepEqual([seat(rows, 11.5), seat(rows, 16.5), seat(rows, 18)], [{ hours: 1.5, folds: 0 }, { hours: 2.5, folds: 1 }, { hours: 4, folds: 1 }]);
+  assert.deepEqual([0, 45, 95, 115, 165, 999].map(y => hourAt(rows, y, 40, 30)), [10, 11, 12, 16, 17, 17]);
+});

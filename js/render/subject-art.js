@@ -43,21 +43,60 @@ const ART = {
   dance(ctx, c) {
     shape(ctx, 'M38 8v14M62 8v14', null); shape(ctx, 'M36 22c5 7 23 7 28 0l-3 30H39z', c); shape(ctx, 'M39 52h22c8 10 22 20 35 28-9 9-18 3-24 11-7-3-13 6-22 6s-15-9-22-6c-6-8-15-2-24-11 13-8 27-18 35-28z', WHITE); shape(ctx, 'M42 60c-4 10-9 18-16 24M50 60v28M58 60c4 10 9 18 16 24', null, 2.4); shape(ctx, 'M39 49h22v6H39z', c, 2.6);
   },
+  english(ctx, c) {
+    shape(ctx, 'M10 10h80v58H48L28 88V68H10z', c); shape(ctx, 'M24 56l12-34 12 34M28 45h16', null, 4.2); ring(ctx, 65, 47, 8.5, null, 4.2); shape(ctx, 'M74 37v20', null, 4.2);
+  },
+  hanja(ctx, c) {
+    shape(ctx, 'M8 14h62v86H8z', WHITE); shape(ctx, 'M8 14h62v10H8zM8 90h62v10H8z', c); shape(ctx, 'M39 34v10M24 44h30M39 44c-2 16-8 28-17 36M39 50c4 14 10 24 18 30', null, 4.6); shape(ctx, 'M80 6h10v52H80z', '#DFC27A'); shape(ctx, 'M78 58h14c2 14-2 24-7 34-5-10-9-20-7-34z', INK, 2.6);
+  },
+  writing(ctx, c) {
+    shape(ctx, 'M10 12h62v88H10z', WHITE); shape(ctx, 'M10 12h62v14H10z', c); shape(ctx, 'M20 42h40M20 56h28M20 70h18', null, 3); shape(ctx, 'M84 30l12 10-38 46-16 7 4-17z', '#DFC27A'); shape(ctx, 'M46 76l12 10M76 40l12 10', null, 2.6);
+  },
+  violin(ctx, c) {
+    shape(ctx, 'M45 8h10v36H45z', INK); shape(ctx, 'M40 12h20M40 20h20', null, 3); shape(ctx, 'M50 38c16 0 22 8 20 18-1 6-7 6-7 11s8 6 9 15c1 11-9 18-22 18s-23-7-22-18c1-9 9-10 9-15s-6-5-7-11c-2-10 4-18 20-18z', c); shape(ctx, 'M47 40v42M53 40v42', null, 2); shape(ctx, 'M43 82h14', null, 4); shape(ctx, 'M37 62c-3 4 3 8 0 12M63 62c3 4-3 8 0 12', null, 2.6); shape(ctx, 'M90 8L76 98', null, 4);
+  },
+  guitar(ctx, c) {
+    shape(ctx, 'M45 14h10v34H45z', '#DFC27A'); shape(ctx, 'M42 0h16v15H42z', INK); shape(ctx, 'M50 40c14 0 20 6 19 14-1 6-3 7 1 12 10 14 4 34-20 34S20 80 30 66c4-5 2-6 1-12-1-8 5-14 19-14z', c); ring(ctx, 50, 64, 8, INK, 0); shape(ctx, 'M47 16v68M53 16v68', null, 1.8); shape(ctx, 'M38 85h24', null, 4.4);
+  },
+  drum(ctx, c) {
+    shape(ctx, 'M10 48v38c0 8 18 14 40 14s40-6 40-14V48z', c); shape(ctx, 'M10 58l14 36 13-32 13 38 13-38 13 32 14-36', null, 2.8); ctx.beginPath(); ctx.ellipse(50, 48, 40, 14, 0, 0, Math.PI * 2); ctx.fillStyle = WHITE; ctx.fill(); ctx.lineWidth = 3.4; ctx.stroke(); shape(ctx, 'M20 8l26 36M80 8L54 44', null, 5); ring(ctx, 46, 44, 4.5, '#DFC27A', 2.6); ring(ctx, 54, 44, 4.5, '#DFC27A', 2.6);
+  },
+  basket(ctx, c) {
+    ring(ctx, 50, 57, 41, '#E8A06A'); shape(ctx, 'M50 16v82M9 57h82M21 28c16 16 16 42 0 58M79 28c-16 16-16 42 0 58', null, 3.2);
+  },
+  baseball(ctx, c) {
+    shape(ctx, 'M88 4c7 5 7 11 3 17L46 80l-12 14-8-7 12-13L78 7c3-4 6-5 10-3z', '#DFC27A'); shape(ctx, 'M41 72l8 7M22 84l14 13', null, 3.6); ring(ctx, 28, 36, 21, WHITE); shape(ctx, 'M15 21c8 8 8 22 0 30M41 21c-8 8-8 22 0 30', null, 2.6); shape(ctx, 'M66 78h28v22H66z', c);
+  },
+  coding(ctx, c) {
+    shape(ctx, 'M14 22h72v54H14z', c); shape(ctx, 'M22 30h56v38H22z', WHITE, 2.8); shape(ctx, 'M4 78h92l-6 22H10z', c); shape(ctx, 'M40 40l-9 9 9 9M60 40l9 9-9 9M54 37l-8 24', null, 3.6); shape(ctx, 'M38 88h24', null, 3);
+  },
   note(ctx, c) {
     shape(ctx, 'M14 16h58v84H14z', c); shape(ctx, 'M24 30h38v20H24z', WHITE, 2.8); shape(ctx, 'M30 38h26M30 44h16', null, 2.4); shape(ctx, 'M8 28h12M8 44h12M8 60h12M8 76h12', null); shape(ctx, 'M78 100V34l7-14 7 14v66z', '#DFC27A'); shape(ctx, 'M78 34h14', null, 2.6);
   },
 };
-const WORDS = [['school', /학교|유치원|어린이집|돌봄/], ['math', /수학|연산|주산|산수/], ['science', /과학|실험|코딩|컴퓨터|로봇|sw/i], ['piano', /피아노|음악|바이올린|첼로|기타|플루트|드럼|성악|노래/], ['dobok', /태권도|합기도|유도|검도|주짓수|복싱/],
-  ['paint', /미술|그림|만들기|공예|도예|서예/], ['swim', /수영|물놀이/], ['ball', /축구|농구|야구|배구|풋살|테니스|배드민턴|체육|운동|줄넘기/], ['dance', /발레|무용|댄스|춤|체조/], ['books', /영어|국어|한글|독서|논술|책|한자|중국어|일본어|글쓰기|사회|역사|도서/]];
+/** 고를 수 있는 그림과 그 이름. 저장할 때는 앞의 열쇠를 쓰므로 바꾸지 않는다. */
+export const SUBJECTS = { school: '학교', books: '책', english: '영어', writing: '글쓰기', hanja: '한자', math: '수학', science: '과학', coding: '코딩', piano: '피아노', violin: '바이올린', guitar: '기타', drum: '드럼', paint: '미술', dance: '발레', dobok: '태권도', swim: '수영', ball: '축구', basket: '농구', baseball: '야구', note: '공책' };
+/** 앞에 있는 것이 먼저다. 과목이 드러나는 말을 학교나 놀이 같은 두루 쓰는 말보다 앞에 둔다. */
+const WORDS = [['english', /영어|원어민|파닉스|english/i], ['hanja', /한자|중국어|일본어|서예/], ['writing', /논술|글쓰기|받아쓰기|작문|일기/], ['math', /수학|연산|주산|산수/], ['coding', /코딩|컴퓨터|로봇|sw|소프트웨어/i], ['science', /과학|실험/],
+  ['violin', /바이올린|첼로|비올라/], ['guitar', /기타|우쿨렐레/], ['drum', /드럼|장구|난타|타악/], ['piano', /피아노|음악|플루트|성악|노래|합창/], ['dobok', /태권도|합기도|유도|검도|주짓수|복싱/], ['paint', /미술|그림|만들기|공예|도예/], ['swim', /수영|물놀이/],
+  ['basket', /농구/], ['baseball', /야구/], ['ball', /축구|배구|풋살|테니스|배드민턴|체육|운동|줄넘기/], ['dance', /발레|무용|댄스|춤|체조/], ['books', /국어|한글|독서|책|사회|역사|도서/], ['school', /학교|유치원|어린이집|돌봄/]];
 export const artOf = name => WORDS.find(([, w]) => w.test(name))?.[0] ?? 'note';
+/** 수업의 그림: 직접 고른 것이 있으면 그것, 없으면 이름에 맞는 것 */
+export const artFor = lesson => ART[lesson.art] ? lesson.art : artOf(lesson.name);
 
-/** 그림 하나를 x, 바닥 y에 size 크기로. 구멍 뚫린 그림이 바탕을 지우지 않게 따로 그려서 옮긴다. */
-export function drawSubject(ctx, name, color, x, floor, size, make) {
+/** 그림(key) 하나를 x, 바닥 y에 size 크기로. 구멍 뚫린 그림이 바탕을 지우지 않게 따로 그려서 옮긴다. */
+export function drawSubject(ctx, key, color, x, floor, size, make) {
   const pad = 0.08, [c, g] = make(Math.ceil(size * (1 + pad * 2)), Math.ceil(size * (1 + pad * 2)));
   g.translate(size * pad, size * pad); g.scale(size / 100, size / 100); g.strokeStyle = INK; g.lineCap = g.lineJoin = 'round';
-  ART[artOf(name)](g, color);
+  ART[key](g, color);
   ctx.drawImage(c, x - size * pad, floor - size * (1 + pad));
   c.width = c.height = 0;
+}
+/** 화면에 놓을 그림 하나. 작게 놓여도 또렷하도록 세 배로 그린다. */
+export function subjectPicture(key, color = '#F4E9D8') {
+  const px = 114, make = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }, [c, ctx] = make(px, px);
+  drawSubject(ctx, key, color, px * 0.07, px * 0.93, px * 0.86, make);
+  return c;
 }
 
 /** 계절 조각: 봄 꽃, 여름 해, 가을 잎, 겨울 눈 */

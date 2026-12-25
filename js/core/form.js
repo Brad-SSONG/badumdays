@@ -98,7 +98,7 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
       return row;
     },
     choice: f => {
-      const row = h('div', { class: `chips ${f.many ? 'many' : ''}`, role: 'group', 'aria-label': f.label });
+      const row = h('div', { class: `chips ${f.many ? 'many' : ''} ${f.class ?? ''}`, role: 'group', 'aria-label': f.label });
       const paint = () => row.replaceChildren(...f.options.map(o => Array.isArray(o) ? o : [o, o]).map(([o, name]) => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(f.many ? (state[f.key] ?? []).includes(o) : state[f.key] === o),
         onclick: () => { const had = state[f.key] ?? []; state[f.key] = f.many ? had.includes(o) ? had.filter(x => x !== o) : [...had, o] : state[f.key] === o && !f.required ? '' : o; byHand(f.key); paint(); } }, name)));
       setters[f.key] = paint;

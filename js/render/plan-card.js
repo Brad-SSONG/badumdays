@@ -2,7 +2,7 @@
 import { canvas, block, fontsReady, SERIF, BODY } from './canvas.js';
 import { framed, WIDTH as W, MARGIN as M } from './frame.js';
 import { layName } from './korean.js';
-import { artOf, drawSubject, drawSeason } from './subject-art.js';
+import { artFor, drawSubject, drawSeason } from './subject-art.js';
 import { WEEK, DAY_NAMES, hoursOf, placeDay, clock } from '../modules/kids-plan.js';
 
 const INK = '#291C36', SOFT = '#6D6076', LINE = '#E4DCEB', PAPER = '#FFFDF8', AXIS = 58, HEAD = 78, LOOSE = 62;
@@ -36,7 +36,7 @@ function lessonBlock(ctx, l, { field, on }, x, y, w, h, solo, clockSize) {
 export async function planCard({ title, sub, season, lessons }, { colors, sign }) {
   await fontsReady();
   const days = WEEK.filter(d => d % 6 || lessons.some(l => l.days.includes(d))), at = d => lessons.filter(l => l.days.includes(d));
-  const names = [...new Map(lessons.map(l => [artOf(l.name), l.name]).reverse()).values()].reverse(), [first, last] = hoursOf(lessons), n = last - first, hour = Math.min(112, Math.max(72, 1120 / n));
+  const names = [...new Map(lessons.map(l => [artFor(l), l]).reverse()).values()].reverse(), [first, last] = hoursOf(lessons), n = last - first, hour = Math.min(112, Math.max(72, 1120 / n));
   const stack = Math.max(0, ...days.map(d => at(d).filter(l => !l.start).length)), timed = lessons.some(l => l.start);
   const [probe, pc] = canvas(1, 1), width = W - M * 2, say = c => block(c, title, M, 62, { font: SERIF, size: 82, color: sign.color.on, width: width - 40, lines: 2, leading: 1.2 }), under = say(pc);
   const shelf = Math.round(under + 60 + 200), x0 = 40, wide = W - x0 * 2, grid = shelf + 14 + HEAD + stack * LOOSE, foot = grid + (timed ? n * hour : 0), H = Math.round(foot + 60);
@@ -53,7 +53,7 @@ export async function planCard({ title, sub, season, lessons }, { colors, sign }
   say(ctx);
   block(ctx, sub, M, under + 4, { font: BODY, size: 34, color: sign.color.on, width });
   // 과목 그림은 표의 윗변을 바닥 삼아 선다
-  shown.forEach((name, i) => drawSubject(ctx, name, colors.get(name).field, M + i * step, shelf + 1, size, canvas));
+  shown.forEach((l, i) => drawSubject(ctx, artFor(l), colors.get(l.name).field, M + i * step, shelf + 1, size, canvas));
   ctx.fillStyle = PAPER; ctx.beginPath(); ctx.roundRect(x0, shelf, wide, foot - shelf + 22, 26); ctx.fill();
   ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
   ctx.textAlign = 'center';

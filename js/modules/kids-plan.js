@@ -58,6 +58,32 @@ export function hoursOf(lessons) {
   const from = Math.floor(Math.min(...spans.map(s => s[0])) / 60), to = Math.ceil(Math.max(...spans.map(s => s[1])) / 60), end = Math.min(24, Math.max(to, from + 6));
   return [Math.min(from, end - 6), end];
 }
+/**
+ * 표의 세로 자리. 수업과 수업 사이가 두 시간 넘게 통째로 비면 얇은 띠(gap) 하나로 접는다.
+ * rows: [{ from, to, gap }] 시 단위로 위에서부터. 접지 않는 줄은 한 시간씩이다.
+ */
+export function rowsOf(lessons) {
+  const [first, last] = hoursOf(lessons), spans = lessons.filter(l => l.start).map(spanOf), end = Math.max(0, ...spans.map(s => s[1])) / 60, rows = [];
+  const empty = h => h < end && spans.length > 0 && !spans.some(([a, b]) => a < h * 60 + 60 && b > h * 60);
+  for (let h = first; h < last;) {
+    let to = h;
+    while (to < last && empty(to)) to++;
+    if (to - h >= 2) { rows.push({ from: h, to, gap: true }); h = to; }
+    else { to = Math.max(to, h + 1); for (; h < to; h++) rows.push({ from: h, to: h + 1, gap: false }); }
+  }
+  return rows;
+}
+/** 시각(시 단위)이 놓일 자리: 그 위에 있는 한 시간 줄의 수(hours)와 접힌 띠의 수(folds) */
+export function seat(rows, time) {
+  let hours = 0, folds = 0;
+  for (const r of rows) { if (r.gap) { if (time >= r.to) folds++; } else hours += Math.min(1, Math.max(0, time - r.from)); }
+  return { hours, folds };
+}
+/** 표에서 위로부터 y만큼 내려온 자리의 시. hour와 fold는 줄의 키 */
+export function hourAt(rows, y, hour, fold) {
+  for (const r of rows) { y -= r.gap ? fold : hour; if (y < 0) return r.from; }
+  return rows.at(-1).from;
+}
 /** 하루의 수업을 시간에 맞춰 놓는다. top과 height는 시간 단위이고, 겹치는 수업은 나란히(lane / lanes) 놓는다. */
 export function placeDay(lessons, first) {
   const out = [];
