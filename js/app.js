@@ -15,6 +15,7 @@ import { PALETTE } from './core/palette.js';
 import { openMore } from './core/menu-editor.js';
 import { buildMenu, isMenu, idOf } from './modules/custom.js';
 import { isFilm } from './modules/diary-scope.js';
+import { isTodo } from './modules/todo.js';
 import { samplesOf, withoutSamples } from './core/samples.js';
 import { installNotice, guideInstall, whenInstallable } from './core/install.js';
 
@@ -124,6 +125,8 @@ function context(m) {
       records = records.map(x => x.id === r.id ? next : x);
       await db.save([next]);
     },
+    /** 새 기록을 화면을 다시 그리지 않고 더한다. 할 일을 이어서 적는 동안 쓴다. */
+    async jotNew(r) { await db.save([r]); records = [...records, r]; db.askToKeep(); },
     /** 하루와 연동했는지. 하루 화면은 연동한 기록만 보여 준다. */
     linked: r => isLinked(m, r, diaryOf()),
     folderOf: r => folderOf(m, r, diaryOf()),
@@ -211,7 +214,7 @@ function detail(ctx, m, r) {
 /** 기록이 쌓였는데 백업한 지 30일이 넘었으면 알려 준다. */
 function backupNotice() {
   const last = settings.backedUp > settings.backupAsked ? settings.backedUp : settings.backupAsked;
-  const mine = withoutSamples(records), count = mine.filter(r => !isMenu(r) && !isFilm(r) && !r.lessons && !r.marks).length;
+  const mine = withoutSamples(records), count = mine.filter(r => !isMenu(r) && !isFilm(r) && !isTodo(r) && !r.lessons && !r.marks).length;
   const within = (day, days) => day && Date.now() - toDate(day) < days * 864e5, full = fullBackupDay(settings);
   const bare = settings.backedUp && !within(full, 90) && mine.some(r => !isFilm(r) && db.mediaOf(r).length);      // 글만 백업해 온 지 오래됐을 때
   if (count < 10 || within(settings.backupAsked, 30) || (within(last, 30) && !bare)) return null;

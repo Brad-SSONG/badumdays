@@ -7,6 +7,9 @@ import { spread } from './diary-days.js';
 import { inScope, folders, span } from './diary-scope.js';
 import { dayMap, dayCards, dayRow, dayLine, dayCell, kindsOf } from './day.js';
 import { isLinked, folderOf, story } from '../core/link.js';
+import { todoBox, showsTodo, allTodos, leftByDay } from './todo.js';
+import { children } from './kids-age.js';
+import { isPlan } from './kids-plan.js';
 
 /** 평소에는 한 주(anchor가 든 주)를, 날짜를 누르면(picked) 그날만 보여 준다. */
 let month = monthOf(ymd()), anchor = ymd(), picked = '', folder = '';
@@ -142,30 +145,39 @@ function pickDay(ctx, date) { picked = picked === date ? '' : date; anchor = dat
 const spanOf = w => `${day(w[0])} ~ ${w[0].slice(0, 7) === w[6].slice(0, 7) ? `${Number(w[6].slice(8))}일` : day(w[6])}`;
 const day = date => { const [, m, d] = date.split('-').map(Number); return `${m}월 ${d}일`; };
 function calendarView(ctx) {
-  const today = ymd(), now = monthOf(today), all = monthDays(month), groups = groupsOf(ctx), shown = dayMap(groups, all[0], all.at(-1));
+  const today = ymd(), now = monthOf(today), all = monthDays(month), groups = groupsOf(ctx), shown = dayMap(groups, all[0], all.at(-1)), left = leftByDay(allTodos(ctx));
   const later = d => dayMap(groups, d, '9999-12-31').size > 0;
   return {
     head: [
       h('div', { class: 'month' }, h('h1', {}, koMonth(month), h('small', {}, `${month.slice(0, 4)}년`)),
-        h('div', { class: 'row' }, button('폴더', () => allFolders(ctx), 'chip'), iconButton('이전 달', 'left', () => goMonth(ctx, groups, -1)), h('button', { type: 'button', class: 'icon-btn', 'aria-label': '다음 달', disabled: month >= now && !later(`${addMonths(month, 1)}-01`), onclick: () => goMonth(ctx, groups, 1) }, icon('right')))),
+        h('div', { class: 'row' }, button('폴더', () => allFolders(ctx), 'chip'), iconButton('이전 달', 'left', () => goMonth(ctx, groups, -1)), h('button', { type: 'button', class: 'icon-btn', 'aria-label': '다음 달', onclick: () => goMonth(ctx, groups, 1) }, icon('right')))),
       h('div', { class: 'cal life' }, [...'일월화수목금토'].map(d => h('b', { 'aria-hidden': 'true' }, d)),
         all.map((d, i) => {
           const had = shown.get(d), names = had && kindsOf(had, d).map(k => k.light ? k.m.lightName : k.m.name).join(', ');
-          return h('button', { type: 'button', class: `day ${had ? 'has' : ''} ${d === today ? 'today' : ''} ${d === picked ? 'picked' : ''}`, disabled: d > today && !had,
-            'aria-label': `${koDate(d)}${had ? `, ${names} 기록 있음` : ''}`, 'aria-current': d === picked ? 'date' : null, style: i === 0 && { 'grid-column': String(toDate(d).getDay() + 1) },
-            onclick: () => pickDay(ctx, d) }, had && dayCell(ctx, had, d), h('span', {}, String(Number(d.slice(8)))));
+          return h('button', { type: 'button', class: `day ${had ? 'has' : ''} ${d === today ? 'today' : ''} ${d === picked ? 'picked' : ''} ${d > today && !had ? 'ahead' : ''} ${left.has(d) ? 'to-do' : ''}`, 'data-date': d,
+            'aria-label': `${koDate(d)}${had ? `, ${names} 기록 있음` : ''}${left.has(d) ? ', 남은 할 일 있음' : ''}`, 'aria-current': d === picked ? 'date' : null, style: i === 0 && { 'grid-column': String(toDate(d).getDay() + 1) },
+            onclick: () => pickDay(ctx, d) }, had && dayCell(ctx, had, d), h('span', {}, String(Number(d.slice(8)))), h('em', { class: 'left-dot', 'aria-hidden': 'true' }));
         })),
     ],
     body: picked ? dayBody(ctx, groups, today) : weekBody(ctx, groups, today, later),
   };
 }
 
-/** 날짜를 눌렀을 때: 그날의 기록만 */
+/** 할 일을 나눠 적을 수 있는 아이들: 육아에서 시간표를 만든 아이 */
+function plannedKids(ctx) {
+  if (!ctx.modules.some(m => m.id === 'kids')) return [];
+  const { records } = ctx.of({ id: 'kids' });
+  return children(records).filter(k => records.some(r => isPlan(r) && r.child === k.id));
+}
+/** 할 일을 적거나 체크하면 달력 칸의 점만 바꾼다. */
+function markLeft(ctx, date) { document.querySelector(`.life [data-date="${date}"]`)?.classList.toggle('to-do', leftByDay(allTodos(ctx)).has(date)); }
+/** 날짜를 눌렀을 때: 그날의 일기, 그 아래 할 일 */
 function dayBody(ctx, groups, today) {
   const told = dayMap(groups, picked, picked).get(picked) ?? [], cards = dayCards(ctx, picked, told, e => openEntry(ctx, e));
   return [
     h('div', { class: 'day-head' }, button('한 주 보기', () => goWeek(ctx, picked), 'chip', 'left'), h('h2', {}, day(picked), h('small', {}, `${'일월화수목금토'[toDate(picked).getDay()]}요일`))),
-    h('div', { class: 'that-day' }, cards, !cards.length && [h('p', { class: 'hint' }, picked === today ? '오늘을 사진과 몇 글자로 남겨 보세요.' : '이날은 남긴 것이 없어요.'), picked <= today && button('이날의 하루 적기', () => ctx.add({ date: picked }), 'main', 'plus')]),
+    (cards.length > 0 || picked <= today) && h('div', { class: 'that-day' }, cards, !cards.length && [h('p', { class: 'hint' }, picked === today ? '오늘을 사진과 몇 글자로 남겨 보세요.' : '이날은 남긴 것이 없어요.'), picked <= today && button('이날의 하루 적기', () => ctx.add({ date: picked }), 'main', 'plus')]),
+    showsTodo(ctx, picked) && todoBox(ctx, { date: picked, color, kids: plannedKids(ctx), changed: () => markLeft(ctx, picked) }),
   ];
 }
 

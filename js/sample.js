@@ -73,6 +73,8 @@ export async function addSamples() {
     const date = addDays(today, -i), marks = Object.fromEntries(lessons.filter(l => l.days.includes(toDate(date).getDay())).map((l, k) => [l.id, { state: (i * 2 + k) % 7 === 4 ? 'missed' : 'done', name: l.name, start: l.start }]));
     if (Object.keys(marks).length) records.push({ id: newId(), module: 'kids', type: 'check', sample: true, child: kid, date, inDiary: false, marks, createdAt: now + records.length, updatedAt: now });
   }
+  const todo = (n, text, done, child = '') => records.push({ id: newId(), module: 'todo', sample: true, date: addDays(today, n), text, done, child, createdAt: now + records.length, updatedAt: now });
+  todo(0, '관리비 내기', true); todo(0, '세탁소에서 코트 찾기', false); todo(0, '그림일기 숙제', false, kid); todo(3, '보일러 점검 받기', false);
   await grow(`${prev}-21`, { inDiary: true, title: '달리기 대회', text: '끝까지 달렸다' }, 3);
   await add('wish', { name: '한라산 정상에서 일출 보기', note: '겨울엔 아이젠 챙기기' });
   await add('wish', { name: '싱글 스코어 기록하기' });

@@ -174,7 +174,7 @@ await step('골프 연습을 날짜별로 쌓고 횟수를 센다', async () => 
 });
 await step('평소에는 한 주, 날짜를 누르면 그날만 나오고, 다시 한 주로 돌아간다', async () => {
   await tab(s, '하루'); const today = s.locator('.life .day.today'); assert.match(await today.getAttribute('aria-label'), /하루, 골프/);
-  assert.equal(await today.locator('.marks svg').count(), (await today.getAttribute('aria-label')).split(', ').length - 1, '달력 칸에 메뉴 아이콘');
+  assert.equal(await today.locator('.marks svg').count(), (await today.getAttribute('aria-label')).replace(', 남은 할 일 있음', '').split(', ').length - 1, '달력 칸에 메뉴 아이콘');
   await s.getByRole('heading', { name: '이번 주' }).waitFor(); assert.equal(await s.locator('.day-card').count(), 0); await today.click(); assert.equal(await s.locator('.day-line').count(), 0);
   const that = s.locator('.that-day'); assert.ok(await that.locator('.kind').getByText('골프').count()); await that.locator('.with-art').first().click(); await s.locator('.lesson-view').waitFor(); await b(s, '닫기').click();
   await b(s, '한 주 보기').click(); await s.locator('.day-line').first().waitFor(); await today.click(); await today.click(); await s.locator('.day-line').first().waitFor();
@@ -183,7 +183,7 @@ await step('평소에는 한 주, 날짜를 누르면 그날만 나오고, 다�
 await step('라운딩을 멤버와 노트로 남기고, 하루 화면에서 본다', async () => {
   await tab(s, '골프'); await b(s, '골프 기록 적기').click(); await s.getByRole('button', { name: /라운딩/ }).last().click();
   await s.getByLabel('골프장').fill('가람 CC'); await b(s, '민수').click(); await b(s, '지영').click(); assert.equal(await s.locator('#f-members').inputValue(), '민수, 지영');
-  await b(s, '최고였어요').click(); await s.getByLabel('스코어').fill('88'); await s.getByLabel('그날의 노트').fill('마지막 홀 버디'); await s.getByLabel('하루와 연동하기').check(); await b(s, '저장').click();
+  await b(s, '최고였어요').click(); await s.getByLabel('스코어').fill('88'); await s.getByLabel('그날의 노트').fill('마지막 홀 버디'); await s.locator('dialog[open]').getByLabel('하루와 연동하기').check(); await b(s, '저장').click();
   const card = s.locator('.card.round', { hasText: '가람 CC' }); await card.locator('.scene[aria-label*="라운딩"]').waitFor(); assert.match(await card.innerText(), /88타[\s\S]*민수[\s\S]*마지막 홀 버디/);
   await b(s, '라운딩 2').click(); assert.equal(await s.locator('.lesson').count(), 0); await shot(s, '17-round'); await b(s, '전체').click(); await s.locator('.lesson').first().waitFor();
   await card.locator('.card-main').click(); await b(s, '고치기').click(); assert.equal(await s.getByLabel('골프장').inputValue(), '가람 CC'); await b(s, '닫기').click();
@@ -222,7 +222,7 @@ await step('새 폴더에 오늘 기록을 적고 이름을 바꾸면, 연동한
   assert.equal(await s.locator('#f-folder').inputValue(), '집 고치기');
   await s.getByLabel('오늘의 몇 글자').fill('벽지를 골랐다'); await b(s, '저장').click(); await s.getByRole('heading', { name: '집 고치기' }).waitFor();
   await tab(s, '맛집'); await s.locator('.places button').first().click(); await b(s, '고치기').click(); await s.getByLabel('다녀온 날').fill(await s.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }));
-  if (!await s.getByLabel('하루와 연동하기').isChecked()) await s.getByLabel('하루와 연동하기').check(); await b(s, '집 고치기').click(); await b(s, '저장').click();
+  if (!await s.locator('dialog[open]').getByLabel('하루와 연동하기').isChecked()) await s.locator('dialog[open]').getByLabel('하루와 연동하기').check(); await b(s, '집 고치기').click(); await b(s, '저장').click();
   await tab(s, '하루'); await folders(); await s.locator('.folder-list button', { hasText: '집 고치기' }).click(); assert.equal(await s.locator('.week .day-card').count(), 2);
   await b(s, '폴더 이름 바꾸기').click(); await s.locator('#folder-name').fill('우리 집'); await b(s, '이름 바꾸기').click();
   await s.getByRole('heading', { name: '우리 집' }).waitFor(); assert.equal(await s.locator('.week .day-card').count(), 2);
@@ -303,6 +303,23 @@ await step('육아: 시간표를 만들어 날짜마다 표시하고, 방학 시
     for (const [top, bottom] of boxes) assert.ok(bottom <= fold || top >= fold, `${height}: 메뉴에 걸린 것 ${top}~${bottom}, 메뉴 ${fold}`);
   }
   await b(q, '다음 주').click(); await b(q, '이번 주').waitFor(); await b(q, '순간').click(); await q.getByRole('heading', { name: '그때와 지금을 나란히' }).waitFor(); await c.close();
+});
+await step('할 일: 하루에서 날짜를 눌러 적고 체크하면 점이 바뀌고, 아이의 할 일은 시간표와 함께 보인다', async () => {
+  const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message)); q.on('dialog', d => d.accept());
+  await q.clock.install({ time: new Date('2026-12-24T10:00:00+09:00') }); await q.goto(url); await b(q, '시작하기').click();
+  const day = d => q.locator(`.life [data-date="2026-12-${d}"]`), dots = () => q.locator('.life .to-do').evaluateAll(l => l.map(e => e.dataset.date.slice(8))), items = () => q.locator('.todo li span').allInnerTexts(), line = q.getByLabel('할 일 적기'), sheet = q.locator('dialog[open]');
+  assert.equal(await q.locator('.todo').count(), 0, '평소에는 일기만 보인다'); await day(26).click(); assert.equal(await q.locator('.that-day').count(), 0, '앞날에는 할 일만 나온다');
+  assert.equal(await q.locator('.todo .chips').count(), 0, '시간표를 만든 아이가 없으면 묻지 않는다');
+  await line.fill('보일러 점검'); await line.press('Enter'); await q.locator('.todo li').waitFor(); assert.ok(await line.evaluate(e => e === document.activeElement), '이어서 적을 수 있다'); await line.fill('장보기'); await b(q, '적기').click(); await q.locator('.todo li').nth(1).waitFor(); assert.deepEqual([await items(), await dots()], [['보일러 점검', '장보기'], ['26']]);
+  await q.getByRole('checkbox', { name: '보일러 점검' }).check({ force: true }); await q.getByText('1개 남았어요').waitFor(); assert.deepEqual(await dots(), ['26']); await q.locator('.todo li label').nth(1).click(); await q.getByText('다 했어요').waitFor(); assert.deepEqual(await dots(), [], '다 하면 점이 사라진다'); await shot(q, '50-todo');
+  await q.locator('.todo li label').nth(1).click(); await q.getByText('1개 남았어요').waitFor(); await b(q, '장보기 고치기').click(); await sheet.getByLabel('날짜').fill('2026-12-24'); await b(q, '저장').click(); await q.locator('.todo li').nth(1).waitFor({ state: 'detached' }); assert.deepEqual([await items(), await dots()], [['보일러 점검'], ['24']]);
+  await b(q, '보일러 점검 고치기').click(); await b(q, '삭제').click(); await b(q, '할 일 지우기').click(); await q.locator('.todo li').waitFor({ state: 'detached' }); await q.reload(); await day(24).click(); assert.deepEqual(await items(), ['장보기'], '다시 열어도 남는다'); await b(q, '이날의 하루 적기').waitFor();
+  await day(20).click(); assert.equal(await q.locator('.todo').count(), 0, '지난날에는 적어 둔 것이 없으면 나오지 않는다');
+  await tab(q, '육아'); await q.locator('.fab').click(); await q.getByLabel('이름이나 별명').fill('첫째'); await q.getByLabel('태어난 날').fill('2016-03-14'); await b(q, '저장').click(); await b(q, '시간표').click(); await b(q, '시간표 만들기').click(); await b(q, '시간표 만들기').last().click(); await q.locator('.plan-table').waitFor();
+  assert.deepEqual(await items(), [], '내 할 일은 시간표에 섞이지 않는다'); await line.fill('그림일기'); await line.press('Enter'); await q.locator('.todo li').waitFor();
+  await tab(q, '하루'); await day(24).click(); assert.deepEqual(await items(), ['장보기', '그림일기']); assert.deepEqual(await q.locator('.todo li label small').allInnerTexts(), ['첫째']); await q.locator('.todo li label').nth(1).click(); await q.getByText('1개 남았어요').waitFor();
+  await line.fill('체육복 챙기기'); await q.locator('.todo-more').getByRole('button', { name: '첫째' }).click(); await b(q, '적기').click(); await q.locator('.todo li').nth(2).waitFor();
+  await tab(q, '육아'); assert.deepEqual(await items(), ['그림일기', '체육복 챙기기']); assert.equal(await q.getByRole('checkbox', { name: '그림일기' }).isChecked(), true, '하루에서 한 체크가 시간표에도 보인다'); await c.close();
 });
 await step('메뉴의 순서와 색을 바꾸고, 내 메뉴를 만들어 쓰고, 백업으로 옮긴다', async () => {
   const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message));
@@ -414,7 +431,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.15, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.16, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();
@@ -437,7 +454,7 @@ await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다
 await step('업데이트하면 새 화면으로 바뀌고 기록은 남는다', async () => {
   const c = await browser.newContext(phone), q = await c.newPage();
   await q.goto(url); await b(q, '시작하기').click();
-  await b(q, '하루 기록 적기').click(); await q.getByLabel('오늘의 몇 글자').fill('업데이트 전 기록'); await b(q, '저장').click(); await q.locator('.day-line').waitFor();
+  await b(q, '하루 기록 적기').click(); await q.getByLabel('오늘의 몇 글자').fill('업데이트 전 기록'); await b(q, '저장').click(); await q.locator('.day-line').getByText('업데이트 전 기록').waitFor();      // 빈 오늘 줄이 아니라, 저장된 것을 보고 나서 다시 연다
   await q.evaluate(() => navigator.serviceWorker.ready); await q.reload(); await q.locator('.day-line').waitFor();
   await q.waitForTimeout(4100);
   patches.set('/js/config.js', t => t.replace('My Ba-Dum Days', 'New Version'));

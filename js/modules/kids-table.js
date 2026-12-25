@@ -7,6 +7,7 @@ import { PALETTE } from '../core/palette.js';
 import { preview, shareButton, signOf, safeName } from '../core/share.js';
 import { SUBJECTS, artFor, subjectPicture } from '../render/subject-art.js';
 import { color } from './kids-color.js';
+import { todoBox, showsTodo } from './todo.js';
 import { WEEK, DAY_NAMES, mondayWeek, plansOf, planOn, checkOn, lessonsOn, nextState, withMark, doneIn, nameFor, clock, dayOf, rowsOf, seat, hourAt, placeDay, huesOf, seasonOf, planText } from './kids-plan.js';
 
 let day = ymd(), opened = ymd();        // 보고 있는 날. 이 날이 든 한 주가 표에 나온다
@@ -190,7 +191,8 @@ export function tableView(ctx, kid) {
       h('section', { class: 'plan-today' }, h('h2', {}, date === today ? '오늘' : koDate(date), h('small', {}, date === today ? koDate(date) : '')),
         mine.length ? h('ul', { class: 'day-lessons' }, mine.map(l => h('li', { class: l.state }, h('button', { type: 'button', class: 'lesson-main', disabled: l.gone, 'aria-label': `${l.name} 고치기`, onclick: () => editLesson(ctx, kid, l.plan, l) },
           h('span', { class: 'time' }, clock(l.start), l.end && h('small', {}, `~ ${clock(l.end)}`)), h('span', { class: 'txt' }, h('b', {}, l.name), (l.place || l.gone) && h('small', {}, l.gone ? '지금은 없는 수업이에요' : l.place))),
-          date <= today && h('div', { class: 'pair-of', role: 'group', 'aria-label': `${l.name} 했나요?` }, [['done', '했어요', 'check'], ['missed', '안 했어요', 'close']].map(([state, name, ico]) => h('button', { type: 'button', class: state, 'aria-pressed': String(l.state === state), 'aria-label': name, onclick: attempt(() => mark(ctx, kid, date, l, l.state === state ? '' : state)) }, icon(ico))))))) : h('p', { class: 'hint' }, plan ? '수업이 없는 날이에요.' : '이날 쓰는 시간표가 없어요. 학기와 방학에서 기간을 확인해 주세요.')),
+          date <= today && h('div', { class: 'pair-of', role: 'group', 'aria-label': `${l.name} 했나요?` }, [['done', '했어요', 'check'], ['missed', '안 했어요', 'close']].map(([state, name, ico]) => h('button', { type: 'button', class: state, 'aria-pressed': String(l.state === state), 'aria-label': name, onclick: attempt(() => mark(ctx, kid, date, l, l.state === state ? '' : state)) }, icon(ico))))))) : h('p', { class: 'hint' }, plan ? '수업이 없는 날이에요.' : '이날 쓰는 시간표가 없어요. 학기와 방학에서 기간을 확인해 주세요.'),
+        showsTodo(ctx, date, kid.id) && todoBox(ctx, { date, color, kids: [kid], child: kid.id })),
       manage,
       h('div', { class: 'link-day' }, h('label', {}, h('span', {}, h('b', {}, '하루와 연동하기'), h('small', {}, '켜면 그날 한 일이 하루에 한 줄로 나와요.')),
         h('input', { type: 'checkbox', role: 'switch', checked: linked, onchange: attempt(() => linkPlan(ctx, kid, !linked)) }))),

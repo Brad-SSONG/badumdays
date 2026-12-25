@@ -43,8 +43,11 @@ function fitDay(root, nav, raised, fab) {
   const fold = box(raised).top, top = box(life.children[7]), weeks = new Set([...life.children].slice(7).map(e => e.offsetTop)).size, between = 4 * (weeks - 1);
   const fixed = (list ? box(list).top : box(head).bottom) - top.top - top.height * weeks - between, room = fold - top.top - between - fixed;      // fixed: 달력과 아래 줄 사이에 늘 있는 것들
   const heights = art ? [Math.min(box(first).height, box(first).height - box(art).height + ART)] : list ? [...list.children].map(e => box(e).height) : [];
+  const todo = root.querySelector('.todo'), alone = todo && !first && !week;      // 그날의 카드가 없으면 할 일이 첫 화면에 다 들어오게 달력을 줄인다
+  if (todo) { todo.style.removeProperty('margin-top'); todo.classList.remove('by-fab'); }
+  if (alone) heights.splice(0, heights.length, box(todo).bottom - box(list ?? todo).top + GAP);
   const { row, gap } = shareRoom({ room, weeks, rows: heights });
-  const over = art && heights[0] + 8 > room - 42 * weeks;      // 사진을 줄여도 첫 카드가 다 들어오지 않으면 달력을 가장 작게 둔다
+  const over = (art || alone) && heights[0] + 8 > room - 42 * weeks;      // 사진을 줄여도 첫 카드가 다 들어오지 않으면 달력을 가장 작게 둔다
   life.style.setProperty('--row', `${over ? 42 : row}px`);
   if (week) list.style.setProperty('--gap', `${gap}px`);
   const y = box(list ?? head).top, tall = box(first || head).height;
@@ -52,6 +55,11 @@ function fitDay(root, nav, raised, fab) {
   const near = fab && [...(week ? [head] : []), ...(list?.querySelectorAll('.day-line, .day-card') ?? [])].find(e => box(e).top < box(fab).bottom - GAP && box(e).bottom > box(fab).top + GAP && box(e).bottom <= fold);
   if (first !== near) first?.classList.remove('by-fab');
   near?.classList.add('by-fab');
+  if (todo) {      // 할 일이 머리만 걸치면 다음 화면에서 시작하고, 더하기 버튼과 겹치면 비켜 놓는다
+    const seen = box(nav).top - box(todo).top;
+    if (seen > 0 && seen < 100) todo.style.marginTop = `${Math.ceil(seen) + 2}px`;
+    else if (fab && seen > 0 && box(todo).bottom > box(fab).top - GAP) todo.classList.add('by-fab');
+  }
   const edge = box(nav).top, next = [...(list?.children ?? [])].find(e => box(e).bottom > fold), peek = next ? edge - box(next).top : 0;
   if (peek > 0 && (week || peek < 40)) next.style.marginTop = `${Math.ceil(peek) + 2}px`;      // 반쯤 걸친 줄은 다음 화면에서 시작한다
 }
