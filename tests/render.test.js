@@ -99,11 +99,11 @@ test('영상 크기에 맞는 H.264 등급만 고른다', async () => {
 
 import { joints, layName } from '../js/render/korean.js';
 test('긴 한글은 뜻이 나뉘는 자리에서 줄을 바꾸고 한 글자만 남기지 않는다', () => {
-  assert.deepEqual(wrap(mono, '영어과외', 30, 2), ['영어', '과외']); assert.deepEqual(wrap(mono, '가나다라마', 40, 2), ['가나다', '라마']); assert.deepEqual(joints('방과후축구교실'), [3, 5]); assert.deepEqual(joints('바둑'), []);
+  assert.deepEqual(wrap(mono, '영어회화', 30, 2), ['영어', '회화']); assert.deepEqual(wrap(mono, '가나다라마', 40, 2), ['가나다', '라마']); assert.deepEqual(joints('방과후축구교실'), [3, 5]); assert.deepEqual(joints('바둑'), []);
 });
 test('수업 이름은 되도록 한 줄, 길면 자연스러운 자리에서 두 줄', () => {
-  const measure = s => [...s].reduce((n, c) => n + (c === ' ' ? 0.3 : 0.92), 0), lay = (name, width = 45, height = 60) => layName(name, { width, height, size: 13, low: 11, least: 9, measure });
-  assert.deepEqual(lay('영어과외').rows, ['영어과외']); assert.ok(lay('영어과외').size >= 11); assert.deepEqual(lay('학교'), { rows: ['학교'], size: 13 });
-  assert.deepEqual(lay('영어과외', 36).rows, ['영어', '과외']); assert.ok(lay('방과후축구교실').rows.every(r => /^(방과후|축구|교실|축구교실|방과후축구)$/.test(r)));
-  assert.deepEqual(lay('수학 학원').rows, ['수학 학원']); assert.deepEqual(lay('과학 실험반').rows, ['과학', '실험반']); assert.equal(lay('영어과외', 36, 14).rows.length, 1);
+  const measure = s => [...s].reduce((n, c) => n + (c === ' ' ? 0.3 : 0.92), 0), lay = (name, width = 45, height = 60) => layName(name, { width, height, size: 13, low: 11, measure });
+  assert.deepEqual(lay('영어회화').rows, ['영어회화']); assert.ok(lay('영어회화').size >= 11); assert.deepEqual(lay('학교'), { rows: ['학교'], size: 13 });
+  assert.deepEqual(lay('영어회화', 36).rows, ['영어', '회화']); assert.ok(lay('방과후축구교실').rows.every(r => /^(방과후|축구|교실|축구교실|방과후축구)$/.test(r)));
+  assert.deepEqual(lay('수학 학원').rows, ['수학 학원']); assert.deepEqual(lay('과학 실험반').rows, ['과학', '실험반']); assert.equal(lay('영어회화', 36, 14).rows.length, 1); const tiny = lay('방과후축구교실', 20, 16); assert.equal(tiny.rows.join(''), '방과후축구교실'); assert.ok(tiny.rows.every(r => measure(r) * tiny.size <= 20.01) && tiny.rows.length * tiny.size * 1.2 <= 16.01, '아무리 좁아도 이름이 다 들어간다');
 });

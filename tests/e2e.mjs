@@ -287,8 +287,13 @@ await step('육아: 시간표를 만들어 날짜마다 표시하고, 방학 시
   const [d] = await Promise.all([q.waitForEvent('download'), b(q, '사진첩에 저장').click()]); await d.saveAs('out/plan-card.jpg'); await b(q, '닫기').last().click();
   await b(q, '이번 주로').click(); await q.locator('.plan-week').getByText('12월 21일 ~ 12월 27일').waitFor(); await chips.first().click(); await q.locator('.plan-peek').waitFor(); await q.reload(); await q.getByText('겨울방학, 12월 21일').waitFor(); assert.equal(await q.locator('.plan-peek').count(), 0, '다시 열면 지금 기간의 시간표');
   await q.locator('.fab').click(); await q.locator('#f-name').fill('방과후축구교실'); await q.locator('dialog').getByRole('button', { name: '금', exact: true }).click(); await q.getByLabel('시작', { exact: true }).fill('16:00'); await q.getByLabel('끝', { exact: true }).fill('18:00'); await b(q, '저장').click();
-  for (const width of [320, 390]) {
-    await q.setViewportSize({ width, height: 844 }); await q.waitForTimeout(200); const [rows, spill] = await q.locator('.lesson-cell', { hasText: '교실' }).last().evaluate(e => [[...e.firstChild.childNodes].filter(n => n.nodeType === 3).map(n => n.data), e.firstChild.scrollWidth - e.firstChild.clientWidth]);
+  await q.locator('.fab').click(); await q.locator('#f-name').fill('사고력수학(추가)'); await q.locator('dialog').getByRole('button', { name: '금', exact: true }).click(); await q.getByLabel('시작', { exact: true }).fill('17:00'); await q.getByLabel('끝', { exact: true }).fill('17:30'); await b(q, '저장').click();
+  for (const [width, spacing] of [[320, 0], [390, 0], [320, 0.12], [390, 0.12]]) {
+    await q.addStyleTag({ content: `.lesson-cell span { letter-spacing: ${spacing}em; }` });      // 잰 것보다 글자가 넓게 그려지는 폰
+    await q.setViewportSize({ width, height: 800 }); await q.waitForTimeout(200); await q.setViewportSize({ width, height: 844 }); await q.waitForTimeout(200);
+    const out = await q.locator('.lesson-cell').evaluateAll(l => l.map(c => { const s = c.firstChild, a = s.getBoundingClientRect(), b = c.getBoundingClientRect(); return [s.textContent, s.dataset.name, a.left - b.left, b.right - a.right, a.top - b.top, b.bottom - a.bottom, getComputedStyle(s).textOverflow]; }));
+    for (const [text, name, ...rest] of out) { assert.equal(text.replace(/ /g, ''), name.replace(/ /g, '')); assert.equal(rest.pop(), 'clip'); assert.ok(rest.every(x => x >= -0.6), `${width}/${spacing} ${name}: 칸 밖으로 나가지 않는다 ${rest}`); }
+    const [rows, spill] = await q.locator('.lesson-cell', { hasText: '교실' }).last().evaluate(e => [[...e.firstChild.childNodes].filter(n => n.nodeType === 3).map(n => n.data), e.firstChild.scrollWidth - e.firstChild.clientWidth]);
     assert.ok(rows.every(r => ['방과후', '축구', '교실', '축구교실', '방과후축구'].includes(r)) && spill <= 0, `${width}: 단어 중간에서 잘리지 않는다 ${rows} ${spill}`);
   }
   assert.equal(await q.evaluate(() => getComputedStyle(document.querySelector('.tint')).backgroundColor), 'rgb(185, 168, 201)', '시계 자리의 색이 메뉴를 따라간다'); assert.equal(await q.locator('.tint').count(), 1);
@@ -409,7 +414,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.13, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.14, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();

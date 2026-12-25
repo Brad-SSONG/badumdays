@@ -2,7 +2,7 @@
  * 첫 화면 맞춤: 아래 메뉴에 걸려 잘리는 카드가 없도록, 온전히 보이는 카드들의 키를 조금씩 늘린다.
  * 폰마다 화면 키가 달라서 재어 보고 정한다. 처음 카드부터 화면보다 길면 그림 부분을 줄여 맞춘다.
  */
-import { layName } from '../render/korean.js';
+import { layName, pieces } from '../render/korean.js';
 
 const GROW = 0.45, GAP = 8, ART = 110;
 
@@ -56,18 +56,38 @@ function fitDay(root, nav, raised, fab) {
   if (peek > 0 && (week || peek < 40)) next.style.marginTop = `${Math.ceil(peek) + 2}px`;      // 반쯤 걸친 줄은 다음 화면에서 시작한다
 }
 
-let pen = null;
-const measured = new Map();
-function widthOf(font, text) {
-  const key = font + text;
-  if (!measured.has(key)) { pen ??= document.createElement('canvas').getContext('2d'); pen.font = font; measured.set(key, pen.measureText(text).width / 100); }
-  return measured.get(key);
+const PROBE = 11, measured = new Map();
+/** 글자 크기 1일 때의 폭들. 아이폰은 작은 글자의 사이를 벌려 그리므로, 큰 글자로 재어 줄이지 않고 화면에 작게 놓아 잰다. */
+function measureAll(table, names) {
+  const fresh = [...new Set(names)].filter(n => !measured.has(n));
+  if (fresh.length) {
+    const box = document.createElement('div'); box.className = 'name-probe'; box.style.fontSize = `${PROBE}px`;
+    box.append(...fresh.map(n => { const e = document.createElement('span'); e.textContent = n; return e; }));
+    table.append(box);
+    fresh.forEach((n, i) => measured.set(n, box.children[i].offsetWidth / PROBE));
+    box.remove();
+  }
+  return n => measured.get(n);
 }
-/** 시간표 칸의 수업 이름을 단어 중간에서 잘리지 않게 놓는다. 다 잰 다음에 한꺼번에 고친다. */
+/**
+ * 시간표 칸 안에 수업 이름을 다 보이게 놓는다. 단어 중간에서 자르지도, 말줄임표로 줄이지도 않는다.
+ * 잰 값과 실제로 그려진 폭이 다를 수 있어서, 놓은 다음 다시 재어 넘치면 줄인다.
+ */
 function fitNames(root) {
-  const spans = [...root.querySelectorAll('.lesson-cell span')], font = spans.length && `600 100px ${getComputedStyle(spans[0]).fontFamily}`;
-  const laid = spans.map(e => { const cell = e.parentElement, mark = cell.querySelector('i')?.offsetHeight ?? 0; return layName(e.dataset.name ??= e.textContent, { width: cell.clientWidth - 2, height: cell.clientHeight - 2 - mark, size: 13, low: 11, least: 8, measure: t => widthOf(font, t) }); });
-  spans.forEach((e, i) => { e.style.fontSize = `${Math.floor(laid[i].size * 10) / 10}px`; e.replaceChildren(...laid[i].rows.flatMap((row, k) => k ? [document.createElement('br'), row] : [row])); });
+  const table = root.querySelector('.plan-table'), spans = [...root.querySelectorAll('.lesson-cell span')];
+  if (!spans.length) return;
+  for (const e of spans) e.dataset.name ??= e.textContent;
+  const measure = measureAll(table, spans.flatMap(e => pieces(e.dataset.name)));
+  const rooms = spans.map(e => { const cell = e.parentElement, mark = cell.querySelector('i')?.offsetHeight ?? 0; return { width: cell.clientWidth - 2, height: cell.clientHeight - 2 - mark }; });
+  const sizes = spans.map((e, i) => {
+    const { rows, size } = layName(e.dataset.name, { ...rooms[i], size: 13, low: 11, measure });
+    e.style.removeProperty('transform'); e.style.fontSize = `${size}px`;
+    e.replaceChildren(...rows.flatMap((row, k) => k ? [document.createElement('br'), row] : [row]));
+    return size;
+  });
+  const over = () => spans.map((e, i) => Math.min(1, rooms[i].width / e.offsetWidth, rooms[i].height / e.offsetHeight));
+  over().forEach((k, i) => { if (k < 1) spans[i].style.fontSize = `${sizes[i] * k * 0.98}px`; });
+  over().forEach((k, i) => { if (k < 1) spans[i].style.transform = `scale(${k})`; });      // 폰이 글자를 더 작게 그리지 못하면 그림처럼 줄인다
 }
 
 export function fitFirstScreen(root, over) {

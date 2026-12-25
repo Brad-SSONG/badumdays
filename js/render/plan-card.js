@@ -18,7 +18,7 @@ function lessonBlock(ctx, l, { field, on }, x, y, w, h, solo, clockSize) {
   if (!clockSize || ctx.measureText(time).width > w - 8) time = clock(l.start);
   while (time && small > 17 && ctx.measureText(time).width > w - 8) ctx.font = `${--small}px ${BODY}`;
   ctx.font = `100px ${SERIF}`;
-  const measure = s => ctx.measureText(s).width / 100, lay = height => layName(l.name, { width: w - 12, height, size: Math.min(solo ? 38 : 30, height / 1.2), low: 23, least: 17, measure });
+  const measure = s => ctx.measureText(s).width / 100, lay = height => layName(l.name, { width: w - 12, height, size: Math.min(solo ? 38 : 30, height / 1.2), low: 23, measure });
   let name = lay(h - 8 - (time ? small * 1.3 : 0));
   if (time) {      // 이름이 먼저다. 둘 다 들어가지 않거나 시간을 빼야 이름이 커지면 시간을 뺀다
     const alone = lay(h - 6), full = name.size * 1.2 * name.rows.length + small * 1.3 > h - 4;
@@ -26,7 +26,8 @@ function lessonBlock(ctx, l, { field, on }, x, y, w, h, solo, clockSize) {
   }
   const tall = name.size * 1.2 * name.rows.length;
   let at = y + (h - tall - (time ? small * 1.3 : 0)) / 2;
-  for (const row of name.rows) at = block(ctx, row, x + w / 2, at, { font: SERIF, size: name.size, color: on, width: w - 8, leading: 1.2 });
+  ctx.font = `${name.size}px ${SERIF}`; ctx.fillStyle = on;
+  for (const row of name.rows) { ctx.fillText(row, x + w / 2, at + name.size * 0.95, w - 6); at += name.size * 1.2; }
   if (time) block(ctx, time, x + w / 2, at + 2, { font: BODY, size: small, color: on, width: w });
   ctx.restore();
 }
