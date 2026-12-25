@@ -39,6 +39,13 @@ export function nameFor(date) {
   const [, m, d] = date.split('-').map(Number);
   return m === 1 || (m === 2) || (m === 12 && d >= 20) ? '겨울방학' : m < 7 || (m === 7 && d < 20) ? '1학기' : m === 7 || (m === 8 && d < 20) ? '여름방학' : '2학기';
 }
+/** 공유 카드에 흩뿌릴 계절. 이름에 여름, 겨울이 있으면 그것을, 없으면 시작하는 달을 본다. */
+export function seasonOf(plan) {
+  const [, m, d] = plan.from.split('-').map(Number);
+  return /여름/.test(plan.name) ? 'summer' : /겨울/.test(plan.name) ? 'winter' : m === 12 || m < 3 ? (m === 2 && d > 20 ? 'spring' : 'winter') : m < 7 ? 'spring' : m === 7 || (m === 8 && d < 16) ? 'summer' : 'autumn';
+}
+/** 대화창에 붙여 넣을 글. 메모는 넣지 않는다. */
+export const planText = (title, plan) => [title, ...WEEK.map(d => [d, plan.lessons.filter(l => l.days.includes(d)).sort(byTime)]).filter(([, list]) => list.length).map(([d, list]) => `${DAY_NAMES[d]}: ${list.map(l => [l.name, [l.start, l.end].filter(Boolean).map(clock).join('~')].filter(Boolean).join(' ')).join(', ')}`)].join('\n');
 export const clock = t => t ? t.replace(/^0/, '') : '';
 
 const minutes = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };

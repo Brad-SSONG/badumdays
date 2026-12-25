@@ -144,9 +144,9 @@ export default {
     const age = kid.birth > today ? `만나기까지 ${daysOld(today, kid.birth)}일` : `${ageLabel(kid.birth, today)}, 태어난 지 ${(daysOld(kid.birth, today) + 1).toLocaleString('ko')}일`;
     const plan = inPlan(ctx) && tableView(ctx, kid);
     return {
-      head: [h('h1', {}, kid.name), h('p', { class: 'lead' }, plan ? plan.lead || age : age),
+      head: [h('div', { class: plan ? 'kid-line' : '' }, h('h1', {}, kid.name), h('p', { class: 'lead' }, plan ? plan.lead || age : age)),
         h('div', { class: 'halves', role: 'group', 'aria-label': '육아' }, [['', '순간'], ['plan', '시간표']].map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String((plan ? 'plan' : '') === id), onclick: () => { homeWeek(); ctx.set({ kidsPage: id }); } }, name))),
-        kids.length > 1 && h('div', { class: 'chips scroll', role: 'group', 'aria-label': '아이' }, kids.map(k => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(k === kid), onclick: () => { chosen = k.id; ctx.refresh(); } }, k.name)))],
+        kids.length > 1 && h('div', { class: 'chips scroll', role: 'group', 'aria-label': '아이' }, kids.map(k => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(k === kid), onclick: () => { chosen = k.id; if (plan) homeWeek(); ctx.refresh(); } }, k.name))), plan && plan.bar],
       body: plan ? plan.body : [
         compare(ctx, kid, all),
         said.length > 0 && h('section', { class: 'sayings' }, h('h2', {}, '아이가 한 말'), h('ul', {}, said.map(r => h('li', {}, h('button', { type: 'button', onclick: () => open(ctx, r) }, h('blockquote', {}, r.said), h('small', {}, labelOf(kid, r))))))),

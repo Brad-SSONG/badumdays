@@ -31,3 +31,10 @@ test('수업은 시간만큼 칸을 채우고, 겹치면 나란히 놓인다', (
   assert.deepEqual(seen, [['가', 1, 1.5, 0, 2], ['나', 2, 1, 1, 2], ['다', 8, 1, 0, 1], ['라', 9, 1, 0, 1]]);
 });
 test('같은 이름의 수업은 같은 색이다', () => { const m = huesOf(['학교', '피아노', '학교', '영어']); assert.equal(m.size, 3); assert.equal(new Set(m.values()).size, 3); });
+import { seasonOf, planText } from '../js/modules/kids-plan.js';
+import { artOf } from '../js/render/subject-art.js';
+test('공유 카드의 계절은 이름과 시작하는 달을 따른다', () => assert.deepEqual([['2학기', '2026-08-24'], ['1학기', '2026-03-02'], ['겨울방학', '2026-11-30'], ['방학', '2026-07-20'], ['특강', '2027-01-04']].map(([name, from]) => seasonOf({ name, from })), ['autumn', 'spring', 'winter', 'summer', 'winter']));
+test('글로 보낼 때는 요일마다 시간 순서로 적고 메모는 뺀다', () => {
+  assert.equal(planText('시간표', { lessons: [{ ...piano, place: '셔틀 3시' }, school, { name: '책 읽기', days: [0] }] }), '시간표\n월: 학교 8:50, 피아노 15:00~16:00\n화: 학교 8:50\n수: 학교 8:50, 피아노 15:00~16:00\n목: 학교 8:50\n금: 학교 8:50\n일: 책 읽기');
+});
+test('과목 이름에 맞는 그림을 고르고, 모르는 과목은 공책으로 그린다', () => assert.deepEqual(['영어 학원', '사고력 수학', '방과후 축구', '바둑'].map(artOf), ['books', 'math', 'ball', 'note']));

@@ -64,7 +64,7 @@ export function fitFirstScreen(root, over) {
     if (days) {                                       // 시간표가 첫 화면에 딱 들어오게 한 시간의 키를 정한다
       table.style.removeProperty('--hour');
       const y = days.getBoundingClientRect(), n = Number(table.style.getPropertyValue('--hours'));
-      table.style.setProperty('--hour', `${Math.min(64, Math.max(40, (other.getBoundingClientRect().top - y.top - GAP - 2) / n))}px`);
+      table.style.setProperty('--hour', `${Math.min(64, Math.max(33, (other.getBoundingClientRect().top - y.top - GAP - 2) / n))}px`);
     }
     for (const e of rest) e.style.removeProperty('margin-top');
     const fold = other.getBoundingClientRect().top + root.scrollTop, box = e => { const { top, bottom } = e.getBoundingClientRect(); return [top + root.scrollTop, bottom + root.scrollTop]; };

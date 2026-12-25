@@ -274,6 +274,12 @@ await step('육아: 시간표를 만들어 날짜마다 표시하고, 방학 시
   await b(q, '학기와 방학 시간표').click(); await b(q, '새 시간표').click(); await b(q, '겨울방학').click(); await q.getByLabel('시작하는 날').fill('2026-12-21'); await q.getByLabel('끝나는 날', { exact: false }).fill('2026-12-01'); await b(q, '시간표 만들기').click(); await q.getByText('끝나는 날이 시작하는 날보다 빨라요').waitFor(); await q.getByLabel('끝나는 날', { exact: false }).fill('2027-01-31'); await b(q, '시간표 만들기').click();
   await q.getByText('겨울방학, 12월 21일 ~ 1월 31일').waitFor(); await cell('12월 24일 목요일 15:30 피아노, 했어요').waitFor(); assert.equal(await q.locator('.lesson-cell').count(), 2, '새 시간표는 비었고, 표시해 둔 두 칸만 남는다');
   await b(q, '지난주').click(); await q.getByText('2학기, 8월 24일부터').waitFor(); assert.equal(await q.locator('.lesson-cell').count(), 5); await b(q, '이번 주').click(); await q.getByText('겨울방학, 12월 21일').waitFor();
+  const chips = q.locator('.plan-chips button'); assert.deepEqual(await chips.evaluateAll(l => l.map(x => [x.firstChild.textContent, x.ariaPressed, x.children.length])), [['2학기', 'false', 0], ['겨울방학', 'true', 1]]); await chips.first().click(); await q.getByText('2학기, 8월 24일부터').waitFor();
+  assert.equal(await q.locator('.lesson-cell').count(), 4 + 1, '지금 기간이 아니어도 수업이 모두 보인다'); assert.equal(await q.locator('.plan-week, .lesson-cell .icon').count(), 0, '날짜와 표시는 없다'); assert.deepEqual(await q.locator('.plan-head').allInnerTexts(), [...'월화수목금토일']); await shot(q, '40-peek');
+  await b(q, '월요일 8:50 학교 고치기').click(); assert.equal(await q.locator('#f-name').inputValue(), '학교'); await b(q, '닫기').click(); await q.locator('.fab').click(); assert.equal(await q.locator('dialog').getByRole('button', { name: '2학기', exact: true }).getAttribute('aria-pressed'), 'true', '보고 있는 시간표에 더한다'); await b(q, '닫기').click();
+  await q.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.said = t; } } }); }); await b(q, '공유하기').click(); await q.locator('.preview img').waitFor(); await b(q, '글로 복사').click(); assert.equal(await q.evaluate(() => window.said), '첫째의 2학기 시간표\n월: 학교 8:50~14:00, 피아노 15:30~16:20\n화: 학교 8:50~14:00\n목: 학교 8:50~14:00, 피아노 15:30~16:20', '보고 있는 시간표를 보낸다');
+  const [d] = await Promise.all([q.waitForEvent('download'), b(q, '사진첩에 저장').click()]); await d.saveAs('out/plan-card.jpg'); await b(q, '닫기').last().click();
+  await b(q, '이번 주로').click(); await q.locator('.plan-week').getByText('12월 21일 ~ 12월 27일').waitFor(); await chips.first().click(); await q.locator('.plan-peek').waitFor(); await q.reload(); await q.getByText('겨울방학, 12월 21일').waitFor(); assert.equal(await q.locator('.plan-peek').count(), 0, '다시 열면 지금 기간의 시간표');
   for (const height of [667, 844, 956]) {
     await q.setViewportSize({ width: 390, height }); await q.waitForTimeout(200);
     const [fold, boxes] = await q.evaluate(() => [document.querySelector('.tabs button:not([aria-current])').getBoundingClientRect().top, [...document.querySelectorAll('.plan-rest, .link-day')].map(e => { const x = e.getBoundingClientRect(); return [x.top, x.bottom]; })]);
@@ -391,7 +397,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.10, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.11, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();
