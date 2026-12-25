@@ -71,7 +71,7 @@ function prepareScene(scene, img, title, color) {
  * 하루 기록들로 MP4를 만든다.
  * loadPhoto(id)는 이미지, openVideo로 연 동영상, 또는 null을 돌려준다.
  */
-export async function makeVideo({ title, entries, loadPhoto, color, onProgress, signal }) {
+export async function makeVideo({ title, entries, loadPhoto, color, onProgress, onStill, signal }) {
   await fontsReady();
   const { scenes, total } = buildTimeline(entries);
   const prepare = async s => {
@@ -80,7 +80,7 @@ export async function makeVideo({ title, entries, loadPhoto, color, onProgress, 
   };
   let index = 0, now = await prepare(scenes[0]), before = null;
   try {
-    return await record({ sizes: [[W, H, 3_500_000]], total, onProgress, signal, async draw(ctx, t) {
+    return await record({ sizes: [[W, H, 3_500_000]], total, onProgress, onStill, signal, async draw(ctx, t) {
       while (index < scenes.length - 1 && t >= scenes[index + 1].start) {
         before?.release();
         before = now;

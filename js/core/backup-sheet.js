@@ -2,6 +2,7 @@
 import { withoutSamples } from './samples.js';
 import { h, sheet, button, ask, toast, attempt } from './ui.js';
 import * as db from './db.js';
+import { isFilm } from '../modules/diary-scope.js';
 import { pack, unpack, mergeRecords, missingPhotos } from './backup.js';
 import { saveFile } from './share.js';
 import { forget, stayAwake } from './photos.js';
@@ -20,7 +21,7 @@ export function lastBackups(s) {
 }
 
 export function openBackup(app, done) {
-  const records = withoutSamples(app.records), { owner, order, colors, off } = app.settings, about = { owner, order, colors, off };
+  const records = withoutSamples(app.records).filter(r => !isFilm(r)), { owner, order, colors, off } = app.settings, about = { owner, order, colors, off };
   let full = app.settings.backupPhotos ?? true, ready, open = true;
   const s = sheet('백업 파일 만들기', { onclose: () => { open = false; } });
   const status = h('div', { class: 'loading-photos', role: 'status' });
@@ -58,6 +59,7 @@ export function openBackup(app, done) {
   s.body.append(h('div', { class: 'picks', role: 'radiogroup', 'aria-label': '백업에 담을 것' },
     choice(true, '사진까지 모두', fullSize, '사진과 동영상도 담아요. 폰을 바꾸거나 잃어버려도 다 되살릴 수 있어요.'),
     choice(false, '글과 기록만', lightSize, '사진은 빼고 가볍게 담아요. 사진이 이 폰에 그대로 있으면 불러왔을 때 다시 이어져요. 새 폰에서는 사진 자리가 비어요.')));
+  if (app.records.some(isFilm)) s.body.append(h('p', { class: 'hint' }, '하루에서 만든 영상은 담지 않아요. 간직할 영상은 사진첩에 저장해 두세요.'));
   s.foot.before(status); s.foot.append(go);
   (async () => {
     let sum = light.size;

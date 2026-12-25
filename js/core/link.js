@@ -42,7 +42,7 @@ export function story(diary, linked) {
     if (!told || copyOf(m, r, diary)) continue;
     const date = firstDay(m, r), photos = told.photos ?? r.photos ?? [], had = days.find(d => d.date === date && (d.folder ?? '') === folder);
     if (had) Object.assign(had, { text: [had.text, told.text].filter(Boolean).join('\n'), photos: [...(had.photos ?? []), ...photos] });
-    else days.push({ id: r.id, module: 'diary', date, folder, text: told.text, photos, createdAt: r.createdAt });
+    else days.push({ id: r.id, module: 'diary', date, folder, text: told.text, photos, createdAt: r.createdAt, updatedAt: r.updatedAt, sample: r.sample });
   }
   return days;
 }

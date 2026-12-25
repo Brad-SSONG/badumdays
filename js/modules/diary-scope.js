@@ -11,3 +11,5 @@ export function folders(records) {
 /** 화면에 바로 보일 폴더: 최근 2개. 고른 폴더가 그 밖에 있으면 앞에 끼워 넣는다. */
 export const shortlist = (names, chosen, max = 2) => !chosen || names.slice(0, max).includes(chosen) ? names.slice(0, max) : [chosen, ...names.slice(0, max - 1)];
 export const span = sorted => sorted.length ? { from: sorted[0].date, to: sorted.at(-1).date } : null;
+/** 앱에 남겨 둔, 만든 영상 (films.js) */
+export const isFilm = r => r.module === 'film';

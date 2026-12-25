@@ -14,6 +14,7 @@ import { arrange, split } from './core/menus.js';
 import { PALETTE } from './core/palette.js';
 import { openMore } from './core/menu-editor.js';
 import { buildMenu, isMenu, idOf } from './modules/custom.js';
+import { isFilm } from './modules/diary-scope.js';
 import { samplesOf, withoutSamples } from './core/samples.js';
 import { installNotice, guideInstall, whenInstallable } from './core/install.js';
 
@@ -210,9 +211,9 @@ function detail(ctx, m, r) {
 /** 기록이 쌓였는데 백업한 지 30일이 넘었으면 알려 준다. */
 function backupNotice() {
   const last = settings.backedUp > settings.backupAsked ? settings.backedUp : settings.backupAsked;
-  const mine = withoutSamples(records), count = mine.filter(r => !isMenu(r) && !r.lessons && !r.marks).length;
+  const mine = withoutSamples(records), count = mine.filter(r => !isMenu(r) && !isFilm(r) && !r.lessons && !r.marks).length;
   const within = (day, days) => day && Date.now() - toDate(day) < days * 864e5, full = fullBackupDay(settings);
-  const bare = settings.backedUp && !within(full, 90) && mine.some(r => db.mediaOf(r).length);      // 글만 백업해 온 지 오래됐을 때
+  const bare = settings.backedUp && !within(full, 90) && mine.some(r => !isFilm(r) && db.mediaOf(r).length);      // 글만 백업해 온 지 오래됐을 때
   if (count < 10 || within(settings.backupAsked, 30) || (within(last, 30) && !bare)) return null;
   return h('div', { class: 'callout' }, h('p', {}, bare ? '사진까지 담은 백업을 한 지 오래됐어요. 사진도 잃어버리지 않게 한 번 만들어 두세요.' : `기록이 ${count}개 모였어요. 잃어버리지 않게 백업 파일을 만들어 두세요.`),
     h('div', { class: 'row' }, button('나중에', () => app.set({ backupAsked: ymd() }), 'quiet'), button('백업하러 가기', () => openSettings(app), 'main')));

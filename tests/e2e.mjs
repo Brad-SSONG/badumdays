@@ -103,12 +103,14 @@ await step('동영상이 든 하루를 보고 영상으로 만든다', async () 
   await p.waitForFunction(() => { const v = document.querySelector('.strip video'); return v?.videoWidth > 0 && v.duration > 2.8 && v.duration < 3.2; });
   await b(p, '닫기').click(); await b(p, '한 주 보기').click();
   await b(p, '기간이나 폴더를 골라 영상 만들기').click(); await b(p, '영상 만들기').click(); await p.locator('.preview video').waitFor({ timeout: 120000 });
-  const [d] = await Promise.all([p.waitForEvent('download'), b(p, '공유하기').click()]); await d.saveAs('out/clip-day.mp4'); await b(p, '닫기').last().click();
+  const [d] = await Promise.all([p.waitForEvent('download'), b(p, '공유하기').click()]); await d.saveAs('out/clip-day.mp4'); await p.getByText('"만든 영상"에 남아 있어요', { exact: false }).waitFor(); await b(p, '닫기').last().click();
+  await p.reload(); await p.locator('.film-shelf li').waitFor(); await p.waitForFunction(() => document.querySelector('.films img')?.naturalWidth === 405); await p.locator('.film-shelf').scrollIntoViewIfNeeded(); await shot(p, '41-films');
+  await p.locator('.film-shelf li button').click(); await p.waitForFunction(() => document.querySelector('.preview video')?.videoWidth > 0); await shot(p, '42-film'); const [again] = await Promise.all([p.waitForEvent('download'), b(p, '사진첩에 저장').click()]); await again.saveAs('out/clip-again.mp4'); assert.ok(readFileSync('out/clip-again.mp4').equals(readFileSync('out/clip-day.mp4')), '남긴 영상이 만든 영상과 같다'); await b(p, '닫기').last().click();
 });
 let backup;
 await step('백업하고 다른 폰에서 불러오기', async () => {
   await b(p, '설정').click();
-  await b(p, '백업 파일 만들기').click(); await b(p, '백업 파일 만들기').last().click(); await p.getByText('파일이 준비됐어요').waitFor();
+  await b(p, '백업 파일 만들기').click(); await p.getByText('만든 영상은 담지 않아요', { exact: false }).waitFor(); await b(p, '백업 파일 만들기').last().click(); await p.getByText('파일이 준비됐어요').waitFor();
   const [d] = await Promise.all([p.waitForEvent('download'), b(p, '백업 파일 저장하기').click()]);
   backup = 'out/backup.ilsang'; await d.saveAs(backup);
   const q = await open();
@@ -123,6 +125,10 @@ await step('백업하고 다른 폰에서 불러오기', async () => {
   await q.waitForFunction(() => document.querySelector('.wines img')?.naturalWidth > 0);
   await tab(q, '하루'); await q.locator('.day-line').click(); await q.locator('.entry').click(); await q.waitForFunction(() => document.querySelector('.strip video')?.videoWidth > 0); assert.ok(await q.evaluate(() => document.querySelector('.strip').clientHeight >= document.querySelector('.strip video').offsetHeight), '상세 화면의 사진이 잘리지 않는다');
   await q.context().close();
+});
+await step('만든 영상 지우기', async () => {
+  await b(p, '완료').click(); await tab(p, '하루'); await b(p, '1개 모두 보기').click(); await p.locator('dialog .films button').click(); await b(p, '영상 지우기').click(); await b(p, '영상 지우기').last().click(); await p.getByText('영상을 지웠어요').waitFor();
+  assert.equal(await p.locator('.film-shelf').count(), 0); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await p.locator('.day-line').count() > 0, true, '하루 기록은 그대로다');
 });
 await step('기록 지우기', async () => {
   await p.reload(); await tab(p, '와인');
@@ -397,7 +403,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.11, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.12, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();

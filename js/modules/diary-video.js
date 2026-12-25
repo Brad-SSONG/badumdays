@@ -7,6 +7,7 @@ import { openVideo } from '../render/encode.js';
 import { buildTimeline } from '../render/timeline.js';
 import { distinct, lookOf } from '../render/similar.js';
 import { planReel } from '../render/reel-plan.js';
+import { keepFilm } from './films.js';
 import { inScope, folders, span } from './diary-scope.js';
 
 /** 릴스의 모양. 값은 render/reel-plan.js의 PLANS와 같다. */
@@ -70,7 +71,7 @@ export function chooseVideo(ctx, color, start) {
     const list = inScope(ctx.records, state);
     const big = title.value.trim() || defaultTitle(state);
     s.close();
-    await make(ctx, color, list, big, reel, style);
+    await make(ctx, color, list, big, reel, style, state.folder);
   }), 'main', 'film');
   s.body.append(h('div', { class: 'picks', role: 'radiogroup', 'aria-label': '영상 모양' }, kind(true, '릴스용', '30초 안쪽. 네 가지 스타일 가운데 골라요.'), kind(false, '모아 보기', '최대 2분. 하루하루를 천천히 넘겨 봐요.')), looksField,
     h('div', { class: 'field' }, h('span', { class: 'label' }, '폴더'), chips),
@@ -101,7 +102,7 @@ async function pickPhotos(entries, signal, say) {
   return entries.map(r => r.photos?.length > 1 ? { ...r, photos: distinct(r.photos, looks) } : r);
 }
 
-async function make(ctx, color, entries, big, reel, style) {
+async function make(ctx, color, entries, big, reel, style, folder) {
   const stop = new AbortController();
   const bar = h('progress', { max: 1, value: 0, 'aria-label': '영상 만드는 중' });
   const s = sheet(big, { color, onclose: () => stop.abort() });
@@ -114,12 +115,15 @@ async function make(ctx, color, entries, big, reel, style) {
     const picked = await pickPhotos(entries, stop.signal, (i, n) => { bar.value = i / n; what.textContent = `사진 ${n}장 중 ${i + 1}장째, 비슷한 사진을 고르고 있어요.`; });
     const tell = p => { bar.value = p; what.textContent = `기록 ${entries.length}개를 이어 붙이는 중이에요. ${Math.floor(p * 100)}% 됐어요. 끝날 때까지 이 화면을 켜 두세요.`; };
     tell(0);
+    let still = null;
     const blob = await build({
       title: { big, small: [range(span(entries)), ctx.settings.owner].filter(Boolean).join('\n') },
-      entries: picked, style, loadPhoto: loadMedia, color, signal: stop.signal, onProgress: tell,
+      entries: picked, style, loadPhoto: loadMedia, color, signal: stop.signal, onProgress: tell, onStill: x => { still = x; },
     });
+    what.textContent = '다 만들었어요. 앱에 남기고 있어요.';
+    const kept = await keepFilm(ctx, blob, { title: big, folder, ...span(entries), entries, still, seconds: reel ? planReel(picked, style).total : buildTimeline(picked).total });
     s.close();
-    preview({ title: big, color, blobs: [blob], name: `${safeName(big)}-영상` });
+    preview({ title: big, color, blobs: [blob], name: `${safeName(big)}-영상`, more: [h('p', { class: 'hint' }, kept ? '이 영상은 하루 화면 아래 "만든 영상"에 남아 있어요.' : '앱에는 남기지 못했어요. 폰의 저장 공간을 확인하고, 이 영상은 사진첩에 저장해 두세요.')] });
     const before = count(entries), shown = reel ? planReel(picked, style).photos : buildTimeline(picked).scenes.filter(x => x.photo).length;
     if (shown < before) toast(`사진 ${before}장에서 비슷한 사진은 빼고 ${shown}장을 골라 담았어요.`);
   } catch (e) {

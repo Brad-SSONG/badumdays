@@ -99,6 +99,7 @@ main { padding: 20px var(--side); display: grid; gap: 20px; }
 .marks .light { background: #FFF9F2; color: #34180F; box-shadow: inset 0 0 0 2px var(--tab); }
 .day img ~ .marks i:not(.light) { box-shadow: 0 0 0 1px #fff; }
 .day img ~ span { color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+.film-shelf { display: grid; gap: 14px; margin-top: 10px; } .film-shelf header { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .films { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; } .films button { display: grid; gap: 4px; width: 100%; text-align: start; align-content: start; } .films b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .films .still { position: relative; display: block; margin-bottom: 4px; } .films img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 10px; } .films .still small { position: absolute; right: 6px; bottom: 6px; padding: 2px 7px; border-radius: 6px; background: #1C1716CC; color: #fff; font-size: 13px; }
 .folder-list { display: grid; gap: 12px; } .folder-list button { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: center; width: 100%; min-height: 96px; background: var(--card); border-radius: 12px; overflow: hidden; } .folder-list img, .folder-list .blank { width: 96px; height: 96px; } .folder-list .blank { font-size: 34px; } .folder-list .txt { padding: 10px 14px 10px 0; } .folder-list [aria-current] { outline: 2px solid var(--field); outline-offset: -2px; }
 
 /* 하루에 남긴 것들: 색 탭이 달린 카드 */

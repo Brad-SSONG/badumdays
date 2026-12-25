@@ -36,7 +36,7 @@ export const signOf = (ctx, color, label) => ({ label, from: ctx.settings.owner,
 export const safeName = name => name.replace(/[\\/:*?"<>|]/g, ' ');
 
 /** 만들어진 이미지나 영상을 먼저 보여 주고, 버튼을 눌렀을 때 바로 공유한다. (공유 창은 누른 직후에만 열린다) */
-export function preview({ title, color, blobs, name, text }) {
+export function preview({ title, color, blobs, name, text, more = [] }) {
   const video = blobs[0].type.startsWith('video');
   const urls = blobs.map(b => URL.createObjectURL(b));
   const s = sheet(title, { color, onclose: () => urls.forEach(u => URL.revokeObjectURL(u)) });
@@ -45,9 +45,10 @@ export function preview({ title, color, blobs, name, text }) {
     ? h('video', { src: u, controls: true, playsinline: true, muted: true, loop: true, autoplay: true })
     : h('img', { src: u, alt: `${title} ${i + 1}` })),
     h('p', { class: 'hint' }, `사진첩에 넣으려면 버튼을 누른 뒤 공유 창에서 "${video ? '비디오 저장' : '이미지 저장'}"을 고르세요.`),
-    ...(text ? [button('글로 복사', attempt(async () => { await navigator.clipboard.writeText(text); toast('복사했어요. 대화창에 붙여 넣으세요.'); }), 'wide')] : []));
+    ...(text ? [button('글로 복사', attempt(async () => { await navigator.clipboard.writeText(text); toast('복사했어요. 대화창에 붙여 넣으세요.'); }), 'wide')] : []), ...more);
   const go = attempt(() => send(blobs, name));
   s.foot.append(button('사진첩에 저장', go, 'quiet'), button('공유하기', go, 'main', 'share'));
+  return s;
 }
 
 export const saveFile = (blob, name) => send([blob], name);

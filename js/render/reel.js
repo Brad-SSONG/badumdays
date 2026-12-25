@@ -136,7 +136,7 @@ async function turn(ctx, into, p, before, now, color) {
 
 const small = img => { const [iw, ih] = dims(img), s = Math.min(1, 720 / Math.min(iw, ih)), [c, x] = canvas(Math.round(iw * s), Math.round(ih * s)); x.drawImage(img, 0, 0, c.width, c.height); return c; };
 
-export async function makeReel({ title, entries, style = 'magazine', loadPhoto, color, onProgress, signal }) {
+export async function makeReel({ title, entries, style = 'magazine', loadPhoto, color, onProgress, onStill, signal }) {
   await fontsReady();
   const scenes = STYLES[style] ?? SCENES, plan = planReel(entries, style), kept = new Map();
   const twice = new Set(plan.shots.filter(s => s.kind === 'open' || s.kind === 'end').flatMap(s => s.photos));      // 처음과 끝에서 여러 장을 함께 보여 줄 사진만 작게 줄여 들고 있는다
@@ -160,7 +160,7 @@ export async function makeReel({ title, entries, style = 'magazine', loadPhoto, 
   };
   let index = 0, now = await prepare(plan.shots[0]), before = null;
   try {
-    return await record({ sizes: [[1080, 1920, 7_000_000], [720, 1280, 4_000_000]], total: plan.total, onProgress, signal, async draw(ctx, time, width) {
+    return await record({ sizes: [[1080, 1920, 7_000_000], [720, 1280, 4_000_000]], total: plan.total, onProgress, onStill, signal, async draw(ctx, time, width) {
       while (index < plan.shots.length - 1 && time >= plan.shots[index + 1].start - 1e-6) { before?.release(); before = now; now = await prepare(plan.shots[++index]); }
       const { shot } = now, t = time - shot.start, k = width / W;
       ctx.setTransform(k, 0, 0, k, 0, 0); ctx.globalAlpha = 1; ctx.textAlign = 'left';

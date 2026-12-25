@@ -1,6 +1,7 @@
 import { h, button, iconButton, icon, sheet, attempt, toast } from '../core/ui.js';
 import { ymd, monthDays, monthOf, addMonths, koDate, koMonth, toDate, shortDate, weekOf, addDays } from '../core/dates.js';
 import { chooseVideo } from './diary-video.js';
+import { filmShelf, renameFilms } from './films.js';
 import { photoGrid } from '../core/photo-grid.js';
 import { spread } from './diary-days.js';
 import { inScope, folders, span } from './diary-scope.js';
@@ -100,7 +101,7 @@ function folderView(ctx) {
   return {
     head: [h('h1', {}, folder), h('p', { class: 'lead' }, `${shortDate(from)}${from === to ? '' : ` ~ ${shortDate(to)}`}, ${list.length}일을 남겼어요`),
       h('div', { class: 'chips' }, button('달력으로', () => { folder = ''; ctx.refresh(); document.querySelector('.page').scrollTop = 0; }, 'chip', 'left'), button('다른 폴더', () => allFolders(ctx), 'chip'))],
-    body: [button(`${folder} 영상 만들기`, () => makeVideo(ctx, { folder }), 'wide', 'film'),
+    body: [button(`${folder} 영상 만들기`, () => makeVideo(ctx, { folder }), 'wide', 'film'), filmShelf(ctx, color, folder),
       h('div', { class: 'week' }, [...told.keys()].sort().map(d => dayRow(d, dayCards(ctx, d, told.get(d), e => openEntry(ctx, e), false)))),
       button('폴더 이름 바꾸기', () => renameFolder(ctx, folder), 'quiet')],
   };
@@ -119,6 +120,7 @@ function renameFolder(ctx, old) {
       const linked = groupsOf(ctx).filter(([m]) => !isDiary(m)).map(([m, list]) => [m, list.filter(r => r.diaryFolder === old)]);
       folder = name;
       for (const [m, list] of linked) if (list.length) await ctx.of(m).patchAll(list, { diaryFolder: name });
+      await renameFilms(ctx, old, name);
       await ctx.patchAll(inScope(ctx.records, { folder: old }), { folder: name });
     }
     s.close();
@@ -179,6 +181,6 @@ function weekBody(ctx, groups, today, later) {
     month === monthOf(today) && lastCount > 0 && !ctx.settings.seenVideo?.includes(last) && h('div', { class: 'callout' },
       h('p', {}, `${koMonth(last)}이 지났어요. ${lastCount}일의 기록을 영상으로 만들어 보세요.`),
       h('div', { class: 'row' }, button('나중에', () => ctx.set({ seenVideo: [...(ctx.settings.seenVideo ?? []), last] }), 'quiet'), button(`${koMonth(last)} 영상 만들기`, () => makeVideo(ctx, { month: last }), 'main', 'film'))),
-    days(ctx).length > 0 && button('기간이나 폴더를 골라 영상 만들기', () => makeVideo(ctx, { month }), 'wide', 'film'),
+    days(ctx).length > 0 && button('기간이나 폴더를 골라 영상 만들기', () => makeVideo(ctx, { month }), 'wide', 'film'), filmShelf(ctx, color),
   ];
 }
