@@ -7,7 +7,7 @@ import { spread } from './diary-days.js';
 import { inScope, folders, span } from './diary-scope.js';
 import { dayMap, dayCards, dayRow, dayLine, dayCell, kindsOf } from './day.js';
 import { isLinked, folderOf, story } from '../core/link.js';
-import { todoBox, showsTodo, allTodos, leftByDay } from './todo.js';
+import { todoBox, showsTodo, allTodos, leftDays } from './todo.js';
 import { children } from './kids-age.js';
 import { isPlan } from './kids-plan.js';
 
@@ -145,7 +145,7 @@ function pickDay(ctx, date) { picked = picked === date ? '' : date; anchor = dat
 const spanOf = w => `${day(w[0])} ~ ${w[0].slice(0, 7) === w[6].slice(0, 7) ? `${Number(w[6].slice(8))}일` : day(w[6])}`;
 const day = date => { const [, m, d] = date.split('-').map(Number); return `${m}월 ${d}일`; };
 function calendarView(ctx) {
-  const today = ymd(), now = monthOf(today), all = monthDays(month), groups = groupsOf(ctx), shown = dayMap(groups, all[0], all.at(-1)), left = leftByDay(allTodos(ctx));
+  const today = ymd(), now = monthOf(today), all = monthDays(month), groups = groupsOf(ctx), shown = dayMap(groups, all[0], all.at(-1)), left = leftDays(allTodos(ctx), all[0], all.at(-1));
   const later = d => dayMap(groups, d, '9999-12-31').size > 0;
   return {
     head: [
@@ -170,7 +170,7 @@ function plannedKids(ctx) {
   return children(records).filter(k => records.some(r => isPlan(r) && r.child === k.id));
 }
 /** 할 일을 적거나 체크하면 달력 칸의 점만 바꾼다. */
-function markLeft(ctx, date) { document.querySelector(`.life [data-date="${date}"]`)?.classList.toggle('to-do', leftByDay(allTodos(ctx)).has(date)); }
+function markLeft(ctx, date) { document.querySelector(`.life [data-date="${date}"]`)?.classList.toggle('to-do', leftDays(allTodos(ctx), date, date).has(date)); }
 /** 날짜를 눌렀을 때: 그날의 일기, 그 아래 할 일 */
 function dayBody(ctx, groups, today) {
   const told = dayMap(groups, picked, picked).get(picked) ?? [], cards = dayCards(ctx, picked, told, e => openEntry(ctx, e));

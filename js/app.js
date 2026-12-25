@@ -125,6 +125,8 @@ function context(m) {
       records = records.map(x => x.id === r.id ? next : x);
       await db.save([next]);
     },
+    /** 기록 하나를 고친 기록들로 한 번에 바꾼다. */
+    async replace(r, list) { await db.save(list); const ids = new Set([r.id, ...list.map(x => x.id)]); records = [...records.filter(x => !ids.has(x.id)), ...list]; render(); },
     /** 새 기록을 화면을 다시 그리지 않고 더한다. 할 일을 이어서 적는 동안 쓴다. */
     async jotNew(r) { await db.save([r]); records = [...records, r]; db.askToKeep(); },
     /** 하루와 연동했는지. 하루 화면은 연동한 기록만 보여 준다. */

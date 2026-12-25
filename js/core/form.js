@@ -15,7 +15,7 @@ const drafts = {
 /**
  * 필드 목록으로 입력 화면을 만든다.
  * field: {key, label, type, required, placeholder, options, suggest}
- * choice의 options는 글자나 [저장할 값, 보일 이름]. many를 켜면 여러 개를 골라 배열로 담는다. half인 칸 둘은 한 줄에 나란히 놓는다.
+ * choice의 options는 글자나 [저장할 값, 보일 이름]. 함수면 적은 내용을 받아 만들고, 날짜가 바뀌면 다시 만든다. many를 켜면 여러 개를 골라 배열로 담는다. half인 칸 둘은 한 줄에 나란히 놓는다.
  * type: text | textarea | date | rating | choice | photos | time | link(하루와 연동하기, 폴더는 diaryFolder에 담는다)
  * infer(values)는 적은 내용으로 알 수 있는 { label, values }를 돌려준다. 아직 손대지 않은 칸만 채우고, 적은 내용이 바뀌면 함께 바꾼다.
  * photos의 byDay는 찍은 날이 여럿일 때 날짜별로 나눠 담을지 묻는다. 나누기로 하면 taken에 사진마다의 날짜가 온다.
@@ -79,7 +79,7 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
       return t;
     },
     date: f => {
-      const input = h('input', { id: `f-${f.key}`, type: 'date', onchange: () => { state[f.key] = input.value; touch(); } });
+      const input = h('input', { id: `f-${f.key}`, type: 'date', onchange: () => { state[f.key] = input.value; touch(); for (const x of fields) if (typeof x.options === 'function') setters[x.key](); } });
       if (state[f.key] === undefined && f.today) state[f.key] = ymd();
       input.value = state[f.key] ?? '';
       return input;
@@ -99,7 +99,7 @@ export function openForm({ title, color, fields, values = {}, draftKey, known = 
     },
     choice: f => {
       const row = h('div', { class: `chips ${f.many ? 'many' : ''} ${f.class ?? ''}`, role: 'group', 'aria-label': f.label });
-      const paint = () => row.replaceChildren(...f.options.map(o => Array.isArray(o) ? o : [o, o]).map(([o, name]) => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(f.many ? (state[f.key] ?? []).includes(o) : state[f.key] === o),
+      const paint = () => row.replaceChildren(...(typeof f.options === 'function' ? f.options(state) : f.options).map(o => Array.isArray(o) ? o : [o, o]).map(([o, name]) => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(f.many ? (state[f.key] ?? []).includes(o) : state[f.key] === o),
         onclick: () => { const had = state[f.key] ?? []; state[f.key] = f.many ? had.includes(o) ? had.filter(x => x !== o) : [...had, o] : state[f.key] === o && !f.required ? '' : o; byHand(f.key); paint(); } }, name)));
       setters[f.key] = paint;
       paint();

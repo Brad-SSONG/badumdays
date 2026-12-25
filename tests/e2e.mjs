@@ -334,6 +334,15 @@ await step('할 일: 하루에서 날짜를 눌러 적고 체크하면 점이 �
   await line.fill('체육복 챙기기'); await q.locator('.todo-more').getByRole('button', { name: '첫째' }).click(); await b(q, '적기').click(); await q.locator('.todo li').nth(2).waitFor();
   await tab(q, '육아'); assert.deepEqual(await items(), ['그림일기', '체육복 챙기기']); assert.equal(await q.getByRole('checkbox', { name: '그림일기' }).isChecked(), true, '하루에서 한 체크가 시간표에도 보인다'); await c.close();
 });
+await step('할 일 반복: 매달 30일로 되풀이하고, 이날만 또는 앞으로 모두 지운다', async () => {
+  const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message)); await q.clock.install({ time: new Date('2026-12-31T10:00:00+09:00') }); await q.goto(url); await b(q, '시작하기').click();
+  const day = d => q.locator(`.life [data-date="${d}"]`), dots = () => q.locator('.life .to-do').evaluateAll(l => l.map(e => e.dataset.date)), items = () => q.locator('.todo li span').allInnerTexts(), line = q.getByLabel('할 일 적기'), sheet = q.locator('dialog[open]').last(), box = q.locator('.todo li input'), next = () => b(q, '다음 달').click();
+  await day('2026-12-31').click(); await line.fill('관리비 내기'); await line.press('Enter'); await b(q, '관리비 내기 고치기').click(); await sheet.getByText('매달 31일').waitFor(); await sheet.getByLabel('날짜').fill('2026-12-30'); await b(q, '매달 30일').click(); await shot(q, '52-repeat'); await b(q, '저장').click(); await q.locator('.todo li').waitFor({ state: 'detached' });
+  assert.deepEqual(await dots(), ['2026-12-30']); await day('2026-12-30').click(); await q.locator('.todo li em').getByText('매달').waitFor(); await q.locator('.todo li label').click(); await q.getByText('다 했어요').waitFor(); assert.deepEqual(await dots(), []);
+  await next(); assert.deepEqual(await dots(), [], '앞날에는 점이 없다'); await day('2027-01-30').click(); assert.equal(await box.isChecked(), false, '다음 달 것은 새로 남아 있다'); await next(); await day('2027-02-28').click(); assert.deepEqual(await items(), ['관리비 내기']);
+  await b(q, '관리비 내기 고치기').click(); await b(q, '삭제').click(); await b(q, '이날만 지우기').click(); await q.locator('.todo li').waitFor({ state: 'detached' }); await next(); await day('2027-03-30').click(); assert.deepEqual(await items(), ['관리비 내기'], '다음 달에는 다시 30일');
+  await b(q, '관리비 내기 고치기').click(); await b(q, '삭제').click(); await b(q, '앞으로 모두 지우기').click(); await q.locator('.todo li').waitFor({ state: 'detached' }); await q.reload(); await next(); await day('2027-01-30').click(); assert.deepEqual(await items(), ['관리비 내기']); await b(q, '이전 달').click(); await day('2026-12-30').click(); assert.equal(await box.isChecked(), true, '지난 체크는 남는다'); await c.close();
+});
 await step('메뉴의 순서와 색을 바꾸고, 내 메뉴를 만들어 쓰고, 백업으로 옮긴다', async () => {
   const c = await browser.newContext(phone), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errors.push(e.message));
   const names = () => q.locator('nav button').allInnerTexts().then(l => l.map(x => x.trim()));
@@ -444,7 +453,7 @@ await step('안드로이드에서는 설치 버튼이 나오고, 카카오톡 �
   await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
   await b(q, '홈 화면에 추가').click(); assert.equal(await q.evaluate(() => window.asked), true); await c.close();
   const k = await browser.newContext({ ...phone, userAgent: `${ua} KAKAOTALK 26.1` }), r = await k.newPage();
-  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.17, 화면 \d+×\d+/).waitFor(); await k.close();
+  await r.goto(url); await b(r, '시작하기').click(); await b(r, 'Chrome으로 열기').waitFor(); await b(r, '설정').click(); await r.getByText(/^버전 0\.5\.18, 화면 \d+×\d+/).waitFor(); await k.close();
 });
 await step('폰 크기가 달라도 첫 화면이 메뉴 위에서 딱 끝난다', async () => {
   const c = await browser.newContext({ ...phone, viewport: { width: 393, height: 852 } }), q = await c.newPage();
